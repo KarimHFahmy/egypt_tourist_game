@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>أختام المحروسة</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Aref+Ruqaa:wght@400;700&family=Cairo:wght@400;600;800&family=Lalezar&display=swap">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<!--GAME-MARKUP-START-->
+<div id="wrap">
+  <div id="stage">
+    <canvas id="screen"></canvas>
+    <div id="ui"></div>
+  </div>
+  <div id="touch" hidden>
+    <div class="dpad">
+      <button data-k="up" class="d up" aria-label="فوق"></button>
+      <button data-k="left" class="d left" aria-label="شمال"></button>
+      <button data-k="right" class="d right" aria-label="يمين"></button>
+      <button data-k="down" class="d down" aria-label="تحت"></button>
+    </div>
+    <div class="mid"><button data-k="start" class="start">القايمة</button></div>
+    <div class="ab">
+      <button data-k="b" class="btn b">ب</button>
+      <button data-k="a" class="btn a">أ</button>
+    </div>
+  </div>
+</div>
+<!--GAME-MARKUP-END-->
+<script src="js/core.js"></script>
+<script src="js/input.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/art_tiles.js"></script>
+<script src="js/art_props.js"></script>
+<script src="js/art_sprites.js"></script>
+<script src="js/art_battle.js"></script>
+<script src="js/data.js"></script>
+<script src="js/maps.js"></script>
+<script src="js/story.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/world.js"></script>
+<script src="js/battle.js"></script>
+<script src="js/travel.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
