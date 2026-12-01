@@ -19,6 +19,27 @@
 
   // ---------------------------------------------------------- dialog
   let dlgEl = null, dlgTimer = null;
+  // speaker → look, for dialog portraits
+  const SPEAKERS = {
+    'جدو': 'jiddo', 'د. ليلى': 'laila', 'كمال الضبع': 'kamal', 'عزّام': 'azzam', 'عزّام الشرقاوي': 'azzam', 'هيباتيا': 'hypatia',
+    'الشيخ سالم': 'bedouin', 'الحاجة فاطمة': 'nubianW', 'المعلم': 'cafe', 'الحاج': 'siwan', 'الشيخ أمين': 'siwan', 'عم سيد': 'tarboush',
+    'حمادة': 'kid', 'سايحة': 'tourist', 'سايح': 'tourist2', 'تابع الكسوف': 'cult', 'تابعة الكسوف': 'cult2', 'نخبة الكسوف': 'cult',
+    'عم حسنين': 'vendor', 'أسطى رمضان': 'driver', 'السواق': 'driver', 'البياع': 'vendor', 'الريس عبده': 'saidi', 'الريس': 'nubianM',
+    'الأب يوحنا': 'monk', 'كابتن شريف': 'diver', 'عم جمعة': 'saidi', 'المرشد': 'guide', 'عسكري': 'police', 'عسكري السياحة': 'police',
+    'أم حمادة': 'umm', 'سلمى': 'kid2', 'عم محمود الصياد': 'fisher', 'حرامي آثار': 'robber', 'كابتن البلالين': 'guide', 'موظفة المتحف': 'laila',
+    'طنط سعاد': 'umm2', 'بتاع الدرة': 'vendor', 'أحمد': 'kid', 'ست سيوية': 'siwanW', 'بياع البلح': 'kid', 'عم الطيب': 'saidi2', 'ماجد': 'kid', 'عم إدريس': 'nubianM',
+    'سليمان': 'kid', 'واحد طالع الجبل': 'tourist2', 'موظف': 'suit', 'أمن': 'police', 'ليلى الصغيرة': 'kid2', 'بتاع البردي': 'kid',
+  };
+  let catURL = null;
+  function portraitFor(who) {
+    if (!who) return null;
+    if (who === 'مشمش') { if (!catURL) { const s = G.art.cat(0, 0); const [c, x] = U.canvas(96, 96); x.drawImage(s, 1, 2, 32, 30, 0, 6, 96, 90); catURL = c.toDataURL(); } return catURL; }
+    let look = null;
+    if (who === 'سُهى') look = G.flag('sohaTurn') ? G.L.sohaGood : G.L.soha;
+    else if (SPEAKERS[who]) look = G.L[SPEAKERS[who]];
+    else if (UI.ctxLook) look = UI.ctxLook;
+    return look ? G.art.portrait(look) : null;
+  }
   UI.say = function (who, text) {
     text = fill(text); who = fill(who || '');
     return new Promise(res => {
@@ -26,6 +47,10 @@
       if (!dlgEl) { dlgEl = el('div', 'frame', '<div class="who"></div><div class="txt"></div><div class="more" hidden>▼</div>'); dlgEl.id = 'dialog'; root.appendChild(dlgEl); }
       const whoEl = dlgEl.querySelector('.who'), txt = dlgEl.querySelector('.txt'), more = dlgEl.querySelector('.more');
       whoEl.textContent = who; whoEl.hidden = !who;
+      let pe = dlgEl.querySelector('.portrait');
+      const purl = portraitFor(who);
+      if (purl) { if (!pe) { pe = el('div', 'portrait'); dlgEl.appendChild(pe); } if (pe.dataset.u !== purl) { pe.dataset.u = purl; pe.style.backgroundImage = `url(${purl}), radial-gradient(circle at 50% 38%, #fff3c4 0, #e8b64c 46%, #7a4a12 100%)`; pe.classList.remove('in'); void pe.offsetWidth; pe.classList.add('in'); } }
+      else if (pe) pe.remove();
       txt.textContent = ''; more.hidden = true;
       let i = 0, done = false, n = 0;
       const chars = [...text];
@@ -192,7 +217,7 @@
           if (!it) return; const sp = D.spirits[it.k], st = G.state.book[it.k];
           if (!st) { sh.detail.innerHTML = '<h3>؟؟؟</h3>لسه ماقابلتش الروح دي.'; return; }
           const img = G.art.battler(sp.sprite || it.k, 0);
-          sh.detail.innerHTML = `<img src="${img.toDataURL()}" width="${Math.min(110, img.width * 1.2)}"><h3>${esc(sp.name)}</h3><span class="tag ${D.types[sp.type].css}" style="color:#111">${D.types[sp.type].name}</span>${st === 2 ? '<span class="tag">✦ اتحررت</span>' : '<span class="tag">اتشافت</span>'}<p style="margin:.3em 0 0">${esc(sp.lore)}</p>`;
+          sh.detail.innerHTML = `<img src="${img.toDataURL()}" width="${Math.min(110, img.lw * 1.2)}"><h3>${esc(sp.name)}</h3><span class="tag ${D.types[sp.type].css}" style="color:#111">${D.types[sp.type].name}</span>${st === 2 ? '<span class="tag">✦ اتحررت</span>' : '<span class="tag">اتشافت</span>'}<p style="margin:.3em 0 0">${esc(sp.lore)}</p>`;
         };
       } else {
         const ids = Object.keys(D.lore);

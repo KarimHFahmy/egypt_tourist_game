@@ -46,6 +46,15 @@ Each landmark has a **plaque** with real history and the game's legend. Every sp
 - Shops (ful cart, kiosks), café healing (tea with mint, of course), feluccas between the Nile banks, and a microbus travel map of Egypt.
 - Riddles and quizzes from the Sphinx, Hypatia and the Oracle.
 
+## Graphics
+
+The renderer uses an "HD-2D" approach: pixel art stays crisp, and lighting is layered on top at full screen resolution.
+- **HD sprites.** Characters, Meshmesh and spirits are vector-drawn, then pixelated at the screen's own density. They have faces with eye highlights, gradient-shaded clothes and selective tinted outlines (`js/art_hd.js`).
+- **Depth.** Every building, landmark and person casts a soft shadow, and the ground gets contact shadows and painterly light patches.
+- **Post-processing.** Each region has its own colour grade, plus drifting sun rays, bloom on lamps and torches, a vignette, and tilt-shift depth-of-field. Slow devices drop the heaviest effects automatically.
+- **Battles.** High-resolution animated skies, textured platforms, glowing attack effects and impact rings.
+- **Dialog portraits** for the whole cast.
+
 ## Tech
 
 Vanilla JavaScript and HTML5 Canvas with no dependencies. **Every pixel and every note is generated in code**:

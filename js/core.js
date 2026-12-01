@@ -49,23 +49,42 @@ const U = G.U = {
 };
 
 // Add a 1px dark outline around opaque pixels of a canvas (Game-Boy-Advance style sprites)
-U.outline = function (src, color = '#1b1028', threshold = 90) {
+U.outline = function (src, color = '#1b1028', threshold = 90, opt = {}) {
+  // Binarise alpha, add light from the top-left (rim) and shade toward the bottom-right,
+  // then a 1px "selective" outline tinted by the neighbouring colour (modern pixel-art style).
   const w = src.width, h = src.height;
   const sx = src.getContext('2d');
   const img = sx.getImageData(0, 0, w, h), d = img.data;
-  // binarise alpha for crisp pixels
   for (let i = 3; i < d.length; i += 4) d[i] = d[i] > threshold ? 255 : 0;
-  const out = sx.createImageData(w, h), o = out.data;
+  const o = new Uint8ClampedArray(d.length);
   const [cr, cg, cb] = U.hex2rgb(color);
+  const A = (x, y) => x >= 0 && y >= 0 && x < w && y < h && d[(y * w + x) * 4 + 3];
+  const shade = opt.shade !== false, depth = opt.depth || 1;
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
     const i = (y * w + x) * 4;
-    if (d[i + 3]) { o[i] = d[i]; o[i + 1] = d[i + 1]; o[i + 2] = d[i + 2]; o[i + 3] = 255; continue; }
-    let n = false;
-    if (x > 0 && d[i - 1]) n = true; else if (x < w - 1 && d[i + 7]) n = true;
-    else if (y > 0 && d[i - w * 4 + 3]) n = true; else if (y < h - 1 && d[i + w * 4 + 3]) n = true;
-    if (n) { o[i] = cr; o[i + 1] = cg; o[i + 2] = cb; o[i + 3] = 255; }
+    if (d[i + 3]) {
+      let r = d[i], g = d[i + 1], b = d[i + 2];
+      if (shade) {
+        let k = 0;
+        if (!A(x, y - depth) || !A(x - depth, y)) k = .16;        // rim light
+        if (!A(x, y + depth) || !A(x + depth, y)) k = -.2;        // core shadow
+        else if (!A(x, y + depth * 2) || !A(x + depth * 2, y)) k = Math.min(k, -.08);
+        if (k > 0) { r += (255 - r) * k; g += (255 - g) * k; b += (255 - b) * k * .8; }
+        else if (k < 0) { r *= 1 + k; g *= 1 + k; b *= 1 + k * .6; } // shadows lean cool
+      }
+      o[i] = r; o[i + 1] = g; o[i + 2] = b; o[i + 3] = 255; continue;
+    }
+    // outline: pick neighbouring colour, darken heavily, mix toward ink
+    let n = -1;
+    if (x > 0 && d[i - 1]) n = i - 4; else if (x < w - 1 && d[i + 7]) n = i + 4;
+    else if (y > 0 && d[i - w * 4 + 3]) n = i - w * 4; else if (y < h - 1 && d[i + w * 4 + 3]) n = i + w * 4;
+    if (n >= 0) {
+      const t = opt.flat ? 1 : (y < h - 1 && d[i + w * 4 + 3] ? .78 : .62); // top edges a bit lighter
+      o[i] = d[n] * (1 - t) * .55 + cr * t; o[i + 1] = d[n + 1] * (1 - t) * .55 + cg * t; o[i + 2] = d[n + 2] * (1 - t) * .55 + cb * t; o[i + 3] = 255;
+    }
   }
-  sx.putImageData(out, 0, 0);
+  img.data.set(o);
+  sx.putImageData(img, 0, 0);
   return src;
 };
 
@@ -100,7 +119,10 @@ G.resize = function () {
   // keep a sane aspect (not taller than ~4:3 portrait screens get more height for UI)
   if (ih > iw * 1.05) ih = Math.floor(iw * 1.05);
   G.W = iw; G.H = ih; G.scale = s;
-  G.cv.width = iw; G.cv.height = ih;
+  // HD layer: the canvas runs at (up to) device resolution; pixel art is drawn scaled
+  // with smoothing off, while lights, shadows, gradients and text stay smooth.
+  G.R = Math.max(1, Math.min(s, 4));
+  G.cv.width = iw * G.R; G.cv.height = ih * G.R;
   const cssW = iw * s / dpr, cssH = ih * s / dpr;
   G.stage.style.width = cssW + 'px';
   G.stage.style.height = cssH + 'px';

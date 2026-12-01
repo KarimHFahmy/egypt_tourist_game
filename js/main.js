@@ -105,12 +105,17 @@
   let last = performance.now();
   function frame(ts) {
     let dt = (ts - last) / 1000; last = ts;
+    // adaptive quality: drop the costliest post effects if the device can't hold ~45fps
+    G._ft = (G._ft || .016) * .97 + dt * .03;
+    if (!G.lowFx && G.frame > 120 && G._ft > .024) { G.lowFx = true; }
     if (dt > .05) dt = .05;
     G.t += dt; G.frame++;
     if (G.state) G.state.play += dt;
     G.ui.update(dt);
     if (G.scene && G.scene.update) G.scene.update(dt);
     const ctx = G.ctx;
+    ctx.setTransform(G.R, 0, 0, G.R, 0, 0);
+    ctx.imageSmoothingEnabled = false;
     ctx.save();
     if (G.fx.shakeT > 0) { G.fx.shakeT -= dt; const a = G.fx.shake; ctx.translate(Math.round(U.rnd(-a, a)), Math.round(U.rnd(-a, a) * .6)); }
     if (G.scene && G.scene.draw) G.scene.draw(ctx);

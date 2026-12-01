@@ -143,6 +143,7 @@
   async function hitReact(who, crit) {
     G.audio.sfx(crit ? 'crit' : 'hit');
     who.flick = .5; st.shake = crit ? 6 : 3;
+    const pp = pos(who); addP({ x: pp.x, y: pp.y + 4, life: .45, kind: 'ring' }); if (crit) addP({ x: pp.x, y: pp.y + 4, life: .6, kind: 'ring', delay: .1 });
     await U.wait(450);
   }
   // animate HP bar
@@ -404,53 +405,87 @@
       const W = G.W, H = G.H, t = st.t;
       ctx.save();
       if (st.shake) ctx.translate(Math.round(U.rnd(-st.shake, st.shake)), Math.round(U.rnd(-st.shake, st.shake) * .5));
-      ctx.drawImage(G.art.battleBg(st.bg, W, H), 0, 0);
+      ctx.save(); ctx.imageSmoothingEnabled = true; ctx.drawImage(G.art.battleBg(st.bg, W, H), 0, 0, W, H); ctx.restore();
+      const indoor = st.bg === 'tomb' || st.bg === 'eclipse';
+      // drifting clouds & light shafts (sky depth)
+      if (!indoor) {
+        for (let i = 0; i < 5; i++) {
+          const cw = 50 + i * 14, x = ((i * 97 + t * (3 + i * 1.5)) % (W + cw * 2)) - cw, y = H * (.06 + i * .055);
+          const g = ctx.createRadialGradient(x, y, 2, x, y, cw * .6);
+          g.addColorStop(0, 'rgba(255,255,255,.32)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+          ctx.save(); ctx.translate(x, y); ctx.scale(1, .32); ctx.translate(-x, -y); ctx.fillStyle = g; ctx.fillRect(x - cw, y - cw, cw * 2, cw * 2); ctx.restore();
+        }
+        ctx.globalCompositeOperation = 'lighter';
+        for (let i = 0; i < 3; i++) {
+          const x = W * (.15 + i * .3) + Math.sin(t * .3 + i) * 10, g = ctx.createLinearGradient(0, 0, 0, H * .7);
+          g.addColorStop(0, 'rgba(255,240,200,.10)'); g.addColorStop(1, 'rgba(255,240,200,0)');
+          ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x + 18 + i * 6, 0); ctx.lineTo(x - 30, H * .7); ctx.lineTo(x - 60 - i * 6, H * .7); ctx.fill();
+        }
+        ctx.globalCompositeOperation = 'source-over';
+      }
       const k = st.intro;
       const ex = U.lerp(W + 90, W * .70, k), ey = H * .44;
       const px = U.lerp(-90, W * .27, k), py = H * .72;
-      // platforms
-      const plat = (x, y, rx, ry) => { ctx.fillStyle = 'rgba(40,20,40,.28)'; ctx.beginPath(); ctx.ellipse(x, y + 2, rx, ry, 0, 0, 7); ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,.12)'; ctx.beginPath(); ctx.ellipse(x, y, rx * .92, ry * .8, 0, 0, 7); ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,.25)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.ellipse(x, y, rx * .92, ry * .8, 0, 0, 7); ctx.stroke(); };
-      plat(ex, ey, 48, 10); plat(px, py, 58, 12);
+      // platforms: soft drop shadow, shaded disc, rim light, little tufts/stones around the edge
+      const pc = PLAT[st.bg] || PLAT.cairo;
+      const plat = (x, y, rx, ry) => {
+        let g = ctx.createRadialGradient(x, y + ry * .6, 0, x, y + ry * .6, rx * 1.15);
+        g.addColorStop(0, 'rgba(20,8,30,.45)'); g.addColorStop(1, 'rgba(20,8,30,0)');
+        ctx.save(); ctx.translate(x, y + ry * .6); ctx.scale(1, ry / rx); ctx.translate(-x, -(y + ry * .6)); ctx.fillStyle = g; ctx.fillRect(x - rx * 1.2, y + ry * .6 - rx * 1.2, rx * 2.4, rx * 2.4); ctx.restore();
+        ctx.fillStyle = U.shade(pc[0], -.32); ctx.beginPath(); ctx.ellipse(x, y + 2.5, rx, ry, 0, 0, 7); ctx.fill();
+        g = ctx.createRadialGradient(x - rx * .3, y - ry * .5, 1, x, y, rx);
+        g.addColorStop(0, U.shade(pc[0], .25)); g.addColorStop(.7, pc[0]); g.addColorStop(1, U.shade(pc[0], -.15));
+        ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, 7); ctx.fill();
+        ctx.strokeStyle = 'rgba(255,250,230,.35)'; ctx.lineWidth = .8; ctx.beginPath(); ctx.ellipse(x, y, rx - 1, ry - .8, 0, Math.PI * 1.05, Math.PI * 1.95); ctx.stroke();
+        ctx.fillStyle = pc[1];
+        for (let i = 0; i < 22; i++) { const an = i / 22 * Math.PI * 2 + .2, bx = x + Math.cos(an) * rx * .97, by = y + Math.sin(an) * ry * .97; if (pc[2] === 'grass') { ctx.fillRect(bx - .4, by - 2.5, .8, 2.5); ctx.fillRect(bx + .6, by - 1.8, .7, 1.8); } else ctx.fillRect(bx - .8, by - .6, 1.6 + (i % 3) * .5, 1.2); }
+      };
+      plat(ex, ey, 48, 11); plat(px, py, 60, 13);
       const sc = H < 170 ? .8 : 1;
       // trainer (front-facing, big)
       if (st.trainer && st.trainerX > 0.01 && st.trainer.look) {
-        const img = G.art.person(st.trainer.look, 0, 0);
-        const s = 3 * sc, w = img.width * s, h = img.height * s;
-        ctx.drawImage(img, Math.round(ex - w / 2 + (1 - st.trainerX) * (W * .4)), Math.round(ey - h + 8), Math.round(w), Math.round(h));
+        const img = G.art.person(st.trainer.look, 0, 0, Math.max(1, Math.round(1.5 * G.R * sc)));
+        const s = 3 * sc, w = img.lw * s, h = img.lh * s;
+        ctx.drawImage(img, ex - w / 2 + (1 - st.trainerX) * (W * .4), ey - h + 8, w, h);
       }
       // foe
       if (st.foe && (st.showFoe || st.foeIn > 0)) {
         const f = st.foe, img = G.art.battler(f.sprite, Math.floor(t * 2) % 2);
-        const s = sc * (st.foeIn < 1 ? st.foeIn : 1), w = img.width * s, h = img.height * s;
-        const bob = Math.round(Math.sin(t * 2.2) * 2);
+        const s = sc * (f.sp.boss && H < 230 ? .82 : 1) * (st.foeIn < 1 ? st.foeIn : 1), w = img.lw * s, h = img.lh * s;
+        const bob = Math.sin(t * 2.2) * 2, breath = 1 + Math.sin(t * 2.6) * .018;
         let a = 1;
         if (f.flick > 0 && Math.floor(f.flick * 20) % 2) a = .2;
         if (st.faint > 0) a = 1 - st.faint;
-        ctx.globalAlpha = a;
-        // spirit aura
-        ctx.fillStyle = f.sp.boss ? 'rgba(150,60,255,.18)' : 'rgba(200,180,255,.10)';
-        ctx.beginPath(); ctx.ellipse(ex, ey - h * .45, w * .55, h * .5, 0, 0, 7); ctx.fill();
-        ctx.drawImage(img, Math.round(ex - w / 2), Math.round(ey - h + 6 + bob - st.faint * 30), Math.round(w), Math.round(h));
+        // aura glow behind the spirit
+        const ag = ctx.createRadialGradient(ex, ey - h * .45, 2, ex, ey - h * .45, w * .7);
+        ag.addColorStop(0, f.sp.boss ? 'rgba(170,80,255,.35)' : 'rgba(220,200,255,.20)'); ag.addColorStop(1, 'rgba(170,80,255,0)');
+        ctx.globalAlpha = a; ctx.fillStyle = ag; ctx.fillRect(ex - w, ey - h * 1.2, w * 2, h * 1.5);
+        const fy = ey + 6 - st.faint * 30;
+        ctx.save(); ctx.translate(ex, fy); ctx.scale(1 / breath, breath);
+        ctx.drawImage(img, -w / 2, -h + bob, w, h);
+        const fl = Math.max(st.foeIn < 1 ? 1 - st.foeIn : 0, st.appear || 0, f.flick > 0 ? .5 : 0);
+        if (fl > 0) { ctx.globalAlpha = a * fl; ctx.drawImage(whiteSil(img), -w / 2, -h + bob, w, h); }
+        ctx.restore();
         ctx.globalAlpha = 1;
         if (st.faint > 0 && Math.random() < .6) addP({ x: ex + U.rnd(-20, 20), y: ey - U.rnd(0, 50), vy: -50, life: .8, kind: 'glyph', n: U.irnd(0, 7), col: '#ffe39a' });
       }
       // hero (back view)
       {
-        const look = G.heroLook(), img = G.art.person(look, 1, 0);
-        const s = 3.2 * sc, w = img.width * s, h = img.height * s;
+        const look = G.heroLook(), img = G.art.person(look, 1, 0, Math.max(1, Math.round(1.5 * G.R * sc)));
+        const s = 3 * sc, w = img.lw * s, h = img.lh * s;
         let a = 1; if (st.hero.flick > 0 && Math.floor(st.hero.flick * 20) % 2) a = .25;
         ctx.globalAlpha = a;
-        ctx.drawImage(img, Math.round(px - w / 2), Math.round(py - h * .78 + Math.sin(t * 1.5)), Math.round(w), Math.round(h));
+        ctx.drawImage(img, px - w / 2, py - h * .78 + Math.sin(t * 1.5), w, h);
         ctx.globalAlpha = 1;
         if (G.flag('cat')) {
-          const ci = G.art.cat(1, Math.floor(t * 1.4) % 4 === 0 ? 1 : 0), cs = 2.2 * sc;
+          const ci = G.art.cat(1, Math.floor(t * 1.4) % 4 === 0 ? 1 : 0, undefined, Math.max(1, Math.round(1.1 * G.R * sc))), cs = 2.2 * sc;
           const jy = st.catJump ? -18 : 0;
-          ctx.drawImage(ci, Math.round(px + w * .45), Math.round(py - ci.height * cs + 10 + jy), Math.round(ci.width * cs), Math.round(ci.height * cs));
+          ctx.drawImage(ci, px + w * .45, py - ci.lh * cs + 10 + jy, ci.lw * cs, ci.lh * cs);
         }
       }
       // particles
       for (const p of st.parts) {
-        if (p.delay > 0) continue;
+        if (p.delay > 0 || p.kind === 'ring') continue;
         const q = p.t / p.life, a = 1 - q;
         ctx.globalAlpha = Math.max(0, a); ctx.fillStyle = p.col;
         if (p.kind === 'ray') { ctx.fillRect(Math.round(p.x), Math.round(p.y), 3, 3); ctx.globalAlpha *= .4; ctx.fillRect(Math.round(p.x - p.vx * .03), Math.round(p.y - p.vy * .03), 3, 3); }
@@ -465,10 +500,36 @@
         else ctx.fillRect(Math.round(p.x), Math.round(p.y), p.size, p.size);
       }
       ctx.globalAlpha = 1;
+      ctx.globalCompositeOperation = 'lighter';
+      for (const p of st.parts) {
+        if (p.delay > 0) continue;
+        const q = p.t / p.life;
+        if (p.kind === 'ring') { ctx.strokeStyle = `rgba(255,240,210,${(1 - q) * .8})`; ctx.lineWidth = 2 * (1 - q) + .5; ctx.beginPath(); ctx.ellipse(p.x, p.y, 6 + q * 34, (6 + q * 34) * .6, 0, 0, 7); ctx.stroke(); continue; }
+        if (!['ray', 'arc', 'star', 'swirl', 'arrow'].includes(p.kind) && !(p.kind === undefined && p.glow)) continue;
+        let x = p.x, y = p.y;
+        if (p.kind === 'arc') { const kk = Math.min(1, q * 1.4); x = U.lerp(p.x, p.tx, kk); y = U.lerp(p.y, p.ty, kk) - Math.sin(kk * Math.PI) * p.h; }
+        if (p.kind === 'swirl') { const ang = p.ang + p.t * p.spin, rr = p.r * (1 - q * .3); x = p.x + Math.cos(ang) * rr; y = p.y + Math.sin(ang) * rr * .5; }
+        const rgb = U.hex2rgb(p.col.startsWith('#') ? p.col : '#ffffff').join(','), r = p.kind === 'swirl' ? 3 : 5;
+        const g = ctx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, `rgba(${rgb},${(1 - q) * .55})`); g.addColorStop(1, `rgba(${rgb},0)`);
+        ctx.fillStyle = g; ctx.fillRect(x - r, y - r, r * 2, r * 2);
+      }
+      ctx.globalCompositeOperation = 'source-over';
       if (st.dark) { ctx.fillStyle = `rgba(20,0,40,${st.dark})`; ctx.fillRect(0, 0, W, H); }
       if (st.flash) { ctx.fillStyle = `rgba(${st.flash.col},${Math.max(0, st.flash.a)})`; ctx.fillRect(0, 0, W, H); }
       ctx.restore();
     },
   };
   B.scene = scene;
+  // platform colours per battleground: [top, detail, style]
+  const PLAT = {
+    cairo: ['#b8a68e', '#7a6a58', 'stone'], giza: ['#e8c084', '#b08048', 'stone'], tomb: ['#7a6450', '#3e3024', 'stone'],
+    alex: ['#f4e2b8', '#c8a870', 'stone'], siwa: ['#e8bc7e', '#8aa04a', 'grass'], luxor: ['#dcc093', '#9a7a4e', 'stone'],
+    aswan: ['#8fc46a', '#3f7a2e', 'grass'], sinai: ['#cf926e', '#8a4e34', 'stone'], capital: ['#b8bcc8', '#5a6070', 'stone'], eclipse: ['#4a3a6a', '#2a1a40', 'stone'],
+  };
+  const whiteCache = new WeakMap();
+  function whiteSil(src) {
+    let c = whiteCache.get(src); if (c) return c;
+    const [cv, x] = U.canvas(src.width, src.height); x.drawImage(src, 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = '#fff'; x.fillRect(0, 0, cv.width, cv.height);
+    whiteCache.set(src, cv); return cv;
+  }
 })();

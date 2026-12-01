@@ -320,14 +320,28 @@
   const BIG = new Set(['zuweilaIfrit', 'priest', 'mermaid', 'cambyses', 'anubis', 'sobek', 'blueDjinn', 'azzam', 'apophis']);
   G.art.isBig = id => BIG.has(id);
   G.art.battler = function (id, f = 0) {
-    const key = id + '|' + f;
+    const key = id + '|' + f + '|' + (G.R || 1);
     if (cache.has(key)) return cache.get(key);
-    const big = BIG.has(id), sz = big ? 96 : 64;
-    const [cv, c] = U.canvas(sz + 2, sz + 2);
-    c.imageSmoothingEnabled = false;
-    c.translate(1, 1);
+    // painted at 2× density: crisp, finely outlined detail when shown at 1× size on the HD canvas
+    const big = BIG.has(id), sz = big ? 96 : 64, D = Math.max(2, Math.min(4, G.R || 1));
+    const [cv, c] = U.canvas((sz + 2) * D, (sz + 2) * D);
+    c.imageSmoothingEnabled = true;
+    c.scale(D, D); c.translate(1, 1);
     (S[id] || S.ifrit)(c, f, sz);
-    U.outline(cv, '#120a1e', 70);
+    // volumetric light: warm key light top-left, cool core shadow bottom-right
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    c.globalCompositeOperation = 'source-atop';
+    const W2 = cv.width;
+    let g = c.createRadialGradient(W2 * .3, W2 * .22, 0, W2 * .3, W2 * .22, W2 * .75);
+    g.addColorStop(0, 'rgba(255,248,225,.30)'); g.addColorStop(.5, 'rgba(255,248,225,.06)'); g.addColorStop(1, 'rgba(255,248,225,0)');
+    c.fillStyle = g; c.fillRect(0, 0, W2, W2);
+    g = c.createLinearGradient(W2 * .2, W2 * .1, W2 * .85, W2 * .95);
+    g.addColorStop(0, 'rgba(30,10,60,0)'); g.addColorStop(.55, 'rgba(30,10,60,0)'); g.addColorStop(1, 'rgba(30,10,60,.38)');
+    c.fillStyle = g; c.fillRect(0, 0, W2, W2);
+    c.globalCompositeOperation = 'source-over';
+    U.outline(cv, '#120a1e', 70, { depth: D });
+    for (let i = 1; i < Math.round(D * .6); i++) U.outline(cv, '#120a1e', 70, { shade: false, flat: true });
+    cv.lw = sz + 2; cv.lh = sz + 2;
     cache.set(key, cv);
     return cv;
   };
@@ -335,9 +349,11 @@
 
   // ---------------- battle backdrops ----------------
   G.art.battleBg = function (region, W, Hh) {
-    const key = 'bg|' + region + '|' + W + 'x' + Hh;
+    const RS = G.R || 1;
+    const key = 'bg|' + region + '|' + W + 'x' + Hh + '|' + RS;
     if (cache.has(key)) return cache.get(key);
-    const [cv, c] = U.canvas(W, Hh);
+    const [cv, c] = U.canvas(W * RS, Hh * RS);
+    c.scale(RS, RS);
     const B = {
       cairo: { sky: ['#ffb86b', '#ff8a6b', '#6b4a8a'], ground: '#9b8d7b', g2: '#76695a', sil: 'cairo' },
       giza: { sky: ['#ffe2a8', '#f6b26b', '#d97a50'], ground: '#e3b06a', g2: '#c58f4f', sil: 'pyramids' },
@@ -357,10 +373,16 @@
     // dithered horizon bands for a pixel look
     for (let y = 0; y < hz; y += 2) for (let x = (y / 2) % 2; x < W; x += 2) if (G.U.hash(x, y, 4) > .985) { c.fillStyle = 'rgba(255,255,255,.6)'; c.fillRect(x, y, 1, 1); }
     const R = (x, y, w, h, col) => { c.fillStyle = col; c.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); };
+    const SUN = (x, y, r, rgb, moon) => { // glowing sun / moon with bloom
+      const g = c.createRadialGradient(x, y, 0, x, y, r * 5); g.addColorStop(0, `rgba(${rgb},.55)`); g.addColorStop(.25, `rgba(${rgb},.2)`); g.addColorStop(1, `rgba(${rgb},0)`);
+      c.fillStyle = g; c.fillRect(x - r * 5, y - r * 5, r * 10, r * 10);
+      c.fillStyle = `rgb(${rgb})`; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill();
+      if (moon) { c.fillStyle = 'rgba(200,190,170,.5)'; c.beginPath(); c.arc(x - r * .3, y - r * .2, r * .3, 0, 7); c.arc(x + r * .35, y + r * .3, r * .2, 0, 7); c.fill(); }
+    };
     const sil = B.sil;
     const dark = 'rgba(40,20,50,.55)';
     if (sil === 'pyramids') {
-      R(W * .72, 12, 14, 14, '#fff3c8');
+      SUN(W * .72, 19, 8, '255,243,200');
       for (const [x, s] of [[W * .2, 46], [W * .45, 60], [W * .7, 34]]) for (let i = 0; i < s; i++) { R(x - i, hz - s + i, i * 2, 1, i < s * .9 ? '#d9955a' : '#c58f4f'); R(x, hz - s + i, i, 1, '#b8743e'); }
     } else if (sil === 'cairo') {
       let x = 0; const rr = G.U.rng(7);
@@ -371,12 +393,12 @@
       R(W * .75, hz - 34, 18, 14, '#d8c8a8'); R(W * .79, hz - 44, 8, 10, '#d8c8a8');
       R(W * .12, 16, 18, 4, 'rgba(255,255,255,.7)'); R(W * .14, 13, 10, 3, 'rgba(255,255,255,.7)');
     } else if (sil === 'oasis') {
-      R(W * .2, 18, 16, 16, '#fff0c0');
+      SUN(W * .2, 26, 9, '255,240,192');
       for (let i = 0; i < 6; i++) { const x = W * (.1 + i * .16); R(x, hz - 26, 2, 26, '#5a3a20'); for (let k = -1; k <= 1; k += 2) for (let j = 0; j < 8; j++) R(x + k * j, hz - 26 + j * .6, 2, 2, '#3a6a30'); }
       R(0, hz - 6, W, 6, '#c08a50');
     } else if (sil === 'temple') {
       for (let i = 0; i < 40; i++) R(G.U.hash(i, 1) * W, G.U.hash(i, 2) * hz * .7, 1, 1, '#fff');
-      R(W * .8, 14, 10, 10, '#fff8e0');
+      SUN(W * .8, 19, 6, '255,248,224', true);
       for (let i = 0; i < 7; i++) { const x = i * W / 6; R(x, hz - 44, 12, 44, '#4a2a3a'); R(x - 3, hz - 48, 18, 5, '#4a2a3a'); }
     } else if (sil === 'nile') {
       R(0, hz - 14, W, 14, '#2f86c0'); for (let i = 0; i < 20; i++) R((i * 41) % W, hz - 12 + (i * 5) % 10, 5, 1, '#bfe8ff');
@@ -384,7 +406,7 @@
       for (let x = 0; x < W; x += 3) R(x, hz - 20 - Math.abs(Math.sin(x / 30)) * 10, 3, 6, '#c9906a');
     } else if (sil === 'mountains') {
       for (let x = 0; x < W; x++) { const h = 30 + Math.abs(Math.sin(x / 23)) * 26 + Math.sin(x / 7) * 4; R(x, hz - h, 1, h, '#8a3a3a'); const h2 = 14 + Math.abs(Math.sin(x / 13 + 2)) * 16; R(x, hz - h2, 1, h2, '#a8564a'); }
-      R(W * .3, 14, 12, 12, '#ffe8c0');
+      SUN(W * .3, 20, 7, '255,232,192');
     } else if (sil === 'city') {
       for (let i = 0; i < 50; i++) R(G.U.hash(i, 1) * W, G.U.hash(i, 2) * hz * .6, 1, 1, '#fff');
       let x = 0; const rr = G.U.rng(9);
@@ -400,9 +422,21 @@
       c.fillStyle = '#ffe9a0'; c.beginPath(); c.arc(cx, cy, 20, 0, 7); c.fill();
       c.fillStyle = '#050210'; c.beginPath(); c.arc(cx + 3, cy - 1, 19, 0, 7); c.fill();
     }
-    // ground
-    R(0, hz, W, Hh - hz, B.ground || '#888');
-    for (let y = hz; y < Hh; y += 3) for (let x = (y % 6 ? 0 : 3); x < W; x += 6) if (G.U.hash(x, y, 2) > .7) R(x, y, 2, 1, B.g2 || '#666');
+    // atmospheric haze where sky meets land
+    let hg = c.createLinearGradient(0, hz - 40, 0, hz + 6);
+    hg.addColorStop(0, 'rgba(255,255,255,0)'); hg.addColorStop(1, sil === 'tomb' || sil === 'eclipse' || sil === 'city' ? 'rgba(120,60,160,.25)' : 'rgba(255,246,230,.45)');
+    c.fillStyle = hg; c.fillRect(0, hz - 40, W, 46);
+    // ground with perspective: light near the horizon, deep toward the viewer
+    const gcol = B.ground || '#888';
+    hg = c.createLinearGradient(0, hz, 0, Hh);
+    hg.addColorStop(0, U.shade(gcol, .18)); hg.addColorStop(.35, gcol); hg.addColorStop(1, U.shade(gcol, -.3));
+    c.fillStyle = hg; c.fillRect(0, hz, W, Hh - hz);
+    // perspective furrows converging on a vanishing point
+    c.strokeStyle = U.shade(gcol, -.12); c.globalAlpha = .35; c.lineWidth = .6;
+    for (let i = -12; i <= 12; i++) { c.beginPath(); c.moveTo(W / 2 + i * 6, hz); c.lineTo(W / 2 + i * 60, Hh); c.stroke(); }
+    for (let k = 1; k < 7; k++) { const y = hz + (Hh - hz) * Math.pow(k / 7, 1.8); c.beginPath(); c.moveTo(0, y); c.lineTo(W, y); c.stroke(); }
+    c.globalAlpha = 1;
+    for (let i = 0; i < 260; i++) { const x = G.U.hash(i, 9) * W, yk = G.U.hash(i, 8), y = hz + (Hh - hz) * yk * yk; c.fillStyle = G.U.hash(i, 7) > .5 ? U.shade(gcol, .25) : U.shade(gcol, -.25); c.fillRect(x, y, .6 + yk * 2, .6 + yk); }
     cache.set(key, cv);
     return cv;
   };

@@ -91,9 +91,62 @@
       for (const [tx, ty, d] of anim) d.draw(x, tx * T, ty * T, tx, ty, nbFn(tx, ty), f);
       layers.push(c);
     }
+    for (const c of layers) decorate(c.getContext('2d'), m);
     m.layers = layers;
     m.tallTiles = new Set();
     for (let i = 0; i < m.tiles.length; i++) if (G.tiles[m.tiles[i]] && G.tiles[m.tiles[i]].tall) m.tallTiles.add(i);
+  }
+  // painterly pass over the ground: big soft light/shade patches break up tiling,
+  // and ambient occlusion darkens the ground where it meets walls and buildings
+  function decorate(x, m) {
+    const w = m.w * T, h = m.h * T, rnd = U.rng(m.id.length * 977 + m.w * 31 + m.h);
+    if (!m.def.dark) {
+      x.save(); x.globalCompositeOperation = 'soft-light';
+      const n = Math.floor(m.w * m.h / 9);
+      for (let i = 0; i < n; i++) {
+        const px = rnd() * w, py = rnd() * h, r = 20 + rnd() * 56, light = rnd() > .5;
+        const g = x.createRadialGradient(px, py, 0, px, py, r);
+        g.addColorStop(0, light ? 'rgba(255,245,215,.22)' : 'rgba(30,15,50,.22)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+        x.fillStyle = g; x.fillRect(px - r, py - r, r * 2, r * 2);
+      }
+      x.restore();
+    }
+    // water depth: turquoise shallows along the shore, deep blue in the channel, soft specular streaks
+    const isW = (tx, ty) => tx >= 0 && ty >= 0 && tx < m.w && ty < m.h && G.isWater(m.tiles[ty * m.w + tx]) && m.tiles[ty * m.w + tx] !== 'bridge';
+    x.save(); x.beginPath(); let any = false;
+    for (let ty = 0; ty < m.h; ty++) for (let tx = 0; tx < m.w; tx++) if (isW(tx, ty)) { x.rect(tx * T, ty * T, T, T); any = true; }
+    if (any) {
+      x.clip();
+      for (let ty = 0; ty < m.h; ty++) for (let tx = 0; tx < m.w; tx++) {
+        if (!isW(tx, ty)) continue;
+        let d = 9; for (let r = 1; r <= 1 && d === 9; r++) for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) { const X2 = tx + i, Y2 = ty + j; if (X2 >= 0 && Y2 >= 0 && X2 < m.w && Y2 < m.h && !isW(X2, Y2)) d = Math.min(d, r); }
+        const cx2 = tx * T + 8, cy2 = ty * T + 8;
+        if (d === 1) { const g = x.createRadialGradient(cx2, cy2, 0, cx2, cy2, 20); g.addColorStop(0, 'rgba(140,235,225,.20)'); g.addColorStop(1, 'rgba(140,235,225,0)'); x.fillStyle = g; x.fillRect(cx2 - 20, cy2 - 20, 40, 40); }
+      }
+      const rr2 = U.rng(7);
+      for (let i = 0; i < m.w * m.h / 14; i++) { const sx3 = rr2() * w, sy3 = rr2() * h, L2 = 6 + rr2() * 14; x.fillStyle = 'rgba(255,255,255,.10)'; x.fillRect(sx3, sy3, L2, 1); }
+    }
+    x.restore();
+    const solidTile = (tx, ty) => { const k = m.tiles[ty * m.w + tx], d = G.tiles[k]; return !d || (d.solid && !d.water); };
+    const band = (bx, by, bw, bh, dir, a) => {
+      const g = dir === 'down' ? x.createLinearGradient(0, by, 0, by + bh) : dir === 'left' ? x.createLinearGradient(bx + bw, 0, bx, 0) : x.createLinearGradient(bx, 0, bx + bw, 0);
+      g.addColorStop(0, `rgba(25,10,35,${a})`); g.addColorStop(1, 'rgba(25,10,35,0)');
+      x.fillStyle = g; x.fillRect(bx, by, bw, bh);
+    };
+    for (let ty = 0; ty < m.h - 1; ty++) for (let tx = 0; tx < m.w; tx++) {
+      if (solidTile(tx, ty) && !solidTile(tx, ty + 1)) band(tx * T, (ty + 1) * T, T, 7, 'down', .38);
+    }
+    for (const pr of m.props) {
+      const p = pr.p; if (!p || p.sky || p.flat) continue;
+      const sol = pr.o.solid !== undefined ? pr.o.solid : p.solid; if (!sol) continue;
+      let x0 = 1e9, x1 = -1e9;
+      for (const [sx2, , sw] of sol) { x0 = Math.min(x0, sx2); x1 = Math.max(x1, sx2 + sw); }
+      const cxp = (pr.x + (x0 + x1) / 2) * T, by = (pr.y + p.h) * T - 2, rx = (x1 - x0) * T / 2 + 5;
+      x.save(); x.translate(cxp, by); x.scale(1, 6 / rx);
+      const g = x.createRadialGradient(0, 0, rx * .3, 0, 0, rx);
+      g.addColorStop(0, 'rgba(25,10,35,.34)'); g.addColorStop(1, 'rgba(25,10,35,0)');
+      x.fillStyle = g; x.fillRect(-rx, -rx, rx * 2, rx * 2); x.restore();
+    }
   }
   const propCache = new Map();
   function propFrames(pr) {
@@ -101,6 +154,7 @@
     if (propCache.has(key)) return propCache.get(key);
     const p = pr.p, frames = [];
     for (let f = 0; f < (p.frames || 1); f++) { const [c, x] = U.canvas(p.w * T, p.h * T); p.draw.call(p, x, f, pr.o); frames.push(c); }
+    if (!p.sky && !p.flat) frames.sil = G.art.silhouette(frames[0]);
     propCache.set(key, frames);
     return frames;
   }
@@ -425,116 +479,177 @@
     W.birds = W.birds.filter(b => b.x < cam.x + G.W + 80);
   }
 
-  // ---------------------------------------------------------- draw
-  const TINTS = {
-    day: null,
-    warm: 'rgba(255,170,80,0.10)',
-    dusk: 'rgba(120,60,140,0.30)',
-    night: 'rgba(20,20,80,0.45)',
-    sea: 'rgba(120,200,255,0.06)',
-    eclipse: 'rgba(60,10,80,0.45)',
+  // ---------------------------------------------------------- draw (HD-2D pipeline)
+  // per-mood colour grade: warm key light from the top, cool fill at the bottom,
+  // vignette strength, sun-ray strength and cast-shadow opacity
+  const GRADE = {
+    day: { top: 'rgba(255,240,200,.16)', bot: 'rgba(50,90,170,.12)', vig: .30, rays: .07, shadow: .30 },
+    warm: { top: 'rgba(255,205,130,.22)', bot: 'rgba(110,50,90,.16)', vig: .36, rays: .09, shadow: .32 },
+    sea: { top: 'rgba(225,245,255,.22)', bot: 'rgba(20,70,150,.16)', vig: .30, rays: .07, shadow: .28 },
+    dusk: { top: 'rgba(255,150,110,.20)', bot: 'rgba(50,20,110,.34)', vig: .48, rays: 0, shadow: .20, tint: 'rgba(110,60,150,.16)' },
+    night: { top: 'rgba(80,90,200,.10)', bot: 'rgba(10,10,50,.40)', vig: .55, rays: 0, shadow: .12, tint: 'rgba(20,20,80,.35)' },
+    eclipse: { top: 'rgba(170,60,210,.18)', bot: 'rgba(15,0,35,.42)', vig: .58, rays: 0, shadow: .14, tint: 'rgba(50,10,80,.32)' },
   };
+  const buf = {}; // reusable screen-sized buffers
+  function getBuf(name, w, h) {
+    let b = buf[name];
+    if (!b || b.c.width !== w || b.c.height !== h) { const [c, x] = U.canvas(w, h); b = buf[name] = { c, x }; }
+    return b;
+  }
+  const silCache = new WeakMap();
+  G.art.silhouette = function (src) {
+    let s = silCache.get(src); if (s) return s;
+    const [c, x] = U.canvas(src.width, src.height);
+    x.drawImage(src, 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = '#1a0c2a'; x.fillRect(0, 0, c.width, c.height);
+    silCache.set(src, c); return c;
+  };
+  const SK = .55, SY = .26; // shadow shear (sun from the lower-left, shadows lean up-right)
+  function castShadow(sx, img, x0, baseY, hPx, R, w) {
+    sx.setTransform(R, 0, -SK * R, SY * R, (x0 + SK * hPx) * R, (baseY - SY * hPx) * R);
+    sx.drawImage(img, 0, 0, w || img.width, hPx);
+  }
+
   W.draw = function (ctx) {
     const m = W.m; if (!m) return;
-    const cam = W.cam, cx = Math.round(cam.x), cy = Math.round(cam.y);
-    ctx.fillStyle = m.def.bg || '#07040d'; ctx.fillRect(0, 0, G.W, G.H);
+    const R = G.R, cam = W.cam;
+    const cx = Math.round(cam.x * R) / R, cy = Math.round(cam.y * R) / R;
+    const def = m.def, gr = def.dark ? null : (GRADE[def.light] || GRADE.day);
+    ctx.fillStyle = def.bg || '#07040d'; ctx.fillRect(0, 0, G.W, G.H);
     const layer = m.layers[Math.floor(W.t * 3) % m.layers.length];
     ctx.drawImage(layer, -cx, -cy);
-    // cloud shadows
-    if (W.clouds.length) {
-      ctx.fillStyle = 'rgba(40,20,60,.045)';
-      for (const c of W.clouds) { ctx.beginPath(); ctx.ellipse(c.x - cx, c.y - cy, c.r, c.r * .55, 0, 0, 7); ctx.fill(); ctx.beginPath(); ctx.ellipse(c.x - cx + c.r * .6, c.y - cy + 6, c.r * .6, c.r * .4, 0, 0, 7); ctx.fill(); }
-    }
-    // drawables sorted by baseline
+    const t = W.t;
+    // gather drawables
     const list = [];
     for (const pr of m.props) {
       if (!pr.vis || !pr.frames) continue;
-      const p = pr.p, X = pr.x * T - cx, Y = pr.y * T - cy;
-      if (X > G.W || Y > G.H || X + p.w * T < 0 || Y + p.h * T < 0) continue;
+      const p = pr.p, X = pr.x * T - cx, Y = pr.y * T - cy, hp = p.h * T;
+      if (X > G.W || Y > G.H + hp * SY || X + p.w * T + hp * SK < 0 || Y + hp < 0) continue;
       list.push({ y: p.sky ? 1e9 : (pr.y + p.h) * T - 1 + (pr.o.z || 0), kind: 'prop', pr, X, Y });
     }
     for (const e of m.ents) if (!e.hidden) list.push({ y: e.py + T - (e.isCat ? .5 : 0), kind: 'ent', e });
     list.sort((a, b) => a.y - b.y);
-    const t = W.t;
+    // ---- cast shadows (one buffer so overlaps don't double-darken)
+    if (gr && gr.shadow) {
+      const sb = getBuf('shadow', G.W * R, G.H * R), sx = sb.x;
+      sx.setTransform(1, 0, 0, 1, 0, 0); sx.clearRect(0, 0, sb.c.width, sb.c.height);
+      sx.imageSmoothingEnabled = false;
+      for (const d of list) {
+        if (d.kind === 'prop') {
+          const fr = d.pr.frames; if (!fr.sil) continue;
+          const p = d.pr.p, hp = p.h * T;
+          castShadow(sx, fr.sil, d.X, d.Y + hp, hp, R);
+        } else {
+          const e = d.e; if (!e.look || e.isCat) continue;
+          const img = G.art.person(e.look, e.dir, e.frame);
+          castShadow(sx, G.art.silhouette(img), e.px - cx - .5, e.py - cy + 15, img.lh, R, img.lw);
+        }
+      }
+      // drifting cloud shadows
+      sx.setTransform(R, 0, 0, R, 0, 0);
+      sx.fillStyle = 'rgba(26,12,42,.35)';
+      for (const c of W.clouds) { sx.beginPath(); sx.ellipse(c.x - cx, c.y - cy, c.r, c.r * .5, 0, 0, 7); sx.ellipse(c.x - cx + c.r * .6, c.y - cy + 6, c.r * .6, c.r * .4, 0, 0, 7); sx.fill(); }
+      ctx.save(); ctx.globalAlpha = gr.shadow; ctx.imageSmoothingEnabled = true;
+      ctx.drawImage(sb.c, 0, 0, G.W, G.H); ctx.restore();
+    }
+    // ---- sprites & props
     for (const d of list) {
       if (d.kind === 'prop') {
         const fr = d.pr.frames, i = fr.length > 1 ? Math.floor(t * (d.pr.p.fps || 3) + d.pr.x * .7) % fr.length : 0;
         let y = d.Y;
-        if (d.pr.p.sky) y += Math.round(Math.sin(t * .6 + d.pr.x) * 3);
+        if (d.pr.p.sky) y += Math.sin(t * .6 + d.pr.x) * 3;
         ctx.drawImage(fr[i], d.X, y);
       } else drawEnt(ctx, d.e, cx, cy);
     }
     // tall-grass overlays above standing entities
     for (const e of m.ents) {
       if (e.hidden) continue;
-      for (const [ex, ey] of [[Math.round(e.px / T), Math.round(e.py / T)]]) {
-        const idx = ey * m.w + ex;
-        if (m.tallTiles.has(idx)) { const td = G.tiles[m.tiles[idx]]; ctx.save(); ctx.beginPath(); ctx.rect(ex * T - cx - 2, ey * T - cy + 7, T + 4, 12); ctx.clip(); td.over(ctx, ex * T - cx, ey * T - cy, ex, ey, t); ctx.restore(); }
-      }
+      const ex = Math.round(e.px / T), ey = Math.round(e.py / T), idx = ey * m.w + ex;
+      if (m.tallTiles.has(idx)) { const td = G.tiles[m.tiles[idx]]; ctx.save(); ctx.beginPath(); ctx.rect(ex * T - cx - 2, ey * T - cy + 7, T + 4, 12); ctx.clip(); td.over(ctx, ex * T - cx, ey * T - cy, ex, ey, t); ctx.restore(); }
     }
-    // particles
+    // particles (smooth, glowing)
     for (const p of W.particles) {
-      const a = Math.min(1, p.life / p.max * 2), X = Math.round(p.x - cx), Y = Math.round(p.y - cy);
+      const a = Math.min(1, p.life / p.max * 2), X = p.x - cx, Y = p.y - cy;
       ctx.globalAlpha = a;
       if (p.kind === 'leaf') { ctx.fillStyle = '#7cc35a'; ctx.fillRect(X, Y, 2, 1); }
-      else if (p.kind === 'dust') { ctx.fillStyle = 'rgba(230,210,170,.8)'; ctx.fillRect(X, Y, 2, 2); }
-      else if (p.kind === 'mote') { ctx.fillStyle = '#fff1c4'; ctx.fillRect(X, Y, 1, 1); }
-      else if (p.kind === 'sand') { ctx.fillStyle = 'rgba(240,200,140,.7)'; ctx.fillRect(X, Y, 4, 1); }
-      else if (p.kind === 'spark') { ctx.fillStyle = '#ffffff'; ctx.fillRect(X, Y, 1, 1); if (p.life % .4 < .2) ctx.fillRect(X - 1, Y, 3, 1); }
-      else if (p.kind === 'fly') { ctx.globalAlpha = a * (0.5 + 0.5 * Math.sin(t * 6 + p.ph)); ctx.fillStyle = '#e8ff8a'; ctx.fillRect(X, Y, 1, 1); ctx.globalAlpha *= .4; ctx.fillRect(X - 1, Y - 1, 3, 3); }
-      else if (p.kind === 'ember') { ctx.fillStyle = '#ffb35a'; ctx.fillRect(X, Y, 1, 1); }
-      else if (p.kind === 'orb') { ctx.globalAlpha = a * .35; ctx.fillStyle = p.col; ctx.beginPath(); ctx.arc(X, Y, 6, 0, 7); ctx.fill(); ctx.globalAlpha = a; ctx.fillRect(X - 2, Y - 2, 4, 4); ctx.fillStyle = '#fff'; ctx.fillRect(X - 1, Y - 1, 2, 2); }
-      else if (p.kind === 'wisp') { ctx.fillStyle = '#c49bff'; ctx.fillRect(X + Math.round(Math.sin(t * 3 + p.x) * 2), Y, 2, 2); }
+      else if (p.kind === 'dust') { ctx.fillStyle = 'rgba(230,210,170,.7)'; ctx.beginPath(); ctx.arc(X, Y, 1.3, 0, 7); ctx.fill(); }
+      else if (p.kind === 'mote') { glowDot(ctx, X, Y, .8, '255,241,196', a * .7); }
+      else if (p.kind === 'sand') { ctx.fillStyle = 'rgba(240,205,150,.55)'; ctx.fillRect(X, Y, 5, .6); }
+      else if (p.kind === 'spark') { glowDot(ctx, X, Y, .9 + Math.sin(t * 9 + p.x) * .5, '255,255,255', a); }
+      else if (p.kind === 'fly') { glowDot(ctx, X, Y, 1.6, '220,255,120', a * (0.4 + 0.6 * Math.sin(t * 6 + p.ph))); }
+      else if (p.kind === 'ember') { glowDot(ctx, X, Y, 1.4, '255,170,80', a); }
+      else if (p.kind === 'orb') { glowDot(ctx, X, Y, 9, U.hex2rgb(p.col).join(','), a); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(X, Y, 1.6, 0, 7); ctx.fill(); }
+      else if (p.kind === 'wisp') { glowDot(ctx, X + Math.sin(t * 3 + p.x) * 2, Y, 1.1, '196,155,255', a * .8); }
       ctx.globalAlpha = 1;
     }
     // birds
     ctx.fillStyle = '#2a2030';
-    for (const b of W.birds) for (const s of b.list) { const X = Math.round(b.x + s.dx - cx), Y = Math.round(b.y + s.dy - cy), w = Math.sin(b.ph + s.dx) > 0 ? 1 : 0; ctx.fillRect(X - 2, Y - w, 2, 1); ctx.fillRect(X, Y, 1, 1); ctx.fillRect(X + 1, Y - w, 2, 1); }
-    // lighting
-    drawLighting(ctx, cx, cy);
+    for (const b of W.birds) for (const s2 of b.list) { const X = Math.round(b.x + s2.dx - cx), Y = Math.round(b.y + s2.dy - cy), w = Math.sin(b.ph + s2.dx) > 0 ? 1 : 0; ctx.fillRect(X - 2, Y - w, 2, 1); ctx.fillRect(X, Y, 1, 1); ctx.fillRect(X + 1, Y - w, 2, 1); }
+    // ---- light & colour
+    drawLighting(ctx, cx, cy, gr);
+    if (gr && !G.lowFx) tiltShift(ctx, def.light === 'sea' || def.light === 'day' ? .17 : .14);
     // emotes on top
     for (const e of m.ents) if (e.emote && !e.hidden) G.art.emote(ctx, Math.round(e.px - cx + 8), Math.round(e.py - cy - 10), e.emote.kind, t);
   };
-
-  function drawEnt(ctx, e, cx, cy) {
-    const X = Math.round(e.px - cx), Y = Math.round(e.py - cy);
-    // shadow
-    ctx.fillStyle = 'rgba(20,10,30,.28)'; ctx.fillRect(X + 3, Y + 13, 10, 3); ctx.fillRect(X + 4, Y + 12, 8, 5);
-    if (e.isCat) { const s = G.art.cat(e.dir, e.moving ? (e.frame ? 1 : 0) : (Math.floor(W.t * 1.5) % 4 === 0 ? 1 : 0)); ctx.drawImage(s, X - 1, Y - 2); return; }
-    if (e.sprite) { // custom sprite painter: (ctx, X, Y, e, t)
-      const sp = G.entSprites[e.sprite]; if (sp) sp(ctx, X, Y, e, W.t); return;
-    }
-    if (!e.look) return;
-    const idleBob = 0;
-    const s = G.art.person(e.look, e.dir, e.frame);
-    ctx.drawImage(s, X - 1, Y - 10 + idleBob);
+  function glowDot(ctx, x, y, r, rgb, a) {
+    const g = ctx.createRadialGradient(x, y, 0, x, y, r * 2.4);
+    g.addColorStop(0, `rgba(${rgb},${a})`); g.addColorStop(.35, `rgba(${rgb},${a * .55})`); g.addColorStop(1, `rgba(${rgb},0)`);
+    ctx.globalAlpha = 1; ctx.fillStyle = g; ctx.fillRect(x - r * 2.4, y - r * 2.4, r * 4.8, r * 4.8);
   }
 
-  let lightC = null, lightX = null;
-  function drawLighting(ctx, cx, cy) {
-    const def = W.m.def;
-    const tint = TINTS[def.light] || null;
-    if (tint) { ctx.fillStyle = tint; ctx.fillRect(0, 0, G.W, G.H); }
-    const dark = def.dark || (def.light === 'night' ? .55 : def.light === 'dusk' ? .0 : 0);
-    if (!dark) {
-      // warm glow from lamps at dusk
-      if (def.light === 'dusk' || def.light === 'eclipse') glowLights(ctx, cx, cy, .35);
-      return;
+  const KW = () => Math.max(1, Math.round(G.R / 2));
+  function drawEnt(ctx, e, cx, cy) {
+    const X = Math.round((e.px - cx) * G.R) / G.R, Y = Math.round((e.py - cy) * G.R) / G.R;
+    // soft contact shadow
+    const g = ctx.createRadialGradient(X + 8, Y + 14.5, 0, X + 8, Y + 14.5, 7);
+    g.addColorStop(0, 'rgba(20,8,30,.42)'); g.addColorStop(1, 'rgba(20,8,30,0)');
+    ctx.save(); ctx.translate(X + 8, Y + 14.5); ctx.scale(1, .45); ctx.translate(-(X + 8), -(Y + 14.5)); ctx.fillStyle = g; ctx.fillRect(X, Y + 7, 16, 15); ctx.restore();
+    if (e.isCat) { const s = G.art.cat(e.dir, e.moving ? (e.frame ? 1 : 0) : (Math.floor(W.t * 1.5) % 4 === 0 ? 1 : 0), undefined, KW()); ctx.drawImage(s, X - .5, Y - 1.5, 17, 17); return; }
+    if (e.sprite) { const sp = G.entSprites[e.sprite]; if (sp) sp(ctx, X, Y, e, W.t); return; }
+    if (!e.look) return;
+    // idle "breathing": 1px bob every couple of seconds for standing characters
+    const idle = !e.moving && Math.floor(W.t * 1.3 + (e.home ? e.home[0] : 0)) % 3 === 0 ? -.5 : 0;
+    ctx.drawImage(G.art.person(e.look, e.dir, e.frame, KW()), X - .5, Y - 10 + idle, 17, 25);
+  }
+
+  function drawLighting(ctx, cx, cy, gr) {
+    const def = W.m.def, W2 = G.W, H2 = G.H, R = G.R, t = W.t;
+    if (gr) {
+      if (gr.tint) { ctx.fillStyle = gr.tint; ctx.fillRect(0, 0, W2, H2); }
+      // key light from above, cool fill from below
+      const lg = ctx.createLinearGradient(0, 0, 0, H2);
+      lg.addColorStop(0, gr.top); lg.addColorStop(.45, 'rgba(0,0,0,0)'); lg.addColorStop(1, gr.bot);
+      ctx.fillStyle = lg; ctx.fillRect(0, 0, W2, H2);
+      // crepuscular sun rays drifting across
+      if (gr.rays && !G.lowFx) {
+        ctx.globalCompositeOperation = 'lighter';
+        for (let i = 0; i < 4; i++) {
+          const w = 16 + i * 9, x = ((i * 131 + t * (4 + i)) % (W2 + 260)) - 80, sk = H2 * .55;
+          const rg = ctx.createLinearGradient(0, 0, 0, H2);
+          rg.addColorStop(0, `rgba(255,240,200,${gr.rays * (1 - i * .18)})`); rg.addColorStop(1, 'rgba(255,240,200,0)');
+          ctx.fillStyle = rg; ctx.beginPath(); ctx.moveTo(x, -4); ctx.lineTo(x + w, -4); ctx.lineTo(x + w - sk, H2 + 4); ctx.lineTo(x - sk, H2 + 4); ctx.fill();
+        }
+        ctx.globalCompositeOperation = 'source-over';
+      }
+      glowLights(ctx, cx, cy, def.light === 'dusk' || def.light === 'eclipse' || def.light === 'night' ? .9 : .25);
     }
-    if (!lightC || lightC.width !== G.W || lightC.height !== G.H) [lightC, lightX] = U.canvas(G.W, G.H);
-    const L = lightX;
-    L.globalCompositeOperation = 'source-over';
-    L.clearRect(0, 0, G.W, G.H);
-    L.fillStyle = `rgba(6,3,14,${dark})`; L.fillRect(0, 0, G.W, G.H);
-    L.globalCompositeOperation = 'destination-out';
-    const hole = (x, y, r) => { const g = L.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(.6, 'rgba(0,0,0,.7)'); g.addColorStop(1, 'rgba(0,0,0,0)'); L.fillStyle = g; L.fillRect(x - r, y - r, r * 2, r * 2); };
-    const P = W.player;
-    const pr = (G.state.seals.includes(1) ? 64 : 40) + Math.sin(W.t * 3) * 1.5;
-    hole(P.px - cx + 8, P.py - cy + 6, pr);
-    for (const p of W.m.props) if (p.vis && p.p && p.p.light) { const l = p.p.light; hole(p.x * T + l.x - cx, p.y * T + l.y - cy, l.r); }
-    for (const e of W.m.ents) if (e.def && e.def.glow && !e.hidden) hole(e.px - cx + 8, e.py - cy + 4, e.def.glow);
-    ctx.drawImage(lightC, 0, 0);
-    glowLights(ctx, cx, cy, .5);
+    if (def.dark) {
+      const lb = getBuf('light', W2 * R, H2 * R), L = lb.x;
+      L.setTransform(1, 0, 0, 1, 0, 0); L.globalCompositeOperation = 'source-over';
+      L.clearRect(0, 0, lb.c.width, lb.c.height);
+      L.fillStyle = `rgba(6,3,14,${def.dark})`; L.fillRect(0, 0, lb.c.width, lb.c.height);
+      L.setTransform(R, 0, 0, R, 0, 0); L.globalCompositeOperation = 'destination-out';
+      const hole = (x, y, r) => { const g = L.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(.55, 'rgba(0,0,0,.75)'); g.addColorStop(1, 'rgba(0,0,0,0)'); L.fillStyle = g; L.fillRect(x - r, y - r, r * 2, r * 2); };
+      const P = W.player;
+      hole(P.px - cx + 8, P.py - cy + 6, (G.state.seals.includes(1) ? 64 : 40) + Math.sin(t * 3) * 1.5);
+      for (const p of W.m.props) if (p.vis && p.p && p.p.light) { const l = p.p.light; hole(p.x * T + l.x - cx, p.y * T + l.y - cy, l.r * (1 + Math.sin(t * 9 + p.x) * .04)); }
+      for (const e of W.m.ents) if (e.def && e.def.glow && !e.hidden) hole(e.px - cx + 8, e.py - cy + 4, e.def.glow);
+      ctx.save(); ctx.imageSmoothingEnabled = true; ctx.drawImage(lb.c, 0, 0, W2, H2); ctx.restore();
+      glowLights(ctx, cx, cy, .9);
+    }
+    // vignette
+    const vg = ctx.createRadialGradient(W2 / 2, H2 * .48, Math.min(W2, H2) * .35, W2 / 2, H2 * .5, Math.hypot(W2, H2) * .62);
+    vg.addColorStop(0, 'rgba(10,4,20,0)'); vg.addColorStop(1, `rgba(10,4,20,${gr ? gr.vig : .6})`);
+    ctx.fillStyle = vg; ctx.fillRect(0, 0, W2, H2);
   }
   function glowLights(ctx, cx, cy, a) {
     ctx.globalCompositeOperation = 'lighter';
@@ -542,10 +657,24 @@
       const l = p.p.light, x = p.x * T + l.x - cx, y = p.y * T + l.y - cy;
       if (x < -l.r || y < -l.r || x > G.W + l.r || y > G.H + l.r) continue;
       const fl = 1 + Math.sin(W.t * 7 + p.x) * .06;
-      const g = ctx.createRadialGradient(x, y, 0, x, y, l.r * .7 * fl); g.addColorStop(0, `rgba(${l.col},${.22 * a})`); g.addColorStop(1, `rgba(${l.col},0)`);
+      const g = ctx.createRadialGradient(x, y, 0, x, y, l.r * .8 * fl);
+      g.addColorStop(0, `rgba(${l.col},${.34 * a})`); g.addColorStop(.25, `rgba(${l.col},${.16 * a})`); g.addColorStop(1, `rgba(${l.col},0)`);
       ctx.fillStyle = g; ctx.fillRect(x - l.r, y - l.r, l.r * 2, l.r * 2);
     }
     ctx.globalCompositeOperation = 'source-over';
+  }
+  // HD-2D depth of field: blur the top & bottom of the screen (miniature/diorama look)
+  function tiltShift(ctx, band) {
+    const cv = G.cv, sw = Math.max(1, Math.ceil(cv.width / 5)), sh = Math.max(1, Math.ceil(cv.height / 5));
+    const small = getBuf('tiltS', sw, sh), full = getBuf('tiltF', cv.width, cv.height);
+    small.x.imageSmoothingEnabled = true; small.x.clearRect(0, 0, sw, sh); small.x.drawImage(cv, 0, 0, sw, sh);
+    const f = full.x; f.globalCompositeOperation = 'source-over'; f.clearRect(0, 0, cv.width, cv.height);
+    f.imageSmoothingEnabled = true; f.drawImage(small.c, 0, 0, cv.width, cv.height);
+    f.globalCompositeOperation = 'destination-in';
+    const g = f.createLinearGradient(0, 0, 0, cv.height);
+    g.addColorStop(0, 'rgba(0,0,0,.85)'); g.addColorStop(band, 'rgba(0,0,0,0)'); g.addColorStop(1 - band, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.95)');
+    f.fillStyle = g; f.fillRect(0, 0, cv.width, cv.height);
+    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(full.c, 0, 0); ctx.restore();
   }
 
   // custom entity sprites (non-person NPCs drawn in the world)
@@ -554,12 +683,12 @@
     spirit(ctx, X, Y, e, t) {
       const id = e.def.spirit, img = G.art.battler(id, Math.floor(t * 2) % 2);
       const s = e.def.scale || (G.art.isBig(id) ? .42 : .5);
-      const w = img.width * s, h = img.height * s;
+      const w = img.lw * s, h = img.lh * s;
       const bob = Math.sin(t * 2.5) * 2;
       ctx.globalAlpha = .25; ctx.fillStyle = '#7a3aff'; ctx.beginPath(); ctx.ellipse(X + 8, Y + 14, w * .35, 3, 0, 0, 7); ctx.fill(); ctx.globalAlpha = 1;
-      ctx.drawImage(img, Math.round(X + 8 - w / 2), Math.round(Y + 14 - h + bob), Math.round(w), Math.round(h));
+      ctx.drawImage(img, X + 8 - w / 2, Y + 14 - h + bob, w, h);
     },
-    cat(ctx, X, Y, e, t) { ctx.drawImage(G.art.cat(e.dir, Math.floor(t * 1.2) % 5 === 0 ? 1 : 0, e.def.catLook), X - 1, Y - 2); },
+    cat(ctx, X, Y, e, t) { ctx.drawImage(G.art.cat(e.dir, Math.floor(t * 1.2) % 5 === 0 ? 1 : 0, e.def.catLook), X - .5, Y - 1.5, 17, 17); },
     sleepcat(ctx, X, Y, e, t) {
       ctx.fillStyle = '#e8963c'; ctx.fillRect(X + 3, Y + 9, 10, 5); ctx.fillRect(X + 2, Y + 8, 4, 4); ctx.fillStyle = '#b86a22'; ctx.fillRect(X + 6, Y + 10, 6, 1); ctx.fillStyle = '#1b1028'; ctx.fillRect(X + 3, Y + 10, 2, 1);
       ctx.fillStyle = '#fff'; const z = Math.floor(t * 1.5) % 3; ctx.fillRect(X + 10 + z, Y + 2 - z * 2, 2, 1); ctx.fillRect(X + 11 + z, Y + 3 - z * 2, 1, 1); ctx.fillRect(X + 10 + z, Y + 4 - z * 2, 2, 1);

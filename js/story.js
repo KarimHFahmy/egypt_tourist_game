@@ -8,12 +8,13 @@
   // ---------------------------------------------------------- runner
   G.run = async function (x, ent) {
     G.busy++;
+    const prevLook = G.ui.ctxLook; if (ent && ent.look) G.ui.ctxLook = ent.look;
     try {
       if (typeof x === 'string') { const fn = G.story[x]; if (fn) await fn(ent); else console.warn('no script', x); }
       else if (Array.isArray(x)) await G.S.lines(x, ent);
       else if (typeof x === 'function') await x(ent);
     } catch (e) { console.error(e); }
-    finally { G.busy--; G.input.clear(); }
+    finally { G.busy--; G.input.clear(); G.ui.ctxLook = prevLook; }
   };
 
   const P = () => G.state.name;

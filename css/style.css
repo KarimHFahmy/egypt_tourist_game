@@ -60,6 +60,16 @@ body {
   font-family: var(--f-head); font-size: calc(var(--u)*4.2); padding: 0 calc(var(--u)*2.4);
   border-radius: calc(var(--u)*1); box-shadow: 0 calc(var(--u)*.5) 0 var(--gold-lo); line-height: 1.5;
 }
+#dialog .portrait {
+  position: absolute; left: calc(var(--u)*3); bottom: calc(100% - var(--u)*3); width: calc(var(--u)*21); height: calc(var(--u)*21);
+  background: radial-gradient(circle at 50% 38%, #fff3c4 0, #e8b64c 46%, #8a5a1a 100%); background-size: 100% 100%;
+  border: calc(var(--u)*.55) solid var(--gold); border-radius: 50% 50% calc(var(--u)*1.4) calc(var(--u)*1.4);
+  box-shadow: inset 0 0 0 calc(var(--u)*.35) var(--ink), 0 calc(var(--u)*.8) calc(var(--u)*1.5) rgba(0,0,0,.5);
+  image-rendering: pixelated; overflow: hidden;
+}
+#dialog .portrait { background-blend-mode: normal; background-repeat: no-repeat; background-position: center bottom; background-size: 96%, 100%; }
+#dialog .portrait.in { animation: pin .22s cubic-bezier(.2,1.4,.5,1); }
+@keyframes pin { from { transform: translateY(30%) scale(.8); opacity: 0; } to { transform: none; opacity: 1; } }
 #dialog .txt { min-height: 3.2em; white-space: pre-wrap; text-shadow: 0 calc(var(--u)*.3) 0 #000; font-weight: 600; }
 #dialog .more { position: absolute; left: calc(var(--u)*3); bottom: calc(var(--u)*1.2); color: var(--gold-hi); animation: bob .6s infinite alternate; font-size: calc(var(--u)*3); }
 @keyframes bob { from { transform: translateY(0); } to { transform: translateY(calc(var(--u)*.8)); } }
