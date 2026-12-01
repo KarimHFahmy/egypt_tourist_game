@@ -380,6 +380,21 @@
       if (moon) { c.fillStyle = 'rgba(200,190,170,.5)'; c.beginPath(); c.arc(x - r * .3, y - r * .2, r * .3, 0, 7); c.arc(x + r * .35, y + r * .3, r * .2, 0, 7); c.fill(); }
     };
     const sil = B.sil;
+    // static sky elements only — every silhouette/landmark is now an individual parallax piece (art_scene.js)
+    if (G.scenery && G.scenery.has(region)) {
+      const SCN = G.scenery.scenes[region];
+      if (SCN.stars) for (let i = 0; i < 70; i++) { c.fillStyle = `rgba(255,255,255,${.3 + G.U.hash(i, 5) * .7})`; c.fillRect(G.U.hash(i, 3) * W, G.U.hash(i, 4) * hz * .8, 1, 1); }
+      const sunPos = { cairo: [.78, .3, 9, '255,236,190'], giza: [.72, .3, 9, '255,243,200'], alex: [.15, .2, 8, '255,252,235'], siwa: [.22, .42, 10, '255,220,160'], luxor: [.82, .3, 6, '255,248,224', 1], aswan: [.8, .18, 8, '255,252,235'], sinai: [.3, .45, 10, '255,210,170'], capital: [.18, .22, 6, '230,220,255', 1] }[region];
+      if (sunPos) SUN(W * sunPos[0], hz * sunPos[1], sunPos[2], sunPos[3], sunPos[4]);
+      if (sil === 'eclipse') { const cx = W / 2, cy = hz * .38; c.fillStyle = 'rgba(255,200,90,.25)'; c.beginPath(); c.arc(cx, cy, 30, 0, 7); c.fill(); c.fillStyle = '#ffe9a0'; c.beginPath(); c.arc(cx, cy, 20, 0, 7); c.fill(); c.fillStyle = '#050210'; c.beginPath(); c.arc(cx + 3, cy - 1, 19, 0, 7); c.fill(); }
+      if (SCN.indoor) { c.fillStyle = '#1e140f'; c.fillRect(0, 0, W, hz); }
+      if (SCN.sea || SCN.river) { // water band on the horizon, lighter toward the sky
+        const wb = SCN.sea ? 22 : 14, wg = c.createLinearGradient(0, hz - wb, 0, hz);
+        wg.addColorStop(0, SCN.sea ? '#4a9ed6' : '#3f96c8'); wg.addColorStop(1, '#1f6eab');
+        c.fillStyle = wg; c.fillRect(0, hz - wb, W, wb);
+        for (let i = 0; i < 40; i++) { c.fillStyle = 'rgba(220,245,255,.7)'; c.fillRect((i * 37.3) % W, hz - wb + 2 + (i * 7) % (wb - 3), 3 + (i % 3) * 2, .7); }
+      }
+    } else {
     const dark = 'rgba(40,20,50,.55)';
     if (sil === 'pyramids') {
       SUN(W * .72, 19, 8, '255,243,200');
@@ -421,6 +436,7 @@
       c.fillStyle = 'rgba(255,200,90,.25)'; c.beginPath(); c.arc(cx, cy, 30, 0, 7); c.fill();
       c.fillStyle = '#ffe9a0'; c.beginPath(); c.arc(cx, cy, 20, 0, 7); c.fill();
       c.fillStyle = '#050210'; c.beginPath(); c.arc(cx + 3, cy - 1, 19, 0, 7); c.fill();
+    }
     }
     // atmospheric haze where sky meets land
     let hg = c.createLinearGradient(0, hz - 40, 0, hz + 6);

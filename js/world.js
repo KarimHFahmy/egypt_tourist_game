@@ -503,9 +503,9 @@
     x.drawImage(src, 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = '#1a0c2a'; x.fillRect(0, 0, c.width, c.height);
     silCache.set(src, c); return c;
   };
-  const SK = .55, SY = .26; // shadow shear (sun from the lower-left, shadows lean up-right)
+  const SK = .42, SY = .2; // shadow shear: sun top-left (STYLE.md) → shadows fall down-right
   function castShadow(sx, img, x0, baseY, hPx, R, w) {
-    sx.setTransform(R, 0, -SK * R, SY * R, (x0 + SK * hPx) * R, (baseY - SY * hPx) * R);
+    sx.setTransform(R, 0, -SK * R, -SY * R, (x0 + SK * hPx) * R, (baseY + SY * hPx) * R);
     sx.drawImage(img, 0, 0, w || img.width, hPx);
   }
 
@@ -584,12 +584,32 @@
     // birds
     ctx.fillStyle = '#2a2030';
     for (const b of W.birds) for (const s2 of b.list) { const X = Math.round(b.x + s2.dx - cx), Y = Math.round(b.y + s2.dy - cy), w = Math.sin(b.ph + s2.dx) > 0 ? 1 : 0; ctx.fillRect(X - 2, Y - w, 2, 1); ctx.fillRect(X, Y, 1, 1); ctx.fillRect(X + 1, Y - w, 2, 1); }
+    drawFraming(ctx, def, t);
     // ---- light & colour
     drawLighting(ctx, cx, cy, gr);
     if (gr && !G.lowFx) tiltShift(ctx, def.light === 'sea' || def.light === 'day' ? .17 : .14);
     // emotes on top
     for (const e of m.ents) if (e.emote && !e.hidden) G.art.emote(ctx, Math.round(e.px - cx + 8), Math.round(e.py - cy - 10), e.emote.kind, t);
   };
+  // foreground framing props that crop off the screen edges — depth without 3D (never interactive)
+  const FRAMES = { giza: 'frond', siwa: 'frond', luxor: 'frond', aswan: 'frond', cairo: 'garland', pyramid: 'cobweb', tomb: 'cobweb' };
+  function drawFraming(ctx, def, t) {
+    const kind = FRAMES[W.m.id]; if (!kind || !G.scenery) return;
+    const img = G.scenery.piece(kind, 0, 0, '0,0,0', false), Wd = G.W;
+    ctx.save();
+    if (kind === 'garland') {
+      const w = Math.max(Wd * .9, img.lw), h = img.lh * w / img.lw, sway = Math.sin(t * .8) * 1.5;
+      ctx.globalAlpha = .95; ctx.drawImage(img, (Wd - w) / 2, -6 + sway, w, h);
+    } else {
+      const sc = kind === 'frond' ? .9 : 1, w = img.lw * sc, h = img.lh * sc, sway = Math.sin(t * .9) * 2;
+      if ('filter' in ctx && kind === 'frond') ctx.filter = 'blur(1.2px)';
+      ctx.globalAlpha = kind === 'frond' ? .92 : .55;
+      // top-left corner (hanging down from off-screen), mirrored at top-right
+      ctx.save(); ctx.translate(-w * .28 + sway, -h * .42); ctx.scale(1, -1); ctx.drawImage(img, 0, -h, w, h); ctx.restore();
+      if (kind === 'frond' || kind === 'cobweb') { ctx.save(); ctx.translate(Wd + w * .28 - sway, -h * .42); ctx.scale(-1, -1); ctx.drawImage(img, 0, -h, w, h); ctx.restore(); }
+    }
+    ctx.restore();
+  }
   function glowDot(ctx, x, y, r, rgb, a) {
     const g = ctx.createRadialGradient(x, y, 0, x, y, r * 2.4);
     g.addColorStop(0, `rgba(${rgb},${a})`); g.addColorStop(.35, `rgba(${rgb},${a * .55})`); g.addColorStop(1, `rgba(${rgb},0)`);

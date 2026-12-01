@@ -31,15 +31,8 @@
     const sg = ctx.createRadialGradient(sx, sy, 4, sx, sy, 46); sg.addColorStop(0, '#fff6c8'); sg.addColorStop(.4, 'rgba(255,200,100,.8)'); sg.addColorStop(1, 'rgba(255,140,80,0)');
     ctx.fillStyle = sg; ctx.beginPath(); ctx.arc(sx, sy, 46, 0, 7); ctx.fill();
     ctx.fillStyle = '#fff1b8'; ctx.beginPath(); ctx.arc(sx, sy, 16, 0, 7); ctx.fill();
-    // far dunes
-    ctx.fillStyle = '#c27a5a';
-    ctx.beginPath(); ctx.moveTo(0, H); for (let x = 0; x <= W; x += 4) ctx.lineTo(x, H * .66 + Math.sin(x / 40 + t * .02) * 4); ctx.lineTo(W, H); ctx.fill();
-    // pyramids (parallax)
-    const pyr = (cx, base, h, lit, dark) => { for (let i = 0; i < h; i++) { const w = i * 1.05; ctx.fillStyle = lit; ctx.fillRect(Math.round(cx - w), Math.round(base - h + i), Math.round(w), 1); ctx.fillStyle = dark; ctx.fillRect(Math.round(cx), Math.round(base - h + i), Math.round(w), 1); } };
-    const off = Math.sin(t * .1) * 4;
-    pyr(W * .22 + off, H * .7, H * .2, '#8a4a5a', '#5a2a4a');
-    pyr(W * .78 + off * .6, H * .7, H * .26, '#9a5a5a', '#62304a');
-    pyr(W * .64 + off * .6, H * .7, H * .13, '#8a4a5a', '#5a2a4a');
+    // layered parallax (individual pieces on one world clock — see art_scene.js)
+    G.scenery.draw(ctx, 'title', t * 9, W, H, H * .7, { t });
     // Nile
     const ny = H * .74;
     ctx.fillStyle = '#3a2a5a'; ctx.fillRect(0, H * .7, W, H * .3);

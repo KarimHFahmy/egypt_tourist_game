@@ -251,7 +251,7 @@
     st = {
       o, t: 0, parts: [], hero: makeHero(), foe: null, queue: o.foes.map(([id, lv]) => ({ id, lv })),
       trainer: o.trainer, boss: o.boss, showFoe: false, showMe: false, intro: 0, foeIn: 0, trainerX: 1, dark: 0, shake: 0, flash: null,
-      bg: o.bg || (G.world.m && G.world.m.def.region) || 'cairo', faint: 0, heroIn: 0,
+      bg: o.bg || (G.world.m && G.world.m.def.region) || 'cairo', faint: 0, heroIn: 0, w0: Math.random() * 400, landT: null,
     };
     G.busy++;
     G.audio.play(o.music || (o.trainer ? 'battle' : 'battle'));
@@ -271,7 +271,7 @@
         G.state.book[q.id] = Math.max(G.state.book[q.id] || 0, 1);
         if (o.trainer && !o.trainer.solo) { await tween(v => st.trainerX = 1 - v, 350); await msg(`«${o.trainer.name}» حضّر «${st.foe.name}»!`, { auto: .7 }); }
         G.audio.sfx('appear');
-        st.foeIn = 0; await tween(v => st.foeIn = v, 500);
+        st.foeIn = 1; st.landT = st.t; st.dust = 0; await U.wait(650);
         st.showFoe = true; hud();
         if (!o.trainer) await msg(o.boss ? `«${st.foe.name}» ظهر قدامك!` : `روح تايهة ظهرت! «${st.foe.name}»!`);
         else if (o.trainer.solo) await msg(`«${st.foe.name}» بيتحداك!`);
@@ -406,23 +406,11 @@
       ctx.save();
       if (st.shake) ctx.translate(Math.round(U.rnd(-st.shake, st.shake)), Math.round(U.rnd(-st.shake, st.shake) * .5));
       ctx.save(); ctx.imageSmoothingEnabled = true; ctx.drawImage(G.art.battleBg(st.bg, W, H), 0, 0, W, H); ctx.restore();
-      const indoor = st.bg === 'tomb' || st.bg === 'eclipse';
-      // drifting clouds & light shafts (sky depth)
-      if (!indoor) {
-        for (let i = 0; i < 5; i++) {
-          const cw = 50 + i * 14, x = ((i * 97 + t * (3 + i * 1.5)) % (W + cw * 2)) - cw, y = H * (.06 + i * .055);
-          const g = ctx.createRadialGradient(x, y, 2, x, y, cw * .6);
-          g.addColorStop(0, 'rgba(255,255,255,.32)'); g.addColorStop(1, 'rgba(255,255,255,0)');
-          ctx.save(); ctx.translate(x, y); ctx.scale(1, .32); ctx.translate(-x, -y); ctx.fillStyle = g; ctx.fillRect(x - cw, y - cw, cw * 2, cw * 2); ctx.restore();
-        }
-        ctx.globalCompositeOperation = 'lighter';
-        for (let i = 0; i < 3; i++) {
-          const x = W * (.15 + i * .3) + Math.sin(t * .3 + i) * 10, g = ctx.createLinearGradient(0, 0, 0, H * .7);
-          g.addColorStop(0, 'rgba(255,240,200,.10)'); g.addColorStop(1, 'rgba(255,240,200,0)');
-          ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x + 18 + i * 6, 0); ctx.lineTo(x - 30, H * .7); ctx.lineTo(x - 60 - i * 6, H * .7); ctx.fill();
-        }
-        ctx.globalCompositeOperation = 'source-over';
-      }
+      // parallax scenery: one constant world clock drives every layer (already moving at open)
+      const worldX = (st.w0 + t) * 12;
+      if (G.scenery.has(st.bg)) G.scenery.draw(ctx, st.bg, worldX, W, H, Math.floor(H * .52), { t });
+      // squint-test dim: the backdrop recedes so the combatants stay the focal point
+      { const dg = ctx.createLinearGradient(0, 0, 0, H); dg.addColorStop(0, 'rgba(25,12,40,.06)'); dg.addColorStop(.52, 'rgba(25,12,40,.14)'); dg.addColorStop(.6, 'rgba(25,12,40,0)'); ctx.fillStyle = dg; ctx.fillRect(0, 0, W, H); }
       const k = st.intro;
       const ex = U.lerp(W + 90, W * .70, k), ey = H * .44;
       const px = U.lerp(-90, W * .27, k), py = H * .72;
@@ -451,7 +439,7 @@
       // foe
       if (st.foe && (st.showFoe || st.foeIn > 0)) {
         const f = st.foe, img = G.art.battler(f.sprite, Math.floor(t * 2) % 2);
-        const s = sc * (f.sp.boss && H < 230 ? .82 : 1) * (st.foeIn < 1 ? st.foeIn : 1), w = img.lw * s, h = img.lh * s;
+        const s = sc * (f.sp.boss && H < 230 ? .82 : 1), w = img.lw * s, h = img.lh * s;
         const bob = Math.sin(t * 2.2) * 2, breath = 1 + Math.sin(t * 2.6) * .018;
         let a = 1;
         if (f.flick > 0 && Math.floor(f.flick * 20) % 2) a = .2;
@@ -460,10 +448,16 @@
         const ag = ctx.createRadialGradient(ex, ey - h * .45, 2, ex, ey - h * .45, w * .7);
         ag.addColorStop(0, f.sp.boss ? 'rgba(170,80,255,.35)' : 'rgba(220,200,255,.20)'); ag.addColorStop(1, 'rgba(170,80,255,0)');
         ctx.globalAlpha = a; ctx.fillStyle = ag; ctx.fillRect(ex - w, ey - h * 1.2, w * 2, h * 1.5);
-        const fy = ey + 6 - st.faint * 30;
-        ctx.save(); ctx.translate(ex, fy); ctx.scale(1 / breath, breath);
+        // landing: ease-in fall that stops dead at contact → squash (1.12 wide × .78 tall, ~.07s) → damped spring
+        const el = st.landT != null ? t - st.landT : 9;
+        let yOff = 0, lx = 1, ly = 1;
+        if (el < .32) { const q = el / .32; yOff = -(1 - q * q) * (ey + 10); }
+        else if (el < .39) { lx = 1.12; ly = .78; if (!st.dust) { st.dust = 1; dustBurst(ex, ey + 8, w); } }
+        else if (el < 1) { const q = (el - .39) / .6, sp = Math.exp(-q * 5) * Math.cos(q * 9); lx = 1 + .12 * sp; ly = 1 - .22 * sp; }
+        const fy = ey + 6 - st.faint * 30 + yOff;
+        ctx.save(); ctx.translate(ex, fy); ctx.scale(lx / breath, ly * breath);
         ctx.drawImage(img, -w / 2, -h + bob, w, h);
-        const fl = Math.max(st.foeIn < 1 ? 1 - st.foeIn : 0, st.appear || 0, f.flick > 0 ? .5 : 0);
+        const fl = Math.max(el < .5 ? .7 * (1 - el / .5) : 0, f.flick > 0 ? .5 : 0);
         if (fl > 0) { ctx.globalAlpha = a * fl; ctx.drawImage(whiteSil(img), -w / 2, -h + bob, w, h); }
         ctx.restore();
         ctx.globalAlpha = 1;
@@ -483,6 +477,13 @@
           ctx.drawImage(ci, px + w * .45, py - ci.lh * cs + 10 + jy, ci.lw * cs, ci.lh * cs);
         }
       }
+      G.scenery.drawForeground(ctx, st.bg, worldX, W, H);
+      // code light grade: warm pool on the combatants + vignette (keeps the playfield the focal point)
+      ctx.save(); ctx.globalCompositeOperation = 'soft-light';
+      for (const [lx2, ly2, r2] of [[ex, ey - 25, 80], [px, py - 30, 95]]) { const g = ctx.createRadialGradient(lx2, ly2, 0, lx2, ly2, r2); g.addColorStop(0, 'rgba(255,240,205,.55)'); g.addColorStop(1, 'rgba(255,240,205,0)'); ctx.fillStyle = g; ctx.fillRect(lx2 - r2, ly2 - r2, r2 * 2, r2 * 2); }
+      ctx.restore();
+      const vg = ctx.createRadialGradient(W / 2, H * .5, Math.min(W, H) * .35, W / 2, H * .5, Math.hypot(W, H) * .6);
+      vg.addColorStop(0, 'rgba(10,4,20,0)'); vg.addColorStop(1, 'rgba(10,4,20,.32)'); ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H);
       // particles
       for (const p of st.parts) {
         if (p.delay > 0 || p.kind === 'ring') continue;
@@ -527,6 +528,10 @@
     aswan: ['#8fc46a', '#3f7a2e', 'grass'], sinai: ['#cf926e', '#8a4e34', 'stone'], capital: ['#b8bcc8', '#5a6070', 'stone'], eclipse: ['#4a3a6a', '#2a1a40', 'stone'],
   };
   const whiteCache = new WeakMap();
+  function dustBurst(x, y, w) { // anchored slightly below the contact seam, fanning upward
+    for (let i = 0; i < 16; i++) { const a = Math.PI * (1 + i / 15); addP({ x: x + Math.cos(a) * w * .25, y: y + 2, vx: Math.cos(a) * U.rnd(30, 70), vy: Math.sin(a) * U.rnd(20, 45), g: 60, life: .55, size: U.pick([2, 3]), col: U.pick(['#efe2c4', '#d9c8a4', '#fff6e0']) }); }
+    st.shake = Math.max(st.shake, 2);
+  }
   function whiteSil(src) {
     let c = whiteCache.get(src); if (c) return c;
     const [cv, x] = U.canvas(src.width, src.height); x.drawImage(src, 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = '#fff'; x.fillRect(0, 0, cv.width, cv.height);
