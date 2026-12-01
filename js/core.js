@@ -1,0 +1,222 @@
+'use strict';
+// ============================================================
+//  أختام المحروسة — core: namespace, utilities, screen, save
+// ============================================================
+const G = window.G = {
+  T: 16,          // tile size (internal pixels)
+  W: 320, H: 180, // internal resolution (recomputed on resize)
+  scale: 1,
+  t: 0,           // seconds since start
+  frame: 0,
+  scene: null,
+  busy: 0,        // >0 while a cutscene/script runs
+  state: null,    // the save-game state
+};
+
+// ---------------- utilities ----------------
+const U = G.U = {
+  clamp: (v, a, b) => v < a ? a : v > b ? b : v,
+  lerp: (a, b, t) => a + (b - a) * t,
+  ease: t => t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2,
+  easeOut: t => 1 - Math.pow(1 - t, 3),
+  easeBack: t => { const c = 1.7; return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2); },
+  // deterministic hash → [0,1)
+  hash(x, y, s = 0) {
+    let h = (x * 374761393 + y * 668265263 + s * 2147483647) | 0;
+    h = (h ^ (h >>> 13)) * 1274126177 | 0;
+    h = h ^ (h >>> 16);
+    return (h >>> 0) / 4294967296;
+  },
+  rng(seed) { // mulberry32
+    let a = seed >>> 0;
+    return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  },
+  rnd: (a, b) => a + Math.random() * (b - a),
+  irnd: (a, b) => Math.floor(a + Math.random() * (b - a + 1)),
+  pick: arr => arr[Math.floor(Math.random() * arr.length)],
+  wait: ms => new Promise(r => setTimeout(r, ms)),
+  // Eastern Arabic digits
+  ar(n) { return String(n).replace(/[0-9]/g, d => '٠١٢٣٤٥٦٧٨٩'[d]); },
+  canvas(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); x.imageSmoothingEnabled = false; return [c, x]; },
+  // color helpers
+  hex2rgb(h) { const n = parseInt(h.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; },
+  shade(h, f) { // f<0 darker, f>0 lighter
+    let [r, g, b] = U.hex2rgb(h);
+    if (f < 0) { r *= 1 + f; g *= 1 + f; b *= 1 + f; } else { r += (255 - r) * f; g += (255 - g) * f; b += (255 - b) * f; }
+    return '#' + [r, g, b].map(v => Math.round(U.clamp(v, 0, 255)).toString(16).padStart(2, '0')).join('');
+  },
+  mix(a, b, t) { const A = U.hex2rgb(a), B = U.hex2rgb(b); return '#' + A.map((v, i) => Math.round(v + (B[i] - v) * t).toString(16).padStart(2, '0')).join(''); },
+};
+
+// Add a 1px dark outline around opaque pixels of a canvas (Game-Boy-Advance style sprites)
+U.outline = function (src, color = '#1b1028', threshold = 90, opt = {}) {
+  // Binarise alpha, add light from the top-left (rim) and shade toward the bottom-right,
+  // then a 1px "selective" outline tinted by the neighbouring colour (modern pixel-art style).
+  const w = src.width, h = src.height;
+  const sx = src.getContext('2d');
+  const img = sx.getImageData(0, 0, w, h), d = img.data;
+  for (let i = 3; i < d.length; i += 4) d[i] = d[i] > threshold ? 255 : 0;
+  const o = new Uint8ClampedArray(d.length);
+  const [cr, cg, cb] = U.hex2rgb(color);
+  const A = (x, y) => x >= 0 && y >= 0 && x < w && y < h && d[(y * w + x) * 4 + 3];
+  const shade = opt.shade !== false, depth = opt.depth || 1;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const i = (y * w + x) * 4;
+    if (d[i + 3]) {
+      let r = d[i], g = d[i + 1], b = d[i + 2];
+      if (shade) {
+        let k = 0;
+        if (!A(x, y - depth) || !A(x - depth, y)) k = .16;        // rim light
+        if (!A(x, y + depth) || !A(x + depth, y)) k = -.2;        // core shadow
+        else if (!A(x, y + depth * 2) || !A(x + depth * 2, y)) k = Math.min(k, -.08);
+        if (k > 0) { r += (255 - r) * k; g += (255 - g) * k; b += (255 - b) * k * .8; }
+        else if (k < 0) { r *= 1 + k; g *= 1 + k; b *= 1 + k * .6; } // shadows lean cool
+      }
+      o[i] = r; o[i + 1] = g; o[i + 2] = b; o[i + 3] = 255; continue;
+    }
+    // outline: pick neighbouring colour, darken heavily, mix toward ink
+    let n = -1;
+    if (x > 0 && d[i - 1]) n = i - 4; else if (x < w - 1 && d[i + 7]) n = i + 4;
+    else if (y > 0 && d[i - w * 4 + 3]) n = i - w * 4; else if (y < h - 1 && d[i + w * 4 + 3]) n = i + w * 4;
+    if (n >= 0) {
+      const t = opt.flat ? 1 : (y < h - 1 && d[i + w * 4 + 3] ? .78 : .62); // top edges a bit lighter
+      o[i] = d[n] * (1 - t) * .55 + cr * t; o[i + 1] = d[n + 1] * (1 - t) * .55 + cg * t; o[i + 2] = d[n + 2] * (1 - t) * .55 + cb * t; o[i + 3] = 255;
+    }
+  }
+  img.data.set(o);
+  sx.putImageData(img, 0, 0);
+  return src;
+};
+
+U.flip = function (src) {
+  const [c, x] = U.canvas(src.width, src.height);
+  x.translate(src.width, 0); x.scale(-1, 1); x.drawImage(src, 0, 0);
+  return c;
+};
+
+// ---------------- screen ----------------
+G.cv = document.getElementById('screen');
+G.ctx = G.cv.getContext('2d');
+G.stage = document.getElementById('stage');
+G.uiRoot = document.getElementById('ui');
+G.touch = document.getElementById('touch');
+G.isTouch = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
+
+G.resize = function () {
+  if (G.isTouch) G.touch.hidden = false;
+  const land = G.isTouch && window.innerWidth > window.innerHeight;
+  document.getElementById('wrap').classList.toggle('land', land);
+  const touchH = G.isTouch && !land ? G.touch.offsetHeight : 0;
+  const wrap = document.getElementById('wrap'), cs = getComputedStyle(wrap);
+  const availW = wrap.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+  const availH = wrap.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - touchH;
+  const dpr = window.devicePixelRatio || 1;
+  const pw = Math.floor(availW * dpr), ph = Math.floor(availH * dpr);
+  // integer scale in *device* pixels so every game pixel is the same size
+  let s = Math.max(1, Math.floor(Math.min(pw / 256, ph / 160)));
+  let iw = Math.floor(pw / s), ih = Math.floor(ph / s);
+  while ((iw > 400 || ih > 240) && s < 40) { s++; iw = Math.floor(pw / s); ih = Math.floor(ph / s); }
+  // keep a sane aspect (not taller than ~4:3 portrait screens get more height for UI)
+  if (ih > iw * 1.05) ih = Math.floor(iw * 1.05);
+  G.W = iw; G.H = ih; G.scale = s;
+  // HD layer: the canvas runs at (up to) device resolution; pixel art is drawn scaled
+  // with smoothing off, while lights, shadows, gradients and text stay smooth.
+  G.R = Math.max(1, Math.min(s, 4));
+  G.cv.width = iw * G.R; G.cv.height = ih * G.R;
+  const cssW = iw * s / dpr, cssH = ih * s / dpr;
+  G.stage.style.width = cssW + 'px';
+  G.stage.style.height = cssH + 'px';
+  document.documentElement.style.setProperty('--u', (cssH / 100) + 'px');
+  G.ctx.imageSmoothingEnabled = false;
+  if (G.scene && G.scene.resize) G.scene.resize();
+};
+window.addEventListener('resize', () => G.resize());
+
+// ---------------- game state & save ----------------
+G.newState = function () {
+  return {
+    v: 1,
+    name: 'يوسف', gender: 'm',
+    map: 'home', x: 5, y: 6, dir: 0,
+    lvl: 3, xp: 0, hp: 33,
+    moves: ['eye_ray', 'joke'],
+    bag: { bread: 3 },
+    money: 150,
+    seals: [],
+    flags: {},
+    book: {},      // spirits met/freed
+    lore: {},      // landmarks read
+    unlocked: ['cairo'],
+    lastHeal: { map: 'home', x: 5, y: 6 },
+    steps: 0, repel: 0,
+    play: 0,
+  };
+};
+G.flag = (k, v) => { if (v === undefined) return !!G.state.flags[k]; G.state.flags[k] = v; };
+G.hasSave = () => { try { return !!localStorage.getItem('mahrousa_save'); } catch (e) { return false; } };
+G.save = function () {
+  try { localStorage.setItem('mahrousa_save', JSON.stringify(G.state)); return true; } catch (e) { return false; }
+};
+G.load = function () {
+  try { const s = JSON.parse(localStorage.getItem('mahrousa_save')); if (s && s.v) { G.state = Object.assign(G.newState(), s); return true; } } catch (e) { }
+  return false;
+};
+G.settings = { sound: true };
+try { const st = JSON.parse(localStorage.getItem('mahrousa_settings') || '{}'); Object.assign(G.settings, st); } catch (e) { }
+G.saveSettings = () => { try { localStorage.setItem('mahrousa_settings', JSON.stringify(G.settings)); } catch (e) { } };
+
+// ---------------- transitions (drawn over everything) ----------------
+G.fx = { fade: 0, fadeColor: '#000', wipe: null, shake: 0, flash: 0, flashColor: '#fff' };
+G.fadeTo = function (target, ms = 350, color = '#000') {
+  G.fx.fadeColor = color;
+  const from = G.fx.fade, t0 = performance.now();
+  return new Promise(res => {
+    const step = () => {
+      const k = Math.min(1, (performance.now() - t0) / ms);
+      G.fx.fade = from + (target - from) * k;
+      if (k < 1) requestAnimationFrame(step); else res();
+    };
+    step();
+  });
+};
+// Pokémon-style battle swirl wipe
+G.battleWipe = function (ms = 900) {
+  const t0 = performance.now();
+  return new Promise(res => {
+    G.fx.wipe = { t: 0 };
+    const step = () => {
+      const k = Math.min(1, (performance.now() - t0) / ms);
+      G.fx.wipe.t = k;
+      if (k < 1) requestAnimationFrame(step); else res();
+    };
+    step();
+  });
+};
+G.drawFx = function (ctx) {
+  const W = G.W, H = G.H;
+  if (G.fx.flash > 0) {
+    ctx.globalAlpha = Math.min(1, G.fx.flash); ctx.fillStyle = G.fx.flashColor; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1;
+    G.fx.flash -= 0.08;
+  }
+  if (G.fx.wipe) {
+    const k = G.fx.wipe.t;
+    // flashing first 30%, then rotating wedge bars closing in
+    if (k < .3) {
+      if (Math.floor(k * 20) % 2 === 0) { ctx.fillStyle = 'rgba(255,240,200,.8)'; ctx.fillRect(0, 0, W, H); }
+    } else {
+      const p = (k - .3) / .7;
+      ctx.fillStyle = '#0b0618';
+      const cx = W / 2, cy = H / 2, R = Math.hypot(W, H);
+      const n = 8;
+      for (let i = 0; i < n; i++) {
+        const a0 = i / n * Math.PI * 2 + p * 1.2;
+        ctx.beginPath(); ctx.moveTo(cx, cy);
+        ctx.arc(cx, cy, R, a0, a0 + (Math.PI * 2 / n) * p);
+        ctx.closePath(); ctx.fill();
+      }
+    }
+  }
+  if (G.fx.fade > 0) {
+    ctx.globalAlpha = G.fx.fade; ctx.fillStyle = G.fx.fadeColor; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1;
+  }
+};

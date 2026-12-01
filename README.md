@@ -1,1 +1,69 @@
-# egypt_tourist_game
+# أختام المحروسة — *The Seals of Al-Mahrousa*
+
+A retro, Game-Boy-Advance-style top-down RPG set across Egypt, written entirely in **Egyptian Arabic (عامية مصرية)**.
+Walk the streets of old Cairo, solve the Sphinx's riddles, cross the Nile on a felucca, and battle spirits from Egyptian folklore and myth, from Cairo's alley ifrits and En-Naddaha up to Apophis, the serpent who swallows the sun.
+
+> لعبة مغامرات بستايل ألعاب الجيم بوي القديمة، بتلف بيك مصر كلها: من خان الخليلي وباب زويلة، للأهرامات وأبو الهول والمتحف المصري الكبير، لإسكندرية وسيوة والأقصر وأسوان وسيناء، لحد البرج الأيقوني في العاصمة الإدارية.
+
+## Play
+
+Open `index.html` in any modern browser. No build step or install is needed.
+For a single file you can share, run `node tools/build.js` and open `dist/mahrousa.html`.
+
+| Button | Keyboard | Phone |
+|---|---|---|
+| Move | Arrows / WASD | D-pad |
+| أ (confirm / talk) | Z · Enter · Space | أ |
+| ب (back / hold to run) | X · Esc · Shift | ب |
+| Menu | M · C · Tab | القايمة |
+
+The game saves to the browser (`localStorage`). To save, use the menu or sit at any café.
+
+## The story
+
+On the morning of a total solar eclipse, a box in your grandfather's Khan el-Khalili bazaar bursts open. **Seven seals of Ra** (the locks that held Apophis, the serpent of chaos) fly off across Egypt, and the spirits sealed with them escape.
+Your grandfather gives you the **Eye of Horus** amulet. **Meshmesh**, his cat, turns out to be descended from Bastet and starts talking. Together you have to collect the seals before the **Eclipse Cult** does. The cult is led by **Azzam**, a tech tycoon who turned the Iconic Tower into a giant obelisk.
+
+| # | Region | Landmark & seal | Guardian |
+|---|---|---|---|
+| 1 | Cairo | Bab Zuweila, Al-Muizz St., Khan el-Khalili, Al-Azhar | Ifrit of Bab Zuweila |
+| 2 | Giza | Pyramids, Sphinx riddles, Grand Egyptian Museum | Priest of the Pyramid |
+| 3 | Alexandria | Qaitbay Citadel (the Pharos site), Bibliotheca, Corniche & tram | The Bride of the Sea |
+| 4 | Siwa | Shali fortress, Oracle of Amun, Cleopatra's Spring | Commander of Cambyses' lost army |
+| 5 | Luxor | Karnak, Avenue of Sphinxes, Valley of the Kings, balloons | Shadow of Anubis |
+| 6 | Aswan & Nubia | Nubian village, Abu Simbel sun alignment, Philae | Sobek |
+| 7 | Sinai | St Catherine's, Mount Sinai, Dahab's Blue Hole | Djinn of the Blue Hole |
+| ★ | New Capital | Iconic Tower, mosque & cathedral | Azzam, then Apophis |
+
+Each landmark has a **plaque** with real history and the game's legend. Every spirit you meet goes into the **Book of Tales (دفتر الحكايات)** with its folklore.
+
+## Systems
+
+- Grid movement with Pokémon-style tall grass. Papyrus, halfa grass, haunted alleys and desert shrubs all trigger random encounters.
+- Trainer battles: cult members spot you in their line of sight.
+- Turn-based battles with 5 elements: **Sun > Shadow > Nile > Sand > Sun**, plus neutral *Tale*. Stat stages, crits, drain moves, items, and a cat that jumps in to help.
+- Levels and new moves, plus one signature move per seal.
+- Shops (ful cart, kiosks), café healing (tea with mint, of course), feluccas between the Nile banks, and a microbus travel map of Egypt.
+- Riddles and quizzes from the Sphinx, Hypatia and the Oracle.
+
+## Graphics
+
+The renderer uses an "HD-2D" approach: pixel art stays crisp, and lighting is layered on top at full screen resolution.
+- **HD sprites.** Characters, Meshmesh and spirits are vector-drawn, then pixelated at the screen's own density. They have faces with eye highlights, gradient-shaded clothes and selective tinted outlines (`js/art_hd.js`).
+- **Depth.** Every building, landmark and person casts a soft shadow, and the ground gets contact shadows and painterly light patches.
+- **Post-processing.** Each region has its own colour grade, plus drifting sun rays, bloom on lamps and torches, a vignette, and tilt-shift depth-of-field. Slow devices drop the heaviest effects automatically.
+- **Battles.** High-resolution animated skies, textured platforms, glowing attack effects and impact rings.
+- **Dialog portraits** for the whole cast.
+
+## Tech
+
+Vanilla JavaScript and HTML5 Canvas with no dependencies. **Every pixel and every note is generated in code**:
+
+- `js/art_tiles.js`: procedural, neighbour-aware ground tiles (shorelines, cliffs, curbs) and animated water.
+- `js/art_props.js`: landmarks painted procedurally (pyramids, Sphinx, Bab Zuweila, Qaitbay, Karnak pylon, Abu Simbel, Iconic Tower…).
+- `js/art_sprites.js`: chibi characters built from a "look" (galabeya, hijab, tarboush, turban, shemagh…), auto-outlined.
+- `js/art_battle.js`: folklore spirits drawn with vector paths and then pixelated, plus the battle backdrops.
+- `js/audio.js`: a Web Audio chiptune sequencer that writes songs in the Egyptian maqamat (Hijaz, Kurd, Nahawand, Bayati) over darbuka *maqsoum* and *saidi* rhythms.
+- `js/world.js`, `js/battle.js`, `js/ui.js`, `js/story.js`, `js/maps.js`: the engine, battles, the UI (DOM overlay for crisp Arabic text) and the story.
+
+Debug shortcut: `index.html?map=luxor&lvl=20&seals=4` drops you straight into a map.
