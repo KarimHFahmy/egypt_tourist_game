@@ -1,0 +1,237 @@
+59	Sun
+60	Shadow
+61	Nile
+62	Sand
+63	Tale
+64	Eye Ray
+65	A golden beam from the Eye of Horus amulet.
+66	Wisecrack
+67	A genuine Egyptian joke… the spirit laughs and forgets to hit hard.
+68	Nile Splash
+69	A splash of Nile water… “whoever drinks from the Nile must return to it.”
+70	Khamaseen Storm
+71	The scorching khamaseen wind that blows in every spring.
+72	Shadow Spell
+73	An ancient spell from a forgotten papyrus.
+74	Breath of Ankh
+75	The key of life… restores 45% of your health.
+76	Scarab Shield
+77	The scarab protects you… Defense rises two stages.
+78	Sphinx Roar
+79	The roar of the guardian who has faced the sunrise for 4,500 years.
+80	Siwa Mirage
+81	A mirage that blurs the foe's eyes… its accuracy drops.
+82	Pharos Light
+83	The light of the Lighthouse of Alexandria, a Wonder of the Ancient World.
+84	Anfoushi Wave
+85	A wave from Alexandria's sea in a winter storm.
+86	Curse of Thebes
+87	A curse from the Valley of the Kings… nobody touches it and walks away.
+88	Wings of Isis
+89	Isis spreads her wings over you… restores 70%.
+90	Nubian Drum
+91	A Nubian rhythm that fires you up… Attack rises two stages.
+92	Mountain Rock
+93	A granite boulder from Mount Sinai.
+94	Feather of Maat
+95	The feather of justice and truth… nothing can stand against it.
+96	Disk of Ra
+97	The whole sun in your hands. The final move.
+98	Scratch
+99	Dark Bite
+100	Scare
+101	Sand Toss
+102	Sting
+103	Wail
+104	Wave
+105	Naddaha's Call
+106	Flare
+107	Spear Thrust
+108	Curse
+109	Croc Bite
+110	Dust Devil
+111	Sea Storm
+112	Eclipse Beam
+113	Serpent Coil
+114	Swallow the Sun
+115	Gust
+116	Rock Throw
+117	Drain
+118	Wing Strike
+119	Laser
+120	Howl
+121	Harden
+122	Riddle
+123	Noon Sun
+124	Seal of Zuweila
+125	Seal of the Sun
+126	Seal of the Pharos
+127	Seal of the Mirage
+128	Seal of Thebes
+129	Seal of Isis
+130	Seal of the Mountain
+131	Bab Zuweila — Cairo
+132	The Great Pyramid — Giza
+133	Qaitbay Citadel — Alexandria
+134	The Sand Sea — Siwa
+135	Valley of the Kings — Luxor
+136	Philae Temple — Aswan
+137	The Blue Hole — Sinai
+138	Alley Ifrit
+139	In folk tales, ifrits are jinn, most famously the ones haunting abandoned houses and dark alleys. Grandmothers say “Bismillah” when pouring hot water down the drain so they don't scald one.
+140	Black Cat
+141	Ancient Egyptians worshipped cats, and killing one could get you executed! Today some people think black cats are bad luck… but it's not the cat's fault at all.
+142	Abu Regl Masloukha
+143	The bogeyman mothers scare kids with: “Go to sleep early or Abu Regl Masloukha (the man with the flayed leg) will come for you.” Some say his story may come from Bes, the ancient god of protection.
+144	Umm el-Ghoula
+145	In folk tales, Umm el-Ghoula (Mother Ghoul) snatches children at night. In the tale of “El-Shater Hassan” she uses magic to separate him from his beloved.
+146	Tram Ghost
+147	Cairo's tram started in 1896 and stopped running downtown years ago. They say an old carriage still rolls down Al-Azhar Street at 3 a.m… you hear its bell but never see it.
+148	Golden Scorpion
+149	The goddess Serket was the goddess of scorpions who protected against their venom. She was shown as a woman with a scorpion on her head.
+150	Little Mummy
+151	Ancient Egyptian mummification took 70 days. Organs went into canopic jars and the body was wrapped in linen inscribed with spells.
+152	Ghost Camel
+153	For ages camels have carried tourists around the pyramids. This one wandered off from an old caravan heading to the Birqash camel market.
+154	Sea Phantom
+155	At the bottom of Alexandria's Eastern Harbour lie statues and columns from Cleopatra's palace and the Pharos, found by divers in the 1990s.
+156	Cursed Gull
+157	The Corniche gulls… they'll snatch your grilled corn right out of your hand. This one in particular is cursed.
+158	Cambyses' Soldier
+159	Herodotus wrote that the Persian king Cambyses sent an army of 50,000 to destroy the Temple of Amun in Siwa in 524 BC… and a sandstorm swallowed them all. They've never been found.
+160	Mirage Wraith
+161	A mirage happens when hot air over sand bends light, so you see “water” that isn't there. Desert travellers have been fooled by it for ages.
+162	Fennec
+163	The fennec is the world's smallest fox; its huge ears release body heat so it can survive the Western Desert.
+164	En-Naddaha
+165	En-Naddaha is a beautiful woman who appears by the canal or the Nile at night and calls a man by name… whoever answers and follows her never returns. Youssef Idris wrote a famous story about her.
+166	Scarab
+167	Ancient Egyptians watched the scarab roll its ball of dung and imagined the god Khepri rolling the sun disk across the sky every morning.
+168	Jackal
+169	Jackals prowled around tombs, so the Egyptians gave Anubis, god of mummification and guardian of the necropolis, a jackal's head.
+170	Nile Crocodile
+171	At Kom Ombo temple they found lots of crocodile mummies! They worshipped Sobek. Today crocodiles live in Lake Nasser, south of the High Dam.
+172	Papyrus Spirit
+173	From the papyrus plant the Egyptians made the first paper in history, and the word “paper” comes from it. Papyrus was the symbol of Lower Egypt.
+174	Mountain Wolf
+175	The high mountains of Sinai once had Arabian wolves and leopards, and Bedouins guarded their flocks around the fire at night.
+176	Sinai Eagle
+177	Sinai is a flyway for millions of migrating birds every autumn and spring, and eagles circle the peaks of Mount Catherine, Egypt's highest mountain (about 2,630 m).
+178	Reef Phantom
+179	The Red Sea's coral reefs are among the most beautiful in the world. Coral is an animal, not a rock, and grows less than a centimetre a year.
+180	Cursed Drone
+181	A drone from Azzam's company, “Ofoq”. It bears the eclipse mark and a spinning pink light.
+182	Apep's Smoke
+183	A wisp of Apep (Apophis), the giant serpent the ancient Egyptians believed tried to swallow Ra's boat every night.
+184	Ifrit of Bab Zuweila
+185	Bab Zuweila was built by the Fatimids in 1092. Tumanbay, the last Mamluk sultan, was hanged there in 1517, and people say the gate's “Metwalli” guarded a secret… this ifrit has slept in its minaret ever since.
+186	Priest of the Pyramid
+187	An ancient priest from the days of Khufu. The Great Pyramid took about 20 years to build and stayed the tallest building on Earth for about 3,800 years.
+188	Bride of the Sea
+189	Alexandria is called “the Bride of the Mediterranean”. This bride was bewitched by the eclipse and began sinking boats beside Qaitbay Citadel.
+190	Cambyses' Commander
+191	Commander of the lost army. He woke beneath the sand after 2,500 years when the eclipse broke the Seal of the Mirage.
+192	Shadow of Anubis
+193	Not Anubis himself, but his shadow, stolen by the Eclipse Cult from a tomb in the Valley of the Kings. The real Anubis weighed the hearts of the dead against the feather of Maat.
+194	Raging Sobek
+195	Sobek, god of the Nile and fertility, whose temple is at Kom Ombo. The eclipse made him forget he's the Nile's protector, and now he wants to flood Aswan.
+196	Djinn of the Blue Hole
+197	Dahab's Blue Hole is a sinkhole in the reef more than 100 m deep. Bedouins tell of a djinn living beneath “the Arch”, the tunnel at 55 m.
+198	Azzam El-Sharqawy
+199	Owner of “Ofoq” corp. Descended from priests expelled from the Temple of Amun 3,000 years ago for worshipping chaos. He wants to bring back Apophis and become the “Pharaoh of Darkness”.
+200	Apophis
+201	Apep, Apophis, the giant serpent of chaos. Every night he tried to swallow Ra's boat in the underworld, and every dawn Ra defeated him… and the sun rose.
+202	Baladi Bread
+203	Hot from the oven. Restores 25 health.
+204	Taameya Sandwich
+205	Hot taameya (Egyptian falafel) with salad and tahini. Restores 60 health.
+206	Plate of Koshari
+207	Koshari with tomato sauce, garlic vinegar and crispy onions. Restores all health!
+208	Iced Karkade
+209	Restores 40 health and clears every status.
+210	Erk Sous
+211	“Healthy and refreshing, erk sous!”… Attack rises two stages in battle.
+212	Cup of Anise
+213	Calms the nerves… Defense rises two stages in battle.
+214	Blue Bead
+215	Wards off the evil eye and weak spirits for 120 steps… “a stick in the envious eye!”
+216	Khan el-Khalili
+217	Cairo
+218	A market founded in 1382 by Emir Jaharkas el-Khalili in Mamluk times, on the site of Fatimid tombs. It has been the bazaar of copper, silver, spices and lanterns ever since.
+219	Grandpa says there's a shop in the Khan that's 600 years old… and that its owners, generation after generation, guard the “Seven Seals”.
+220	Al-Muizz Street
+221	The main street of Fatimid Cairo since 969 AD, from Bab al-Futuh to Bab Zuweila. It holds the largest concentration of Islamic monuments in the world.
+222	At night, when the lanterns light up, old spirits stroll along it and watch the people.
+223	Bab Zuweila
+224	The last surviving southern gate of Fatimid Cairo's walls, built in 1092. The twin minarets of the Mosque of al-Mu'ayyad sit on top. Tumanbay was hanged here in 1517.
+225	People used to call it “the gate of el-Metwalli”. And we say: here lies the first seal of the tale.
+226	Al-Azhar Mosque
+227	Built in 970 AD, it became one of the oldest still-operating universities in the world. Students come from all over the world to study there.
+228	El-Fishawy Café
+229	A café in the Khan more than 250 years old. Naguib Mahfouz, the first Arab to win the Nobel Prize in Literature (1988), used to sit here.
+230	The owner says his tea brings you back to life… and in this game, it's true.
+231	The Pyramids of Giza
+232	Giza
+233	Khufu, Khafre and Menkaure, Fourth Dynasty (c. 2560 BC). The Great Pyramid is the last of the Seven Wonders of the Ancient World still standing.
+234	Inside the Great Pyramid is a chamber no one has found… holding the Seal of the Sun.
+235	The Great Sphinx
+236	A lion's body with a human head, carved from a single rock, 73 m long. It faces east, toward the sunrise. They say its nose was broken long before Napoleon ever came.
+237	The Sphinx asks a riddle of everyone who wants to enter the pyramid… get it wrong and you're thrown into the sand.
+238	Grand Egyptian Museum
+239	The largest museum in the world dedicated to a single civilization, beside the Pyramids. Officially opened in November 2025, it holds all of Tutankhamun's treasures in one place for the first time, plus the colossal statue of Ramesses II (about 11 m) in the atrium.
+240	When they moved Ramesses to the museum, the guards say he smiled.
+241	The Pharaohs' Golden Parade
+242	In April 2021, 22 royal mummies were moved in a golden parade from the Egyptian Museum in Tahrir to the Museum of Civilization in Fustat. The whole world watched.
+243	That night, the kings saw the new Cairo… and liked it.
+244	Qaitbay Citadel
+245	Alexandria
+246	Built by Sultan al-Ashraf Qaitbay in 1477 on the very site of the ancient Lighthouse of Alexandria, using its stones. The lighthouse stood over 100 m tall and fell to earthquakes.
+247	On winter nights, fishermen still glimpse the old lighthouse's beam for a moment before it vanishes.
+248	Bibliotheca Alexandrina
+249	The ancient library was founded by the Ptolemies around 300 BC and was the greatest library in the world. The new one opened in 2002; its roof is a tilted sun disk and its walls carry letters from every alphabet on Earth.
+250	The spirit of Hypatia, the scholar who taught mathematics and astronomy in Alexandria, still guards the books.
+251	Alexandria Corniche
+252	One of the longest seafronts in the world, about 15 km along the sea. Alexandria's blue-and-yellow tram has run since 1860, one of the oldest in Africa.
+253	Shali Fortress
+254	Siwa
+255	A fortress built of “kershef”, mud mixed with salt, around 1203. In 1926 it rained for three days straight and the fortress “melted” into the shape you see.
+256	Temple of the Oracle
+257	The Temple of the Oracle of Amun in Aghurmi. Alexander the Great came here in 331 BC, and the priests declared him the son of Amun.
+258	The Oracle still speaks… but only to those carrying at least two seals.
+259	Cleopatra's Spring
+260	A natural warm spring, anciently called “the Spring of the Sun”. Herodotus wrote about it. Legend says Cleopatra swam here, but no one knows for sure.
+261	Karnak Temple
+262	Luxor
+263	The largest temple complex in the world, built over nearly 2,000 years. Its Great Hypostyle Hall has 134 columns.
+264	At night the columns whisper the names of the kings who built them.
+265	Avenue of Sphinxes
+266	A road about 2.7 km long linking Karnak to Luxor Temple, lined with sphinxes and rams. It reopened after restoration in a grand ceremony in November 2021.
+267	Valley of the Kings
+268	The burial ground of the New Kingdom pharaohs on the West Bank. Howard Carter found Tutankhamun's tomb (KV62) intact in 1922.
+269	Newspapers wrote about the “Curse of the Pharaohs” after Lord Carnarvon died… and here we'll see for ourselves.
+270	Luxor Balloons
+271	Every dawn, dozens of hot-air balloons float over the West Bank, Hatshepsut's temple and the Valley of the Kings.
+272	Gharb Soheil Village
+273	Aswan
+274	A colourful Nubian village on the Nile. Nubians were displaced from their land when the High Dam and Lake Nasser were built in the 1960s, but they kept their language, colours and songs.
+275	Philae Temple
+276	The Temple of Isis. When the dam's waters threatened to drown it, UNESCO took it apart piece by piece and moved it to Agilkia Island (1977–1980). One of the last places hieroglyphs were ever written.
+277	Abu Simbel Temple
+278	Built by Ramesses II, carved into the mountain. The whole temple was moved in the 1960s to save it from the water. Twice a year (around 22 February and 22 October) the sun reaches the sanctuary and lights up the statues.
+279	At that sunrise, the sixth seal awakens.
+280	The High Dam
+281	Built from 1960 to 1970. It ended the Nile flood, powers all of Egypt, and created Lake Nasser, one of the largest man-made lakes in the world.
+282	St Catherine's Monastery
+283	Sinai
+284	One of the oldest working monasteries in the world, built by Emperor Justinian in the 6th century. Inside are the “Burning Bush” and a small Fatimid mosque. Its library holds extremely rare manuscripts.
+285	Mount Sinai
+286	A mountain about 2,285 m high. People climb it at night to watch the sunrise from the top. It has 3,750 steps called the “Steps of Repentance”.
+287	The Blue Hole — Dahab
+288	A sinkhole in the coral reef more than 100 m deep, one of the most famous and most dangerous dive sites in the world.
+289	Bedouins say a djinn guarding a treasure lives beneath “the Arch”.
+290	The Iconic Tower
+291	New Capital
+292	The tallest tower in Africa, about 394 m with 77 floors, in the business district of the New Administrative Capital. Its design is inspired by the pharaonic obelisk.
+293	Azzam calls it “the last obelisk”… and says he'll beam the eclipse from it over all of Egypt.
+294	The New Administrative Capital
+295	A new city east of Cairo. It has the Al-Fattah Al-Aleem Mosque and the Cathedral of the Nativity of Christ, among the largest in the region, which opened together in January 2019.

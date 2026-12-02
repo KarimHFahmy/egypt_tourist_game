@@ -7,9 +7,10 @@
   const D = G.data, I = G.input;
   const B = G.battle = {};
   let st = null;
-  const esc = s => String(s).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+  const esc = s => String(G.tr(s)).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
   const stageMul = s => s >= 0 ? (2 + s) / 2 : 2 / (2 - s);
   const accMul = s => s >= 0 ? (3 + s) / 3 : 3 / (3 - s);
+  const Q = n => G.isEn() ? '“' + G.tr(n) + '”' : '«' + n + '»';
   const STATN = { atk: 'الهجوم', def: 'الدفاع', acc: 'الدقة', spd: 'السرعة' };
 
   // ---------------------------------------------------------- combatants
@@ -31,16 +32,17 @@
   // ---------------------------------------------------------- DOM HUD
   const root = G.uiRoot;
   function hud() {
+    if (B.aborted) return;
     const mk = (id) => { let e = document.getElementById(id); if (!e) { e = document.createElement('div'); e.id = id; e.className = 'frame hp'; root.appendChild(e); } return e; };
     const f = st.foe, h = st.hero;
     if (f && st.showFoe) {
       const e = mk('hp-foe'); const k = Math.max(0, f.shown / f.max);
-      e.innerHTML = `<div class="nm"><span>${esc(f.name)}<span class="el ${D.types[f.type].css}">${D.types[f.type].name}</span></span><span class="lv">م${U.ar(f.lv)}</span></div><div class="bar"><i class="${k < .2 ? 'low' : k < .5 ? 'mid' : ''}" style="width:${k * 100}%"></i></div>`;
+      e.innerHTML = tx`<div class="nm"><span>${esc(f.name)}<span class="el ${D.types[f.type].css}">${D.types[f.type].name}</span></span><span class="lv">م${U.ar(f.lv)}</span></div><div class="bar"><i class="${k < .2 ? 'low' : k < .5 ? 'mid' : ''}" style="width:${k * 100}%"></i></div>`;
     } else { const e = document.getElementById('hp-foe'); if (e) e.remove(); }
     if (st.showMe) {
       const e = mk('hp-me'); const k = Math.max(0, h.shown / h.max);
       const xk = G.state.xp / D.xpNeed(G.state.lvl);
-      e.innerHTML = `<div class="nm"><span>${esc(h.name)}</span><span class="lv">م${U.ar(h.lv)}</span></div><div class="bar"><i class="${k < .2 ? 'low' : k < .5 ? 'mid' : ''}" style="width:${k * 100}%"></i></div><div class="num">${U.ar(Math.max(0, Math.ceil(h.shown)))} / ${U.ar(h.max)}</div><div class="xp"><i style="width:${Math.min(100, xk * 100)}%"></i></div>`;
+      e.innerHTML = tx`<div class="nm"><span>${esc(h.name)}</span><span class="lv">م${U.ar(h.lv)}</span></div><div class="bar"><i class="${k < .2 ? 'low' : k < .5 ? 'mid' : ''}" style="width:${k * 100}%"></i></div><div class="num">${U.ar(Math.max(0, Math.ceil(h.shown)))} / ${U.ar(h.max)}</div><div class="xp"><i style="width:${Math.min(100, xk * 100)}%"></i></div>`;
     }
   }
   function menuBox() {
@@ -52,7 +54,8 @@
 
   // typewriter message that waits for A
   function msg(text, o = {}) {
-    text = String(text).replace(/\{P\}/g, G.state.name);
+    if (B.aborted) return new Promise(() => {});
+    text = String(G.tr(text)).replace(/\{P\}/g, G.state.name);
     return new Promise(res => {
       const box = menuBox();
       box.innerHTML = '<div class="msg"></div>';
@@ -75,12 +78,13 @@
 
   // grid menu (2 columns) — returns index or -1
   function grid(labels, o = {}) {
+    if (B.aborted) return new Promise(() => {});
     return new Promise(res => {
       const box = menuBox();
-      box.innerHTML = `<div class="msg">${o.prompt ? esc(o.prompt.replace(/\{P\}/g, G.state.name)) : ''}</div><div class="grid menu ${o.cls || ''}"></div>${o.info ? '<div class="info"></div>' : ''}`;
+      box.innerHTML = `<div class="msg">${o.prompt ? esc(G.tr(o.prompt).replace(/\{P\}/g, G.state.name)) : ''}</div><div class="grid menu ${o.cls || ''}"></div>${o.info ? '<div class="info"></div>' : ''}`;
       if (o.cls === 'moves') box.querySelector('.msg').remove();
       const g = box.querySelector('.grid'), info = box.querySelector('.info');
-      const rows = labels.map((l, k) => { const r = document.createElement('div'); r.className = 'opt click'; r.innerHTML = l; g.appendChild(r); return r; });
+      const rows = labels.map((l, k) => { const r = document.createElement('div'); r.className = 'opt click'; r.innerHTML = G.tr(l); g.appendChild(r); return r; });
       let sel = Math.min(o.start || 0, labels.length - 1);
       const paint = () => { rows.forEach((r, k) => r.classList.toggle('sel', k === sel)); if (info && o.info) info.innerHTML = o.info(sel); };
       paint();
@@ -159,10 +163,10 @@
   // ---------------------------------------------------------- the rules
   async function useMove(user, target, mk) {
     const mv = D.moves[mk];
-    await msg(`${user.isFoe ? '«' + user.name + '»' : '{P}'} استخدم «${mv.name}»!`, { auto: .5 });
+    await msg(tx`${user.isFoe ? Q(user.name) : '{P}'} استخدم «${mv.name}»!`, { auto: .5 });
     if (mv.kind !== 'heal' && mv.kind !== 'buff') {
       const acc = mv.acc * accMul(user.st.acc);
-      if (Math.random() * 100 > acc) { await msg(user.isFoe ? 'الضربة جت جنبك!' : `«${target.name}» زاغ من الضربة!`); return; }
+      if (Math.random() * 100 > acc) { await msg(user.isFoe ? 'الضربة جت جنبك!' : tx`«${target.name}» زاغ من الضربة!`); return; }
     }
     if (mv.kind === 'dmg') {
       await playFx(mv.fx, user, target);
@@ -178,7 +182,7 @@
       if (crit) await msg('ضربة جامدة!', { auto: .7 });
       if (eff > 1) await msg('الضربة دي فعّالة جداً!', { auto: .8 });
       else if (eff < 1) await msg('الضربة مش مؤثرة أوي..', { auto: .8 });
-      if (mv.drain && target.hp >= 0) { const h = Math.round(dmg * mv.drain); user.hp = Math.min(user.max, user.hp + h); await drainTo(user, user.hp); await msg(`«${user.name}» مص طاقة!`, { auto: .7 }); }
+      if (mv.drain && target.hp >= 0) { const h = Math.round(dmg * mv.drain); user.hp = Math.min(user.max, user.hp + h); await drainTo(user, user.hp); await msg(tx`«${user.name}» مص طاقة!`, { auto: .7 }); }
       if (mv.side && target.hp > 0) await applyStage(target, mv.side.stat, mv.side.st, true);
     } else if (mv.kind === 'heal') {
       await playFx('heal', user, user);
@@ -186,7 +190,7 @@
       user.hp = Math.min(user.max, user.hp + h);
       floatNum(user, h, '#7dffb0');
       await drainTo(user, user.hp);
-      await msg(`${user.isFoe ? '«' + user.name + '»' : '{P}'} رجّع صحته!`, { auto: .7 });
+      await msg(tx`${user.isFoe ? Q(user.name) : '{P}'} رجّع صحته!`, { auto: .7 });
     } else if (mv.kind === 'buff') {
       await playFx('buff', user, user);
       await applyStage(user, mv.stat, mv.st);
@@ -198,11 +202,11 @@
   async function applyStage(who, stat, d, quiet) {
     const old = who.st[stat];
     who.st[stat] = U.clamp(old + d, -4, 4);
-    const nm = who.isFoe ? `«${who.name}»` : '{P}';
-    if (who.st[stat] === old) return msg(`${STATN[stat]} بتاع ${nm} مش هيتغير أكتر من كده!`, { auto: .8 });
+    const nm = who.isFoe ? Q(who.name) : '{P}';
+    if (who.st[stat] === old) return msg(tx`${STATN[stat]} بتاع ${nm} مش هيتغير أكتر من كده!`, { auto: .8 });
     if (quiet) G.audio.sfx(d > 0 ? 'buff' : 'debuff');
     const up = d > 0, big = Math.abs(d) > 1;
-    await msg(`${STATN[stat]} بتاع ${nm} ${up ? (big ? 'علي جامد!' : 'علي!') : (big ? 'وقع جامد!' : 'قل!')}`, { auto: .8 });
+    await msg(tx`${STATN[stat]} بتاع ${nm} ${up ? (big ? 'علي جامد!' : 'علي!') : (big ? 'وقع جامد!' : 'قل!')}`, { auto: .8 });
   }
   function foeChoose(f) {
     // light AI: prefer effective / strong moves, buff sometimes, avoid useless repeats
@@ -225,7 +229,7 @@
     const s = G.state;
     let xp = Math.round(f.sp.xp * f.lv / 3 * (st.trainer ? 1.5 : 1));
     if (!xp) return;
-    await msg(`{P} خد ${U.ar(xp)} نقطة خبرة!`, { auto: .9 });
+    await msg(tx`{P} خد ${U.ar(xp)} نقطة خبرة!`, { auto: .9 });
     while (xp > 0) {
       const need = D.xpNeed(s.lvl) - s.xp;
       const add = Math.min(need, xp);
@@ -237,7 +241,7 @@
         refreshHero(); st.hero.shown = st.hero.hp; hud();
         G.audio.jingle('level');
         for (let i = 0; i < 20; i++) addP({ x: G.W * .27 + U.rnd(-25, 25), y: G.H * .6, vy: U.rnd(-70, -30), life: 1, kind: 'star', col: '#ffe39a', delay: U.rnd(0, .3) });
-        await msg(`{P} طلع المستوى ${U.ar(s.lvl)}! 🎉`);
+        await msg(tx`{P} طلع المستوى ${U.ar(s.lvl)}! 🎉`);
         const lm = D.learn[s.lvl];
         if (lm) { clearMenu(); await G.S.learn(lm); }
       }
@@ -246,7 +250,10 @@
   function clearMenu() { const e = document.getElementById('bmenu'); if (e) e.innerHTML = ''; }
 
   // ---------------------------------------------------------- main flow
+  // abort(): freeze an in-flight battle (used when a cutscene/trailer jumps away)
+  B.abort = function () { B.aborted = true; clearHud(); if (G.scene === scene && B.prevScene) G.scene = B.prevScene; G.fx.wipe = null; G.fx.fade = 0; };
   B.start = async function (o) {
+    B.aborted = false;
     const s0 = G.state;
     st = {
       o, t: 0, parts: [], hero: makeHero(), foe: null, queue: o.foes.map(([id, lv]) => ({ id, lv })),
@@ -263,18 +270,18 @@
     let result = 'win';
     try {
       if (o.trainer && !o.trainer.solo) {
-        await msg(`«${o.trainer.name}» عايز يتخانق!`);
+        await msg(tx`«${o.trainer.name}» عايز يتخانق!`);
       }
       while (st.queue.length) {
         const q = st.queue.shift();
         st.foe = makeFoe(q.id, q.lv);
         G.state.book[q.id] = Math.max(G.state.book[q.id] || 0, 1);
-        if (o.trainer && !o.trainer.solo) { await tween(v => st.trainerX = 1 - v, 350); await msg(`«${o.trainer.name}» حضّر «${st.foe.name}»!`, { auto: .7 }); }
+        if (o.trainer && !o.trainer.solo) { await tween(v => st.trainerX = 1 - v, 350); await msg(tx`«${o.trainer.name}» حضّر «${st.foe.name}»!`, { auto: .7 }); }
         G.audio.sfx('appear');
         st.foeIn = 1; st.landT = st.t; st.dust = 0; await U.wait(650);
         st.showFoe = true; hud();
-        if (!o.trainer) await msg(o.boss ? `«${st.foe.name}» ظهر قدامك!` : `روح تايهة ظهرت! «${st.foe.name}»!`);
-        else if (o.trainer.solo) await msg(`«${st.foe.name}» بيتحداك!`);
+        if (!o.trainer) await msg(o.boss ? tx`«${st.foe.name}» ظهر قدامك!` : tx`روح تايهة ظهرت! «${st.foe.name}»!`);
+        else if (o.trainer.solo) await msg(tx`«${st.foe.name}» بيتحداك!`);
         const r = await duel();
         if (r === 'run') { result = 'run'; break; }
         if (r === 'lose') { result = 'lose'; break; }
@@ -283,16 +290,16 @@
         G.state.book[st.foe.id] = 2;
         await tween(v => st.faint = v, 700);
         st.showFoe = false; hud();
-        await msg(st.foe.sp.boss ? `«${st.foe.name}» اتهزم!` : `«${st.foe.name}» اتحرر ورجع لزمنه!`, { auto: 1 });
+        await msg(st.foe.sp.boss ? tx`«${st.foe.name}» اتهزم!` : tx`«${st.foe.name}» اتحرر ورجع لزمنه!`, { auto: 1 });
         await gainXp(st.foe);
-        if (!o.trainer && st.foe.sp.money) { const m = Math.round(st.foe.sp.money * st.foe.lv / 5); if (m) { G.S.money(m); await msg(`لقيت ${U.ar(m)} جنيه على الأرض!`, { auto: .9 }); } }
+        if (!o.trainer && st.foe.sp.money) { const m = Math.round(st.foe.sp.money * st.foe.lv / 5); if (m) { G.S.money(m); await msg(tx`لقيت ${U.ar(m)} جنيه على الأرض!`, { auto: .9 }); } }
         st.faint = 0;
         if (st.queue.length && o.trainer) { st.trainerX = 0; }
       }
       if (result === 'win' && o.trainer && o.trainer.money) {
         st.trainerX = 1; await tween(v => st.trainerX = 1 - v, 350);
         G.S.money(o.trainer.money); G.audio.sfx('coin');
-        await msg(`كسبت ${U.ar(o.trainer.money)} جنيه من «${o.trainer.name}»!`);
+        await msg(tx`كسبت ${U.ar(o.trainer.money)} جنيه من «${o.trainer.name}»!`);
       }
     } catch (e) { console.error(e); }
     G.state.hp = Math.max(result === 'lose' ? 0 : 1, Math.round(st.hero.hp));
@@ -321,7 +328,7 @@
           const labels = ms.map(k => { const m = D.moves[k]; return `${esc(m.name)}`; });
           const mi = await grid(labels, {
             cls: 'moves', cancel: true, start: Math.min(lastMove, ms.length - 1),
-            info: k => { const m = D.moves[ms[k]]; const e = m.kind === 'dmg' ? D.eff(m.type, f.type) : 1; return `<span class="el ${D.types[m.type].css}" style="color:#111;padding:0 .6em;border-radius:1em">${D.types[m.type].name}</span><br>قوة: ${m.pow ? U.ar(m.pow) : '—'}<br>دقة: ${U.ar(m.acc)}${m.kind === 'dmg' ? `<br><b style="color:${e > 1 ? 'var(--gold-hi)' : e < 1 ? 'var(--dim)' : 'var(--cream)'}">${e > 1 ? 'فعّالة جداً' : e < 1 ? 'ضعيفة' : 'عادية'}</b>` : ''}`; },
+            info: k => { const m = D.moves[ms[k]]; const e = m.kind === 'dmg' ? D.eff(m.type, f.type) : 1; return tx`<span class="el ${D.types[m.type].css}" style="color:#111;padding:0 .6em;border-radius:1em">${D.types[m.type].name}</span><br>قوة: ${m.pow ? U.ar(m.pow) : '—'}<br>دقة: ${U.ar(m.acc)}${m.kind === 'dmg' ? `<br><b style="color:${e > 1 ? 'var(--gold-hi)' : e < 1 ? 'var(--dim)' : 'var(--cream)'}">${G.tr(e > 1 ? 'فعّالة جداً' : e < 1 ? 'ضعيفة' : 'عادية')}</b>` : ''}`; },
           });
           if (mi >= 0) { lastMove = mi; action = { kind: 'move', mk: ms[mi] }; }
         } else if (c === 1) {
@@ -332,8 +339,8 @@
           G.audio.sfx('meow');
           const T = D.types[f.type];
           const weak = Object.keys(D.types).find(k => D.types[k].beats === f.type);
-          await msg(T.beats ? `مشمش: «${f.name}» عنصره «${T.name}». اضربه بـ«${D.types[weak].name}»!` : `مشمش: «${f.name}» عنصره «حكاية».. مفيش حاجة بتأثر عليه زيادة. اضرب بأقوى حاجة!`);
-          if (T.beats) await msg(`مشمش: وخلي بالك.. «${T.name}» بيغلب «${D.types[T.beats].name}».`);
+          await msg(T.beats ? tx`مشمش: «${f.name}» عنصره «${T.name}». اضربه بـ«${D.types[weak].name}»!` : tx`مشمش: «${f.name}» عنصره «حكاية».. مفيش حاجة بتأثر عليه زيادة. اضرب بأقوى حاجة!`);
+          if (T.beats) await msg(tx`مشمش: وخلي بالك.. «${T.name}» بيغلب «${D.types[T.beats].name}».`);
         } else if (c === 3) {
           if (st.trainer || st.boss || st.o.noRun) { await msg('مينفعش تهرب من خناقة زي دي!'); continue; }
           const chance = .55 + (h.spd - f.spd) / 60;
@@ -373,13 +380,13 @@
     floatNum(f, dmg, '#ffb35a');
     await drainTo(f, f.hp);
     st.catJump = 0;
-    await msg(U.pick([`مشمش خربشت «${f.name}»!`, `مشمش نطت على «${f.name}» وعضته!`, `مشمش عملت «فششش» في وش «${f.name}»!`]), { auto: .8 });
+    await msg(U.pick([tx`مشمش خربشت «${f.name}»!`, tx`مشمش نطت على «${f.name}» وعضته!`, tx`مشمش عملت «فششش» في وش «${f.name}»!`]), { auto: .8 });
   }
   async function useItem(k) {
     const it = D.items[k], h = st.hero;
     G.state.bag[k]--;
-    await msg(`{P} استخدم «${it.name}»!`, { auto: .5 });
-    if (it.heal) { await playFx('heal', h, h); const a = Math.min(h.max - h.hp, it.heal); h.hp += a; floatNum(h, a, '#7dffb0'); await drainTo(h, h.hp); await msg(`صحتك رجعت ${U.ar(Math.round(a))}!`, { auto: .7 }); }
+    await msg(tx`{P} استخدم «${it.name}»!`, { auto: .5 });
+    if (it.heal) { await playFx('heal', h, h); const a = Math.min(h.max - h.hp, it.heal); h.hp += a; floatNum(h, a, '#7dffb0'); await drainTo(h, h.hp); await msg(tx`صحتك رجعت ${U.ar(Math.round(a))}!`, { auto: .7 }); }
     if (it.cure) { h.st.acc = Math.max(0, h.st.acc); h.st.atk = Math.max(0, h.st.atk); h.st.def = Math.max(0, h.st.def); h.st.spd = Math.max(0, h.st.spd); }
     if (it.battle) { await playFx('buff', h, h); await applyStage(h, it.battle.stat, it.battle.st); }
     if (it.repel) { await msg('الخرزة الزرقا لمعت.. بس الروح دي مش خايفة.'); G.state.repel = it.repel; }
@@ -493,7 +500,7 @@
         else if (p.kind === 'arc') { const kk = Math.min(1, q * 1.4); const x = U.lerp(p.x, p.tx, kk), y = U.lerp(p.y, p.ty, kk) - Math.sin(kk * Math.PI) * p.h; ctx.fillRect(Math.round(x), Math.round(y), p.size, p.size); }
         else if (p.kind === 'swirl') { const ang = p.ang + p.t * p.spin, rr = p.r * (1 - q * .3); ctx.fillRect(Math.round(p.x + Math.cos(ang) * rr), Math.round(p.y + Math.sin(ang) * rr * .5), p.size + 1, p.size); }
         else if (p.kind === 'tendril') { ctx.strokeStyle = p.col; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(p.x, p.y); const L = p.len * Math.min(1, q * 2); for (let i = 1; i <= 6; i++) { const kk = i / 6; ctx.lineTo(p.x + Math.cos(p.ang) * L * kk + Math.sin(kk * 8 + t * 6) * 4, p.y + Math.sin(p.ang) * L * kk); } ctx.stroke(); }
-        else if (p.kind === 'text' || p.kind === 'num') { ctx.font = `800 ${p.kind === 'num' ? 12 : 10}px Cairo, sans-serif`; ctx.textAlign = 'center'; ctx.fillStyle = '#1b1028'; ctx.fillText(p.txt, Math.round(p.x) + 1, Math.round(p.y) + 1); ctx.fillStyle = p.col; ctx.fillText(p.txt, Math.round(p.x), Math.round(p.y)); }
+        else if (p.kind === 'text' || p.kind === 'num') { ctx.font = `800 ${p.kind === 'num' ? 12 : 10}px Cairo, sans-serif`; ctx.textAlign = 'center'; ctx.fillStyle = '#1b1028'; const tt = G.tr(p.txt); ctx.fillText(tt, Math.round(p.x) + 1, Math.round(p.y) + 1); ctx.fillStyle = p.col; ctx.fillText(tt, Math.round(p.x), Math.round(p.y)); }
         else if (p.kind === 'star') { const x = Math.round(p.x), y = Math.round(p.y); ctx.fillRect(x, y - 1, 1, 3); ctx.fillRect(x - 1, y, 3, 1); }
         else if (p.kind === 'arrow') { const x = Math.round(p.x), y = Math.round(p.y); ctx.fillRect(x, y, 2, 6); if (p.up) { ctx.fillRect(x - 2, y + 1, 6, 1); ctx.fillRect(x - 1, y, 4, 1); } else { ctx.fillRect(x - 2, y + 4, 6, 1); ctx.fillRect(x - 1, y + 5, 4, 1); } }
         else if (p.kind === 'slash') { ctx.fillRect(Math.round(p.x), Math.round(p.y + q * 30), 2, 14); ctx.fillRect(Math.round(p.x + 2), Math.round(p.y + q * 30 + 4), 1, 10); }

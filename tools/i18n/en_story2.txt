@@ -1,0 +1,179 @@
+650	Hypatia
+651	Knowledge is the true light, {0}.
+652	The lighthouse guided ships… and books guide people.
+653	Welcome, visitor. I am Hypatia… or what's left of her.
+654	I taught mathematics and astronomy here in Alexandria 1,600 years ago. And books… were my life.
+655	The seal you seek came down where the old lighthouse stood. I'll tell the guard to let you through… but first, two questions.
+656	The ancient Lighthouse of Alexandria… one of the Seven Wonders. Who built it?
+657	The Pharaohs
+658	The Ptolemies
+659	The Mamluks
+660	The Romans
+661	What stones was Qaitbay Citadel built from?
+662	Stones from the Pyramids
+663	Marble from Italy
+664	Stones of the old lighthouse
+665	Red brick
+666	Close… but no. Read the plaques on the Corniche and by the citadel, then come back.
+667	A beautiful mind. Go… the way to the citadel is open. And take these with you.
+668	The sea surged… and a huge wave crashed against the citadel walls!
+669	Who dares disturb my sleep at the bottom of the Eastern Harbour?
+670	Water?! I hate water! Hit her quick!
+671	Thank you, dear… I was bewitched.
+672	Alexandria will stay the Bride of the Sea… not the Bride of Darkness.
+673	This isn't over, smarty! We'll meet again!
+674	Soha ran off and vanished into the Corniche crowds.
+675	Three! You're amazing!
+676	The fourth seal went to Siwa… to the Temple of the Oracle. Alexander the Great himself went there to consult it!
+677	It's a long road through the desert… buy food and water.
+678	Sheikh Amin
+679	Welcome to Siwa, my son. I am Sheikh Amin.
+680	Every October we hold the “Siyaha” festival on Mount Dakrour… everyone eats together and makes peace.
+681	Go east of the oasis… to the Sand Sea. God protect you.
+682	The Oracle in Aghurmi started speaking again after the eclipse… go to it, southwest of the oasis.
+683	Kamal the Hyena is standing in front of the temple… he won't let you hear the Oracle.
+684	A deep voice rises from inside the stone…
+685	The Oracle
+686	Child of the Nile… long ago Alexander of Macedon came to me, asked his question, and I told him he was the son of Amun.
+687	And you… what have you come to ask?
+688	Where is the fourth seal?
+689	Who caused the eclipse?
+690	Am I the son of Amun?
+691	That's all, thanks
+692	The seal lies in the eastern Sand Sea… guarded by the commander of the army the sands swallowed 2,500 years ago.
+693	Cambyses' army… 50,000 soldiers. They have awakened.
+694	A man descended from priests banished from my temple 3,000 years ago. His name is “Azzam”.
+695	He built an obelisk of glass and steel in a new city east of the Nile… and from it he means to wake Apophis.
+696	No, my dear. You are your parents' child… and Hajj Hassan's grandchild. That is no less.
+697	Hahaha! Best answer I've ever heard.
+698	Go east… to the Sand Sea. The seal is there.
+699	And the sun will watch over you.
+700	Cambyses' Commander
+701	Who… where is my army? 50,000 soldiers… and the sand swallowed them.
+702	King Cambyses sent us to destroy the Temple of Amun… and the sand told us no.
+703	And the darkness woke me to finish the mission!
+704	At last… after 2,500 years… I can rest.
+705	The sand gathered into the shape of a whole army… then the wind carried it into the sky.
+706	Four! I'm in Luxor now, at Karnak.
+707	Kamal stole something dangerous from here… come quickly!
+708	Karnak was built over nearly 2,000 years… every king added a piece.
+709	Aswan awaits! And the last three seals are close.
+710	You made it! Look at these columns… 134 of them in a single hall.
+711	Kamal stole the “Shadow of Anubis” from a storeroom here. It's very old magic… the shadow of the god of mummification himself.
+712	He took it into a forgotten tomb in the Valley of the Kings, on the West Bank. The fifth seal is with him.
+713	Take Rais Abdo's felucca from the dock. And be careful at night… the Nile here has its stories.
+714	Let's go
+715	Not now
+716	Rais Abdo
+717	Rais Abdo at your service! Cross to the West Bank? The land of the dead, as they used to say.
+718	Back to the East Bank? The land of the living!
+719	Balloon Pilot
+720	The balloons only fly at dawn. Come tomorrow at 5!
+721	Want to go up in a balloon? Flights are only at dawn… you see the temples from above like toys.
+722	Take this blue bead as a gift. It protects from the evil eye… and from weak spirits.
+723	A soft voice is coming from the Nile…
+724	???
+725	{0}….. {1}…..
+726	Don't answer! It's En-Naddaha!
+727	Answer her
+728	Cover my ears
+729	{0}: “Yes?”
+730	Come… come with me…
+731	Oh no! OK, fight her!
+732	En-Naddaha vanished into the Nile mist… and left something shiny behind.
+733	Good job! I'm proud of you.
+734	Hehehe… I'll be waiting for you, sweetie…
+735	The voice faded… and disappeared.
+736	Your heart… give it… I will place it on the scale.
+737	If it is heavier than the feather of Maat… you stay here forever.
+738	Your heart is light, hero. Let's go!
+739	…The scale is balanced.
+740	The shadow withdrew… back into the wall where the original Anubis is painted. As if to say: thank you.
+741	Five! What a hero!
+742	The sixth seal is in Aswan… on Philae Island, the Temple of Isis. But there's magic around it.
+743	Meet me on the Corniche in Aswan.
+744	The way to Philae is open! The boatman at the other dock will take you to the island.
+745	Sobek, the crocodile god, is awake on Philae Island. And the island is protected by Isis's magic… boats can't reach it.
+746	Legend says that when the sun enters the sanctuary at Abu Simbel, Isis's magic awakens.
+747	Abu Simbel is on the West Bank, to the north. Take the boat from this dock.
+748	Boatman
+749	Cross to the East Bank? The Corniche and the market?
+750	Cross to the West Bank? The Nubian village and Abu Simbel?
+751	The island? No, son. Every time we get close, the water spins us around and sends us back.
+752	They say it's magic… maybe Abu Simbel holds the answer.
+753	The spell is broken! Off to Philae.
+754	Back to the East Bank?
+755	The four statues sit in silence… the sun still touching their faces.
+756	{0} entered the temple… the darkness inside is heavy.
+757	Suddenly… a sunbeam entered the doorway and travelled 60 metres across the floor… until it lit the faces of Ramesses, Amun and Ra-Horakhty.
+758	And the fourth statue, Ptah, god of the underworld, stayed in shadow. Exactly as the ancient engineers planned 3,200 years ago.
+759	Voice of Isis
+760	Child of the Nile… my magic has returned. The island is open to you. Save Sobek from the darkness.
+761	⛵  The way to Philae Island is open
+762	Sobek
+763	I am Sobek… protector of the Nile.
+764	The darkness told me the Nile must stop… and Egypt must thirst!
+765	That's an extra-large crocodile. Focus!
+766	I… remember. The Nile must flow… forever.
+767	As they say: “Whoever drinks from the Nile must return to it.”
+768	Sobek dove into the Nile… and the water sparkled again.
+769	Six!! Only one left!
+770	The seventh seal is in Sinai… at the Blue Hole in Dahab. Divers say the water there is boiling!
+771	Father Youhanna
+772	Welcome, my son. This monastery is about 1,400 years old… built by Emperor Justinian.
+773	And inside the walls is a small Fatimid mosque. People here have lived together for centuries, monks and Bedouin.
+774	And that green bush there… “the Bush”. They say it's the very bush through which God spoke to Moses.
+775	Take this anise. It'll calm your nerves.
+776	Captain Sherif
+777	The water's clear again! Come and I'll teach you to dive one day… without the djinn next time.
+778	I'm Captain Sherif, a diving instructor. The Blue Hole is more than 100 metres deep.
+779	For two days it's been bubbling black. And there's a woman in purple standing beside it reading spells!
+780	The water in the Blue Hole began to boil… and a giant column of blue water rose out of it!
+781	No… no! I didn't ask for this!
+782	You… saved me.
+783	Azzam told me that when Apophis wakes, he'd bring back my brother who died at sea. But… death isn't a game.
+784	I'm with you now. Azzam is in the Iconic Tower in the New Capital. And the great eclipse is near.
+785	The tower is sealed with seven locks… and you have the seven seals. He wanted you to bring them to him… it was a trap from the start!
+786	All seven?! {P}, you're a real hero.
+787	I'm heading to the New Capital now. Meet me by the fountain in front of the tower.
+788	Who opened the door of “the Arch”? I've slept beneath the reef since before the Bedouin came to Sinai!
+789	The eclipse woke me… and I'm awake and hungry!
+790	Enough… enough! I'll return to the depths.
+791	The djinn dissolved into bubbles… and the water turned clear blue again.
+792	You're still missing seals! The tower only opens with all seven.
+793	This is the Iconic Tower… the tallest tower in Africa, about 400 metres.
+794	Azzam turned it into a magic obelisk. If the eclipse completes, darkness will cover all of Egypt.
+795	Take this koshari… and your grandpa says hi. He says: “Don't forget to eat.”
+796	Your health is fully restored!
+797	I'm sorry for everything I did. I couldn't see past my own pain.
+798	The tower is full of spirits up there. Azzam will try to break you with words first… don't listen to him.
+799	Take this erk sous… you'll need it.
+800	Azzam is up on the roof. The elevator works.
+801	And… keep an eye on that cat. She seems smarter than me.
+802	That's the first true thing he's said all game.
+803	The tower door is sealed with a magic lock… with seven slots.
+804	You need all seven seals. You only have {0}.
+805	Azzam
+806	Welcome… welcome, grandchild of Hajj Hassan.
+807	Did you know your family and mine stood together 3,000 years ago? They were guardians… and we were priests.
+808	But the priests of Amun banished my ancestors because they saw the truth: chaos is stronger than order. And darkness is older than light.
+809	This tower, my obelisk, will beam the eclipse over all of Egypt. Apophis will wake… and I will become the Pharaoh of Darkness.
+810	Pharaoh of what… your suit doesn't even fit you.
+811	That cat… will be eaten first.
+812	Hand over the seals, kid!
+813	Impossible… I… I did all of this…
+814	No! Apophis… no! I woke you! I am your master!
+815	Purple smoke poured out of the whole tower… coiled around Azzam… and swallowed him!
+816	Master? I have no master.
+817	I existed before the sun… and I will remain after it.
+818	{0}! The amulet! Put the seals on the altars!
+819	{0} raised the amulet… and the seven seals flew to their altars and lit up the sky!
+820	And Grandpa's voice came from far away… “You're not alone, my child. All of Egypt is with you.”
+821	The sun… I will swallow it… like every night!
+822	Apophis let out a scream that shook the whole capital… then vanished into the sunlight.
+823	The eclipse is over. And the sun shines on Egypt again… from Sinai to Siwa, from Alexandria to Aswan.
+824	You're back, hero! The TV is talking about nothing but the “strange light” that came out of the tower.
+825	And Azzam? They found him asleep on the tower roof, saying “I'm sorry” over and over. He'll stand trial.
+826	And me? No thanks for me? I'm the one who reminded you to eat the whole trip!
+827	You're the best cat in Egypt, Meshmesh.
+828	I know.

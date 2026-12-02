@@ -17,6 +17,8 @@ For a single file you can share, run `node tools/build.js` and open `dist/mahrou
 | ب (back / hold to run) | X · Esc · Shift | ب |
 | Menu | M · C · Tab | القايمة |
 
+**Language:** Egyptian Arabic by default. Switch to English from the title menu or the in-game menu, or open `index.html?lang=en`.
+
 The game saves to the browser (`localStorage`). To save, use the menu or sit at any café.
 
 ## The story
@@ -54,6 +56,21 @@ The renderer uses an "HD-2D" approach: pixel art stays crisp, and lighting is la
 - **Post-processing.** Each region has its own colour grade, plus drifting sun rays, bloom on lamps and torches, a vignette, and tilt-shift depth-of-field. Slow devices drop the heaviest effects automatically.
 - **Battles.** High-resolution animated skies, textured platforms, glowing attack effects and impact rings.
 - **Dialog portraits** for the whole cast.
+
+## Language support
+
+All ~870 game strings have English translations in `js/i18n_en.js`.
+- Templates are tagged (`` tx`…${x}…` ``) so whole sentences translate with `{0}` placeholders.
+- Text is translated at display time, so the language can be switched mid-game.
+- English switches the UI to left-to-right and Western digits.
+- Translation sources live in `tools/i18n/` (`en_*.txt`, numbered against `keys_v1.json`). Re-merge them with `node tools/i18n/merge.js js/i18n_en.js`.
+
+## Promo videos
+
+`media/mahrousa_ar.mp4` and `media/mahrousa_en.mp4` are 63-second LinkedIn trailers (1080×1350).
+- They are rendered frame-perfectly by `tools/video/director.js`, which runs the game on a virtual clock and captures 30 fps.
+- The soundtrack comes from `tools/video/music.js`, which renders the game's own chiptune engine offline.
+- To rebuild: `node tools/video/director.js en frames_en`, then `node tools/video/music.js`, then encode with ffmpeg.
 
 ## Tech
 

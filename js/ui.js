@@ -8,8 +8,8 @@
   const stack = [];
   const UI = G.ui = {};
   const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html !== undefined) e.innerHTML = html; return e; };
-  const esc = s => String(s).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
-  const fill = t => String(t).replace(/\{P\}/g, G.state ? G.state.name : '');
+  const esc = s => String(G.tr(s)).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+  const fill = t => String(G.tr(t)).replace(/\{P\}/g, G.state ? G.state.name : '');
   UI.active = () => stack.length > 0;
   UI.update = function (dt) { const w = stack[stack.length - 1]; if (w) w.update(dt); };
   function push(w) { stack.push(w); if (w.el && !w.el.parentNode) root.appendChild(w.el); return w; }
@@ -41,14 +41,14 @@
     return look ? G.art.portrait(look) : null;
   }
   UI.say = function (who, text) {
-    text = fill(text); who = fill(who || '');
+    const rawWho = who || ''; text = fill(text); who = fill(rawWho);
     return new Promise(res => {
       clearTimeout(dlgTimer);
-      if (!dlgEl) { dlgEl = el('div', 'frame', '<div class="who"></div><div class="txt"></div><div class="more" hidden>▼</div>'); dlgEl.id = 'dialog'; root.appendChild(dlgEl); }
+      if (!dlgEl || !dlgEl.isConnected) { dlgEl = el('div', 'frame', '<div class="who"></div><div class="txt"></div><div class="more" hidden>▼</div>'); dlgEl.id = 'dialog'; root.appendChild(dlgEl); }
       const whoEl = dlgEl.querySelector('.who'), txt = dlgEl.querySelector('.txt'), more = dlgEl.querySelector('.more');
       whoEl.textContent = who; whoEl.hidden = !who;
       let pe = dlgEl.querySelector('.portrait');
-      const purl = portraitFor(who);
+      const purl = portraitFor(rawWho);
       if (purl) { if (!pe) { pe = el('div', 'portrait'); dlgEl.appendChild(pe); } if (pe.dataset.u !== purl) { pe.dataset.u = purl; pe.style.backgroundImage = `url(${purl}), radial-gradient(circle at 50% 38%, #fff3c4 0, #e8b64c 46%, #7a4a12 100%)`; pe.classList.remove('in'); void pe.offsetWidth; pe.classList.add('in'); } }
       else if (pe) pe.remove();
       txt.textContent = ''; more.hidden = true;
@@ -79,7 +79,7 @@
     // items: [{label, off, html}] ; returns promise index (-1 cancel)
     return new Promise(res => {
       let sel = opts.start || 0;
-      const rows = items.map((it, k) => { const r = el('div', 'opt' + (it.off ? ' off' : ''), it.html || esc(it.label)); box.appendChild(r); return r; });
+      const rows = items.map((it, k) => { const r = el('div', 'opt' + (it.off ? ' off' : ''), (it.html ? G.tr(it.html) : esc(it.label))); box.appendChild(r); return r; });
       const paint = () => { rows.forEach((r, k) => r.classList.toggle('sel', k === sel)); if (opts.onMove) opts.onMove(sel); };
       paint();
       const w = {
@@ -119,7 +119,7 @@
 
   // ---------------------------------------------------------- generic sheet with list + detail
   function sheet(title, hint) {
-    const s = el('div', 'frame sheet', `<h2>${title}</h2><div class="cols"><div class="list menu"></div><div class="detail"></div></div><div class="hint">${hint || ''}</div>`);
+    const s = el('div', 'frame sheet', `<h2>${G.tr(title)}</h2><div class="cols"><div class="list menu"></div><div class="detail"></div></div><div class="hint">${G.tr(hint || '')}</div>`);
     root.appendChild(s);
     return { s, list: s.querySelector('.list'), detail: s.querySelector('.detail'), close: () => s.remove() };
   }
@@ -134,7 +134,7 @@
       const draw = () => {
         sh.list.innerHTML = '';
         const [st, vis] = windowed(items, sel, opts.max || 7);
-        vis.forEach((it, k) => { const r = el('div', 'opt' + (st + k === sel ? ' sel' : '') + (it.off ? ' off' : ''), it.html || esc(it.label)); r.classList.add('click'); r.addEventListener('pointerdown', ev => { ev.stopPropagation(); if (sel === st + k) { pick(); } else { sel = st + k; draw(); } }); sh.list.appendChild(r); });
+        vis.forEach((it, k) => { const r = el('div', 'opt' + (st + k === sel ? ' sel' : '') + (it.off ? ' off' : ''), (it.html ? G.tr(it.html) : esc(it.label))); r.classList.add('click'); r.addEventListener('pointerdown', ev => { ev.stopPropagation(); if (sel === st + k) { pick(); } else { sel = st + k; draw(); } }); sh.list.appendChild(r); });
         if (st > 0) sh.list.insertAdjacentHTML('afterbegin', '<div class="hint">▲</div>');
         if (st + (opts.max || 7) < items.length) sh.list.insertAdjacentHTML('beforeend', '<div class="hint">▼</div>');
         render(items[sel], sel);
@@ -160,15 +160,16 @@
     let start = 0;
     while (true) {
       const box = el('div', 'frame menu'); box.id = 'pause';
-      box.appendChild(el('div', 'title-sm', esc(G.state.name) + ` <small style="color:var(--dim)">· ${U.ar(G.state.money)} جنيه</small>`));
+      box.appendChild(el('div', 'title-sm', esc(G.state.name) + tx` <small style="color:var(--dim)">· ${U.ar(G.state.money)} جنيه</small>`));
       root.appendChild(box);
       const items = [
         { label: '📖  دفتر الحكايات' }, { label: '🏅  الأختام' }, { label: '🎒  الشنطة' }, { label: '🧑  ' + G.state.name },
-        { label: '💾  احفظ' }, { label: (G.settings.sound ? '🔊' : '🔇') + '  الصوت: ' + (G.settings.sound ? 'شغال' : 'مقفول') }, { label: '↩  رجوع' },
+        { label: '💾  احفظ' }, { label: (G.settings.sound ? '🔊' : '🔇') + '  ' + G.tr('الصوت') + ': ' + G.tr(G.settings.sound ? 'شغال' : 'مقفول') }, { label: '🌐  ' + (G.isEn() ? 'Language: English' : 'اللغة: العربية') }, { label: '↩  رجوع' },
       ];
       const r = await listWidget(box, items, { start });
       box.remove();
-      if (r < 0 || r === 6) return;
+      if (r < 0 || r === 7) return;
+      if (r === 6) { G.setLang(G.isEn() ? 'ar' : 'en'); continue; }
       start = r;
       if (r === 0) await UI.book();
       if (r === 1) await UI.seals();
@@ -183,7 +184,7 @@
   UI.bag = async function (inBattle) {
     while (true) {
       const keys = Object.keys(G.state.bag).filter(k => G.state.bag[k] > 0 && G.data.items[k]);
-      const sh = sheet('🎒 الشنطة', `صحتك: ${U.ar(Math.ceil(G.state.hp))} / ${U.ar(G.data.stats(G.state.lvl).hp)} · أ: استخدم · ب: رجوع`);
+      const sh = sheet('🎒 الشنطة', tx`صحتك: ${U.ar(Math.ceil(G.state.hp))} / ${U.ar(G.data.stats(G.state.lvl).hp)} · أ: استخدم · ب: رجوع`);
       const items = keys.map(k => ({ k, html: `<img src="${G.art.iconURL(G.data.items[k].icon)}" width="18" style="image-rendering:pixelated;vertical-align:middle;margin-left:.4em">${esc(G.data.items[k].name)} <small>× ${U.ar(G.state.bag[k])}</small>` }));
       const r = await scrollList(sh, items, it => { sh.detail.innerHTML = it ? `<h3>${esc(G.data.items[it.k].name)}</h3>${esc(G.data.items[it.k].desc)}` : '<h3>الشنطة فاضية</h3>اشتري أكل من أي كشك أو عربية فول.'; });
       sh.close();
@@ -194,7 +195,7 @@
         const mx = G.data.stats(G.state.lvl).hp;
         if (G.state.hp >= mx) { await UI.say('', 'صحتك كاملة أصلاً!'); continue; }
         G.state.hp = Math.min(mx, G.state.hp + it.heal); G.state.bag[k]--; G.audio.sfx('heal');
-        await UI.say('', `${G.state.name} أكل ${it.name}. صحتك بقت ${U.ar(Math.ceil(G.state.hp))}.`);
+        await UI.say('', tx`${G.state.name} أكل ${it.name}. صحتك بقت ${U.ar(Math.ceil(G.state.hp))}.`);
       } else if (it.repel) {
         G.state.repel = it.repel; G.state.bag[k]--; G.audio.sfx('buff');
         await UI.say('', 'علّقت الخرزة الزرقا.. الأرواح الضعيفة مش هتقرّب.');
@@ -211,22 +212,22 @@
       if (tab === 0) {
         const ids = Object.keys(D.spirits).filter(k => k !== 'apophis' || G.state.book[k]);
         const seen = ids.filter(k => G.state.book[k]).length;
-        var sh = sheet(`📖 دفتر الحكايات — <span style="color:var(--faience)">الأرواح</span> <small style="font-size:.6em;color:var(--dim)">(${U.ar(seen)}/${U.ar(ids.length)})</small>`, '◀ ▶ المعالم · ب: رجوع');
+        var sh = sheet(tx`📖 دفتر الحكايات — <span style="color:var(--faience)">الأرواح</span> <small style="font-size:.6em;color:var(--dim)">(${U.ar(seen)}/${U.ar(ids.length)})</small>`, '◀ ▶ المعالم · ب: رجوع');
         items = ids.map(k => ({ k, html: G.state.book[k] ? `${esc(D.spirits[k].name)} ${G.state.book[k] === 2 ? '<small>✦</small>' : ''}` : '<span style="opacity:.45">؟؟؟</span>' }));
         render = it => {
           if (!it) return; const sp = D.spirits[it.k], st = G.state.book[it.k];
           if (!st) { sh.detail.innerHTML = '<h3>؟؟؟</h3>لسه ماقابلتش الروح دي.'; return; }
           const img = G.art.battler(sp.sprite || it.k, 0);
-          sh.detail.innerHTML = `<img src="${img.toDataURL()}" width="${Math.min(110, img.lw * 1.2)}"><h3>${esc(sp.name)}</h3><span class="tag ${D.types[sp.type].css}" style="color:#111">${D.types[sp.type].name}</span>${st === 2 ? '<span class="tag">✦ اتحررت</span>' : '<span class="tag">اتشافت</span>'}<p style="margin:.3em 0 0">${esc(sp.lore)}</p>`;
+          sh.detail.innerHTML = `<img src="${img.toDataURL()}" width="${Math.min(110, img.lw * 1.2)}"><h3>${esc(sp.name)}</h3><span class="tag ${D.types[sp.type].css}" style="color:#111">${esc(D.types[sp.type].name)}</span>${G.tr(st === 2 ? '<span class="tag">✦ اتحررت</span>' : '<span class="tag">اتشافت</span>')}<p style="margin:.3em 0 0">${esc(sp.lore)}</p>`;
         };
       } else {
         const ids = Object.keys(D.lore);
         const read = ids.filter(k => G.state.lore[k]).length;
-        var sh = sheet(`📖 دفتر الحكايات — <span style="color:var(--faience)">المعالم</span> <small style="font-size:.6em;color:var(--dim)">(${U.ar(read)}/${U.ar(ids.length)})</small>`, '◀ ▶ الأرواح · ب: رجوع');
+        var sh = sheet(tx`📖 دفتر الحكايات — <span style="color:var(--faience)">المعالم</span> <small style="font-size:.6em;color:var(--dim)">(${U.ar(read)}/${U.ar(ids.length)})</small>`, '◀ ▶ الأرواح · ب: رجوع');
         items = ids.map(k => ({ k, html: G.state.lore[k] ? esc(D.lore[k].title) : '<span style="opacity:.45">؟؟؟</span>' }));
         render = it => {
           if (!it) return; const l = D.lore[it.k];
-          if (!G.state.lore[it.k]) { sh.detail.innerHTML = `<h3>؟؟؟</h3>اقرا اللوحة بتاعة المكان ده في <b>${esc(l.region)}</b>.`; return; }
+          if (!G.state.lore[it.k]) { sh.detail.innerHTML = tx`<h3>؟؟؟</h3>اقرا اللوحة بتاعة المكان ده في <b>${esc(l.region)}</b>.`; return; }
           sh.detail.innerHTML = `<h3>${esc(l.title)}</h3><span class="tag">${esc(l.region)}</span><p style="margin:.3em 0">${esc(l.hist)}</p>${l.myth ? `<p style="margin:0;color:var(--gold-hi)">✦ ${esc(l.myth)}</p>` : ''}`;
         };
       }
@@ -240,10 +241,10 @@
   // ---------------------------------------------------------- seals
   UI.seals = function () {
     return new Promise(res => {
-      const s = el('div', 'frame sheet', `<h2>🏅 أختام رع السبعة <small style="font-size:.6em;color:var(--dim)">(${U.ar(G.state.seals.length)}/٧)</small></h2>`);
+      const s = el('div', 'frame sheet', tx`<h2>🏅 أختام رع السبعة <small style="font-size:.6em;color:var(--dim)">(${U.ar(G.state.seals.length)}/٧)</small></h2>`);
       const g = el('div', 'seals');
-      for (let i = 0; i < 7; i++) { const got = G.state.seals.includes(i); g.appendChild(el('div', 'seal' + (got ? ' got' : ''), `<img src="${G.art.sealURL(i)}" alt=""><div>${got ? G.data.sealNames[i] : '؟؟؟'}</div><div style="font-size:.85em;opacity:.8">${got ? G.data.sealPlaces[i] : ''}</div>`)); }
-      s.appendChild(g); s.appendChild(el('div', 'hint', 'أ / ب: رجوع'));
+      for (let i = 0; i < 7; i++) { const got = G.state.seals.includes(i); g.appendChild(el('div', 'seal' + (got ? ' got' : ''), `<img src="${G.art.sealURL(i)}" alt=""><div>${esc(got ? G.data.sealNames[i] : '؟؟؟')}</div><div style="font-size:.85em;opacity:.8">${got ? esc(G.data.sealPlaces[i]) : ''}</div>`)); }
+      s.appendChild(g); s.appendChild(el('div', 'hint', G.tr('أ / ب: رجوع')));
       root.appendChild(s);
       const w = { update() { if (I.pressed('a') || I.pressed('b')) { G.audio.sfx('back'); pop(w); s.remove(); res(); } } };
       push(w);
@@ -251,7 +252,7 @@
   };
   UI.sealGet = function (i) {
     return new Promise(res => {
-      const s = el('div', 'frame', `<div style="text-align:center"><img src="${G.art.sealURL(i)}" style="width:calc(var(--u)*24);image-rendering:pixelated;filter:drop-shadow(0 0 calc(var(--u)*2) ${G.SEAL_COLORS[i]})"><div class="title-sm" style="font-size:1.4em">حصلت على «${G.data.sealNames[i]}»!</div><div style="color:var(--dim)">${G.data.sealPlaces[i]} · ${U.ar(G.state.seals.length)} من ٧</div></div>`);
+      const s = el('div', 'frame', tx`<div style="text-align:center"><img src="${G.art.sealURL(i)}" style="width:calc(var(--u)*24);image-rendering:pixelated;filter:drop-shadow(0 0 calc(var(--u)*2) ${G.SEAL_COLORS[i]})"><div class="title-sm" style="font-size:1.4em">حصلت على «${G.data.sealNames[i]}»!</div><div style="color:var(--dim)">${G.data.sealPlaces[i]} · ${U.ar(G.state.seals.length)} من ٧</div></div>`);
       s.style.cssText = 'left:20%;right:20%;top:18%;animation:pop .3s ease-out';
       root.appendChild(s);
       let t = 0;
@@ -267,9 +268,9 @@
       const s = el('div', 'frame sheet');
       const look = G.heroLook();
       const img = G.art.personBig(look, 0, 4).toDataURL();
-      const mv = st.moves.map(k => { const m = D.moves[k]; return `<div class="statrow"><span><span class="tag ${D.types[m.type].css}" style="color:#111">${D.types[m.type].name}</span>${esc(m.name)}</span><b>${m.pow ? U.ar(m.pow) : '—'}</b></div>`; }).join('');
+      const mv = st.moves.map(k => { const m = D.moves[k]; return `<div class="statrow"><span><span class="tag ${D.types[m.type].css}" style="color:#111">${esc(D.types[m.type].name)}</span>${esc(m.name)}</span><b>${m.pow ? U.ar(m.pow) : '—'}</b></div>`; }).join('');
       const mins = Math.floor(st.play / 60);
-      s.innerHTML = `<h2>🧑 ${esc(st.name)} <small style="font-size:.6em;color:var(--dim)">حارس الحكايات</small></h2><div class="cols"><div class="list" style="flex-basis:38%"><img src="${img}" style="width:45%;image-rendering:pixelated;float:left">
+      s.innerHTML = tx`<h2>🧑 ${esc(st.name)} <small style="font-size:.6em;color:var(--dim)">حارس الحكايات</small></h2><div class="cols"><div class="list" style="flex-basis:38%"><img src="${img}" style="width:45%;image-rendering:pixelated;float:left">
         <div class="statrow"><span>المستوى</span><b>${U.ar(st.lvl)}</b></div><div class="statrow"><span>الصحة</span><b>${U.ar(Math.ceil(st.hp))}/${U.ar(S.hp)}</b></div>
         <div class="statrow"><span>الهجوم</span><b>${U.ar(Math.round(S.atk))}</b></div><div class="statrow"><span>الدفاع</span><b>${U.ar(Math.round(S.def))}</b></div><div class="statrow"><span>السرعة</span><b>${U.ar(Math.round(S.spd))}</b></div>
         <div class="statrow"><span>خبرة للمستوى الجاي</span><b>${U.ar(D.xpNeed(st.lvl) - st.xp)}</b></div><div class="statrow"><span>الفلوس</span><b>${U.ar(st.money)} ج</b></div><div class="statrow"><span>وقت اللعب</span><b>${U.ar(mins)} دقيقة</b></div></div>
@@ -286,7 +287,7 @@
     const first = !G.state.lore[id];
     G.state.lore[id] = 1;
     return new Promise(res => {
-      const s = el('div', 'frame sheet', `<h2>📜 ${esc(l.title)} <small style="font-size:.6em;color:var(--dim)">${esc(l.region)}</small></h2><div class="detail" style="border:0;padding:0;font-size:.92em;overflow:auto">${esc(l.hist)}${l.myth ? `<p style="color:var(--gold-hi)">✦ ${esc(l.myth)}</p>` : ''}</div><div class="hint">${first ? '✦ اتضافت لدفتر الحكايات · ' : ''}أ / ب: رجوع</div>`);
+      const s = el('div', 'frame sheet', tx`<h2>📜 ${esc(l.title)} <small style="font-size:.6em;color:var(--dim)">${esc(l.region)}</small></h2><div class="detail" style="border:0;padding:0;font-size:.92em;overflow:auto">${esc(l.hist)}${l.myth ? `<p style="color:var(--gold-hi)">✦ ${esc(l.myth)}</p>` : ''}</div><div class="hint">${first ? '✦ اتضافت لدفتر الحكايات · ' : ''}أ / ب: رجوع</div>`);
       root.appendChild(s);
       if (first) G.audio.jingle('item');
       const w = { update() { if (I.pressed('a') || I.pressed('b')) { G.audio.sfx('back'); pop(w); s.remove(); res(); } } };
@@ -298,16 +299,16 @@
   UI.shop = async function (list) {
     if (!list) return;
     while (true) {
-      const sh = sheet('🛒 الكشك', `معاك: ${U.ar(G.state.money)} جنيه · أ: اشتري · ب: رجوع`);
-      const items = list.map(k => ({ k, html: `<img src="${G.art.iconURL(G.data.items[k].icon)}" width="18" style="image-rendering:pixelated;vertical-align:middle;margin-left:.4em">${esc(G.data.items[k].name)} <small>${U.ar(G.data.items[k].price)} ج</small>`, off: G.state.money < G.data.items[k].price }));
-      const r = await scrollList(sh, items, it => { const d = G.data.items[it.k]; sh.detail.innerHTML = `<h3>${esc(d.name)}</h3>${esc(d.desc)}<p>معاك منه: ${U.ar(G.state.bag[it.k] || 0)}</p>`; });
+      const sh = sheet('🛒 الكشك', tx`معاك: ${U.ar(G.state.money)} جنيه · أ: اشتري · ب: رجوع`);
+      const items = list.map(k => ({ k, html: tx`<img src="${G.art.iconURL(G.data.items[k].icon)}" width="18" style="image-rendering:pixelated;vertical-align:middle;margin-left:.4em">${esc(G.data.items[k].name)} <small>${U.ar(G.data.items[k].price)} ج</small>`, off: G.state.money < G.data.items[k].price }));
+      const r = await scrollList(sh, items, it => { const d = G.data.items[it.k]; sh.detail.innerHTML = tx`<h3>${esc(d.name)}</h3>${esc(d.desc)}<p>معاك منه: ${U.ar(G.state.bag[it.k] || 0)}</p>`; });
       sh.close();
       if (r < 0) return;
       const k = list[r], d = G.data.items[k];
       const maxN = Math.floor(G.state.money / d.price);
       if (maxN < 1) { await UI.say('البياع', 'الفلوس مش مكفية يا باشا.'); continue; }
       const qs = [1, 3, 5, 10].filter(n => n <= maxN);
-      const q = await UI.choose(qs.map(n => `${U.ar(n)}  —  ${U.ar(n * d.price)} ج`), { title: 'كام واحد؟' });
+      const q = await UI.choose(qs.map(n => tx`${U.ar(n)}  —  ${U.ar(n * d.price)} ج`), { title: 'كام واحد؟' });
       if (q < 0) continue;
       const n = qs[q];
       G.state.money -= n * d.price; G.state.bag[k] = (G.state.bag[k] || 0) + n;
@@ -319,7 +320,7 @@
   // ---------------------------------------------------------- name entry
   UI.nameEntry = function (def) {
     return new Promise(res => {
-      const s = el('div', 'frame', `<div class="title-sm">اسمك إيه يا بطل؟</div><input id="hero-name" maxlength="10" autocomplete="off"><br><button id="hero-ok">تمام</button>`); s.id = 'namebox';
+      const s = el('div', 'frame', tx`<div class="title-sm">اسمك إيه يا بطل؟</div><input id="hero-name" maxlength="10" autocomplete="off"><br><button id="hero-ok">تمام</button>`); s.id = 'namebox';
       root.appendChild(s);
       const inp = s.querySelector('input'); inp.value = def; setTimeout(() => { inp.focus(); inp.select(); }, 50);
       const done = () => { const v = inp.value.trim() || def; pop(w); s.remove(); inp.blur(); res(v.slice(0, 10)); };
@@ -332,7 +333,7 @@
   // ---------------------------------------------------------- credits
   UI.credits = function () {
     return new Promise(res => {
-      const s = el('div', 'frame sheet', `<div style="text-align:center;overflow:hidden;flex:1;position:relative"><div id="roll" style="position:absolute;left:0;right:0;top:100%;text-align:center;line-height:2">
+      const s = el('div', 'frame sheet', tx`<div style="text-align:center;overflow:hidden;flex:1;position:relative"><div id="roll" style="position:absolute;left:0;right:0;top:100%;text-align:center;line-height:2">
         <div style="font-family:var(--f-title);font-size:2em;color:var(--gold-hi)">أختام المحروسة</div>
         <div>— النهاية —</div><br>
         <div class="title-sm">البطل</div><div>${esc(G.state.name)}</div>
