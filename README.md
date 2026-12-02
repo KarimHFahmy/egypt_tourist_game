@@ -67,10 +67,10 @@ All ~870 game strings have English translations in `js/i18n_en.js`.
 
 ## Promo videos
 
-`media/mahrousa_ar.mp4` and `media/mahrousa_en.mp4` are 63-second LinkedIn trailers (1080×1350).
+`media/mahrousa_ar.mp4` (2:08) and `media/mahrousa_en.mp4` (2:17) are LinkedIn trailers (1080×1350). In-game text auto-advances only after each line has been on screen long enough to read.
 - They are rendered frame-perfectly by `tools/video/director.js`, which runs the game on a virtual clock and captures 30 fps.
 - The soundtrack comes from `tools/video/music.js`, which renders the game's own chiptune engine offline.
-- To rebuild: `node tools/video/director.js en frames_en`, then `node tools/video/music.js`, then encode with ffmpeg.
+- To rebuild: `node tools/video/director.js en frames_en`, then `node tools/video/music.js <lang>`, then encode with ffmpeg.
 
 ## Tech
 

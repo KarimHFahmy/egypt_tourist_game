@@ -1,49 +1,23 @@
-# LinkedIn caption drafts
+# LinkedIn caption
 
-## English
+A few days ago I remembered the Pokémon games we all loved as children. Walking from town to town, battling whatever jumped out of the tall grass, stopping at the Pokémon Center to rest.
 
-A few days ago I remembered Pokémon.
+And at the same time I thought about Egypt. Our stories, our streets, our monuments, and how much of the world's history lives right here.
 
-I spent hours on Pokémon Red, Gold and Silver as a kid, walking from town to town and battling whatever jumped out of the tall grass.
+So I asked myself: why not bring the two together?
 
-At the same moment, for some reason, I thought about Egypt. Our stories, our streets, and how much of the world's history sits right here.
+That became "The Seals of Al-Mahrousa" (أختام المحروسة), a game that shows Egypt with a warm and fun vibe, inspired by the Pokémon games we grew up with. But with a twist:
 
-Then the idea came: why not combine the two?
+Instead of potions, you heal with taameya and baladi bread.
+Instead of a repel, you carry a blue bead to keep the bad spirits away.
+Instead of a Pokémon Center, you rest with a cup of shay at an Egyptian ahwa.
+Instead of monsters, you battle creatures from our own folklore: ifrits, En-Naddaha, Abu Regl Masloukha.
+And instead of made-up towns, you travel to real monuments and cities, from Khan el-Khalili and the Pyramids to Alexandria, Siwa, Luxor, Aswan and Sinai, solving mysteries along the way.
 
-So I built "The Seals of Al-Mahrousa" (أختام المحروسة), a Pokémon-style adventure across Egypt:
-🐈 You travel with Meshmesh, a talking cat descended from Bastet
-🏛️ You walk from Khan el-Khalili and Bab Zuweila to the Pyramids, Alexandria, Siwa, Luxor, Aswan, Sinai and the Iconic Tower
-👻 Instead of monsters, you battle spirits from our folklore and mythology: ifrits, En-Naddaha, Abu Regl Masloukha… and Apophis himself
-📜 Every landmark has a plaque with its real history
+It is playable in Egyptian Arabic and English.
 
-It's playable in Egyptian Arabic (the default) and English.
+Our history deserves to be played.
 
-Our history deserves to be played. 🇪🇬
+Which Egyptian legend would you want to see in the game next?
 
-Which Egyptian legend would you want to see in the next region?
-
-#Egypt #GameDev #PixelArt #Pokemon #EgyptianHistory
-
----
-
-## العربي
-
-من كام يوم افتكرت بوكيمون.
-
-اللعبة اللي قضيت فيها ساعات وأنا صغير، بلف من مدينة لمدينة وبتخانق مع كل حاجة بتطلع من الحشيش.
-
-وفي نفس اللحظة، مش عارف ليه، افتكرت مصر. حكاياتنا، وشوارعنا، وقد إيه تاريخ الدنيا كله موجود هنا.
-
-وساعتها جت الفكرة: طب ليه منعملش الاتنين مع بعض؟
-
-فعملت «أختام المحروسة»، مغامرة بستايل بوكيمون في مصر كلها:
-🐈 بتلف مع مشمش، قطة بتتكلم من نسل باستت
-🏛️ من خان الخليلي وباب زويلة للأهرامات وإسكندرية وسيوة والأقصر وأسوان وسيناء والبرج الأيقوني
-👻 بدل الوحوش، بتتخانق مع أرواح من حواديتنا: العفاريت، والنداهة، وأبو رجل مسلوخة.. وأبوفيس نفسه
-📜 وكل مَعلم ليه لوحة فيها تاريخه الحقيقي
-
-واللعبة بالعامية المصرية، وفيها إنجليزي كمان.
-
-تاريخنا يستاهل يتلعب 🇪🇬
-
-لو هنضيف منطقة جديدة، تحبوا نحط فيها أنهي حكاية مصرية؟
+#Egypt #GameDev #PixelArt #EgyptianHistory #Pokemon

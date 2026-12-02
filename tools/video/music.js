@@ -1,14 +1,16 @@
 // Renders the video soundtrack offline using the game's own chiptune engine (js/audio.js).
 const { chromium } = require('playwright');
 const fs = require('fs');
-// scene timeline (seconds) — must match director.js
-const SEG = [[0, 'title'], [14.5, 'cairo'], [20, 'battle'], [28.5, 'desert'], [35, 'nile'], [45.5, 'boss'], [53.5, 'title']];
-const DUR = 63.2;
+// scene timeline written by director.js: node music.js <lang>
+const LANG = process.argv[2] || 'en';
+const TL = JSON.parse(fs.readFileSync('timeline_' + LANG + '.json', 'utf8'));
+const SEG = TL.marks.filter(m => m[1] !== 'end'), END = (TL.marks.find(m => m[1] === 'end') || [TL.dur - 5])[0];
+const DUR = Math.ceil(TL.dur * 10) / 10 + 0.2;
 (async () => {
   const b = await chromium.launch(); const p = await b.newPage();
   await p.goto('file:///home/user/egypt_tourist_game/index.html?map=home');
   await p.waitForTimeout(1500);
-  const b64 = await p.evaluate(async ({ SEG, DUR }) => {
+  const b64 = await p.evaluate(async ({ SEG, DUR, END }) => {
     const SR = 44100, ctx = new OfflineAudioContext(2, Math.ceil(SR * DUR), SR);
     let ft = 0; Object.defineProperty(ctx, 'currentTime', { get: () => ft });
     const A = G.audio; A.stop(); A.cur = null; A.ctx = ctx;
@@ -24,10 +26,7 @@ const DUR = 63.2;
       ft = start; A.cur = null; A.play(song);
       while (ft < end - 0.25) { ft += 0.05; sched(); }
     }
-    // a few sound effects on the beats of the edit
-    const sfx = [[6.8, 'quake'], [9.5, 'appear'], [11.5, 'meow'], [20.6, 'appear'], [22.5, 'sun'], [23.1, 'hit'], [30.5, 'quake'], [46.2, 'appear'], [48.5, 'shadow'], [49.2, 'crit'], [58.1, 'select'], [58.6, 'free']];
-    for (const [t, n] of sfx) { ft = t; A.sfx(n); }
-    ft = 56.5; A.jingle('seal');
+    ft = END + 0.4; A.jingle('seal');
     const buf = await ctx.startRendering();
     // encode 16-bit PCM WAV
     const n = buf.length, out = new DataView(new ArrayBuffer(44 + n * 4));
@@ -38,8 +37,8 @@ const DUR = 63.2;
     for (let i = 0; i < n; i++) { out.setInt16(44 + i * 4, Math.max(-1, Math.min(1, L[i])) * 32767, true); out.setInt16(46 + i * 4, Math.max(-1, Math.min(1, R[i])) * 32767, true); }
     const bytes = new Uint8Array(out.buffer); let s = ''; for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
     return btoa(s);
-  }, { SEG, DUR });
-  fs.writeFileSync('music.wav', Buffer.from(b64, 'base64'));
-  console.log('music.wav', (fs.statSync('music.wav').size / 1e6).toFixed(1) + 'MB');
+  }, { SEG, DUR, END });
+  fs.writeFileSync('music_' + LANG + '.wav', Buffer.from(b64, 'base64'));
+  console.log('music_' + LANG + '.wav', (fs.statSync('music_' + LANG + '.wav').size / 1e6).toFixed(1) + 'MB');
   await b.close();
 })();
