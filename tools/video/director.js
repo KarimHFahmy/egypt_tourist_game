@@ -31,10 +31,10 @@ const SHIM = `(() => {
 // ---------------------------------------------------------------- copy (captions)
 const C = {
   ar: {
-    head: 'أختام المحروسة', headSub: 'لعبة مغامرات مصرية بستايل بوكيمون',
+    head: 'أختام المحروسة', headSub: 'مغامرة ريترو في شوارع مصر',
     s: [
-      ['بوكيمون 🤝 مصر', 'فكرة جت في بالي.. وبقت لعبة'],
-      ['مغامرة بستايل بوكيمون', 'بس في شوارع مصر.. وبالعامية المصرية'],
+      ['لو حواديت مصر بقت لعبة؟', 'حكايات ٧٠٠٠ سنة.. في مغامرة واحدة'],
+      ['مغامرة في مصر كلها', 'بالعامية المصرية.. وبالإنجليزي كمان'],
       ['لف خان الخليلي وشارع المعز', 'ومعاك مشمش.. القطة اللي بتتكلم 🐈'],
       ['اتخانق مع أرواح من حواديتنا', 'عفاريت، النداهة، أبو رجل مسلوخة 👻'],
       ['حل فوازير أبو الهول', 'عشان تدخل الهرم الأكبر 🔺'],
@@ -45,10 +45,10 @@ const C = {
     end: ['أختام المحروسة', 'تاريخنا يستاهل يتلعب 🇪🇬'],
   },
   en: {
-    head: 'The Seals of Al-Mahrousa', headSub: 'An Egyptian adventure, Pokémon-style',
+    head: 'The Seals of Al-Mahrousa', headSub: 'A retro adventure across Egypt',
     s: [
-      ['Pokémon 🤝 Egypt', 'A childhood memory became a game'],
-      ['A Pokémon-style adventure', 'set on the streets of Egypt'],
+      ["What if Egypt's legends were a game?", '7,000 years of stories, one adventure'],
+      ['An adventure across all of Egypt', 'in Egyptian Arabic & English'],
       ['Explore Old Cairo', 'with Meshmesh, the talking cat 🐈'],
       ['Battle spirits from Egyptian folklore', 'ifrits, En-Naddaha & more 👻'],
       ["Solve the Sphinx's riddles", 'to enter the Great Pyramid 🔺'],
