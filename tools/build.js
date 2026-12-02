@@ -30,6 +30,21 @@ ${markup}
 `;
 fs.writeFileSync(path.join(root, 'dist/mahrousa.html'), standalone);
 
+// ---- deployable static site (dist/site): index.html + link-preview card
+// SITE_URL=https://your-site.netlify.app node tools/build.js  → absolute og:image for LinkedIn/WhatsApp previews
+const SITE = (process.env.SITE_URL || '').replace(/\/$/, '');
+const meta = `<meta name="description" content="A retro adventure across Egypt in Egyptian Arabic and English: battle folklore spirits, heal with taameya, rest with shay at the ahwa, and collect the seven seals of Ra.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="The Seals of Al-Mahrousa | أختام المحروسة">
+<meta property="og:description" content="A retro adventure across Egypt. Battle folklore spirits, heal with taameya, and collect the seven seals of Ra.">
+${SITE ? `<meta property="og:url" content="${SITE}/">\n<meta property="og:image" content="${SITE}/og.jpg">` : '<meta property="og:image" content="og.jpg">'}
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0d0a1a">`;
+fs.mkdirSync(path.join(root, 'dist/site'), { recursive: true });
+fs.writeFileSync(path.join(root, 'dist/site/index.html'), standalone.replace('<title>أختام المحروسة</title>', '<title>أختام المحروسة | The Seals of Al-Mahrousa</title>\n' + meta));
+fs.copyFileSync(path.join(root, 'media/og.jpg'), path.join(root, 'dist/site/og.jpg'));
+
 const artifact = `<title>أختام المحروسة</title>
 ${fonts}
 <style>${css}
