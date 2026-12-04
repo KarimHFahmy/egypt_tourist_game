@@ -36,7 +36,7 @@ const U = G.U = {
   pick: arr => arr[Math.floor(Math.random() * arr.length)],
   wait: ms => new Promise(r => setTimeout(r, ms)),
   // Eastern Arabic digits
-  ar(n) { return String(n).replace(/[0-9]/g, d => '٠١٢٣٤٥٦٧٨٩'[d]); },
+  ar(n) { return G.settings.lang === 'en' ? String(n) : String(n).replace(/[0-9]/g, d => '٠١٢٣٤٥٦٧٨٩'[d]); },
   canvas(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); x.imageSmoothingEnabled = false; return [c, x]; },
   // color helpers
   hex2rgb(h) { const n = parseInt(h.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; },
@@ -136,7 +136,7 @@ window.addEventListener('resize', () => G.resize());
 G.newState = function () {
   return {
     v: 1,
-    name: 'يوسف', gender: 'm',
+    name: G.tr ? G.tr('يوسف') : 'يوسف', gender: 'm',
     map: 'home', x: 5, y: 6, dir: 0,
     lvl: 3, xp: 0, hp: 33,
     moves: ['eye_ray', 'joke'],
@@ -161,7 +161,7 @@ G.load = function () {
   try { const s = JSON.parse(localStorage.getItem('mahrousa_save')); if (s && s.v) { G.state = Object.assign(G.newState(), s); return true; } } catch (e) { }
   return false;
 };
-G.settings = { sound: true };
+G.settings = { sound: true, lang: 'ar' };
 try { const st = JSON.parse(localStorage.getItem('mahrousa_settings') || '{}'); Object.assign(G.settings, st); } catch (e) { }
 G.saveSettings = () => { try { localStorage.setItem('mahrousa_settings', JSON.stringify(G.settings)); } catch (e) { } };
 
@@ -220,3 +220,35 @@ G.drawFx = function (ctx) {
     ctx.globalAlpha = G.fx.fade; ctx.fillStyle = G.fx.fadeColor; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1;
   }
 };
+
+// ---------------- language (Egyptian Arabic by default, English optional) ----------------
+G.EN = G.EN || {};
+G.isEn = () => G.settings.lang === 'en';
+// translate a whole display string; unknown strings (names, already-English text) pass through
+G.tr = s => (G.settings.lang === 'en' && typeof s === 'string' && Object.prototype.hasOwnProperty.call(G.EN, s)) ? G.EN[s] : s;
+// tagged template: tx`… ${a} …` looks up the whole sentence with {0},{1} slots so word order can change
+window.tx = function (strs, ...vals) {
+  if (G.settings.lang === 'en') {
+    const key = strs.reduce((a, s, i) => a + s + (i < vals.length ? '{' + i + '}' : ''), '');
+    const e = G.EN[key];
+    if (e !== undefined) return e.replace(/\{(\d+)\}/g, (m, i) => { const v = vals[+i]; return typeof v === 'string' ? G.tr(v) : v; });
+  }
+  return strs.reduce((a, s, i) => a + s + (i < vals.length ? vals[i] : ''), '');
+};
+G.applyLang = function () {
+  const en = G.isEn();
+  document.documentElement.lang = en ? 'en' : 'ar';
+  document.documentElement.dir = en ? 'ltr' : 'rtl';
+  document.documentElement.classList.toggle('lang-en', en);
+  document.title = en ? 'The Seals of Al-Mahrousa' : 'أختام المحروسة';
+  // on-screen controls follow the language too
+  const lbl = en ? { a: 'A', b: 'B', start: 'MENU' } : { a: 'أ', b: 'ب', start: 'القايمة' };
+  const aria = en ? { up: 'Up', down: 'Down', left: 'Left', right: 'Right' } : { up: 'فوق', down: 'تحت', left: 'شمال', right: 'يمين' };
+  document.querySelectorAll('#touch [data-k]').forEach(b => {
+    const k = b.dataset.k;
+    if (lbl[k]) b.textContent = lbl[k];
+    b.setAttribute('aria-label', aria[k] || lbl[k]);
+  });
+};
+G.setLang = function (l) { G.settings.lang = l; G.saveSettings(); G.applyLang(); };
+G.applyLang();

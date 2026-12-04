@@ -1,0 +1,113 @@
+58	Youssef
+296	<div class="logo">أختام المحروسة</div><div class="sub sub-en">The Seals of Al-Mahrousa · a magical tale on the streets of Egypt</div><div class="press">Press any button</div><div class="credit">Arrows: walk · <bdi>Z</bdi> / <bdi>Enter</bdi>: A · <bdi>X</bdi> / <bdi>Esc</bdi>: B · <bdi>M</bdi>: Menu</div>
+297	Continue the journey
+298	New game
+299	Sound:
+300	on
+301	off
+302	Sound
+303	Welcome to Egypt… the Mother of the World.
+304	This is a tale of seven magic seals, a talking cat, and a journey from Bab Zuweila all the way to the Iconic Tower.
+305	Boy
+306	Girl
+307	Girl (hijabi)
+308	Who are you?
+309	Nour
+310	Great, {0}! Let's begin… your grandpa is waiting.
+830	 <small style="color:var(--dim)">· {0} EGP</small>
+831	📖  Book of Tales
+832	🏅  Seals
+833	💾  Save
+834	  Sound:
+835	↩  Back
+836	🎒 Bag
+837	Health: {0} / {1} · A: use · B: back
+838	<h3>Your bag is empty</h3>Buy food at any kiosk or ful cart.
+839	You're already at full health!
+840	{0} ate {1}. Health is now {2}.
+841	You hang up the blue bead… weak spirits won't come near.
+842	That can only be used in a battle.
+843	📖 Book of Tales — <span style="color:var(--faience)">Spirits</span> <small style="font-size:.6em;color:var(--dim)">({0}/{1})</small>
+844	◀ ▶ Landmarks · B: back
+845	<span style="opacity:.45">???</span>
+846	<h3>???</h3>You haven't met this spirit yet.
+847	<span class="tag">✦ Freed</span>
+848	<span class="tag">Seen</span>
+849	📖 Book of Tales — <span style="color:var(--faience)">Landmarks</span> <small style="font-size:.6em;color:var(--dim)">({0}/{1})</small>
+850	◀ ▶ Spirits · B: back
+851	<h3>???</h3>Read this place's plaque in <b>{0}</b>.
+852	<h2>🏅 The Seven Seals of Ra <small style="font-size:.6em;color:var(--dim)">({0}/7)</small></h2>
+853	A / B: back
+854	<div style="text-align:center"><img src="{0}" style="width:calc(var(--u)*24);image-rendering:pixelated;filter:drop-shadow(0 0 calc(var(--u)*2) {1})"><div class="title-sm" style="font-size:1.4em">You got the “{2}”!</div><div style="color:var(--dim)">{3} · {4} of 7</div></div>
+855	<h2>🧑 {0} <small style="font-size:.6em;color:var(--dim)">Keeper of Tales</small></h2><div class="cols"><div class="list" style="flex-basis:38%"><img src="{1}" style="width:45%;image-rendering:pixelated;float:right">\n        <div class="statrow"><span>Level</span><b>{2}</b></div><div class="statrow"><span>Health</span><b>{3}/{4}</b></div>\n        <div class="statrow"><span>Attack</span><b>{5}</b></div><div class="statrow"><span>Defense</span><b>{6}</b></div><div class="statrow"><span>Speed</span><b>{7}</b></div>\n        <div class="statrow"><span>XP to next level</span><b>{8}</b></div><div class="statrow"><span>Money</span><b>{9} EGP</b></div><div class="statrow"><span>Play time</span><b>{10} min</b></div></div>\n        <div class="detail"><h3>Moves</h3>{11}<p class="hint">Amulet: Eye of Horus · Companion: Meshmesh 🐈</p></div></div><div class="hint">A / B: back</div>
+856	✦ Added to the Book of Tales ·
+857	<h2>📜 {0} <small style="font-size:.6em;color:var(--dim)">{1}</small></h2><div class="detail" style="border:0;padding:0;font-size:.92em;overflow:auto">{2}{3}</div><div class="hint">{4}A / B: back</div>
+858	🛒 Kiosk
+859	You have: {0} EGP · A: buy · B: back
+860	<img src="{0}" width="18" style="image-rendering:pixelated;vertical-align:middle;margin-right:.4em">{1} <small>{2} EGP</small>
+861	<h3>{0}</h3>{1}<p>You have: {2}</p>
+862	Not enough money, boss.
+863	{0}  —  {1} EGP
+864	How many?
+865	Enjoy, and good health!
+866	Here you go, boss, you honour us!
+867	God bless! Come again.
+868	<div class="title-sm">What's your name, hero?</div><input id="hero-name" maxlength="10" autocomplete="off"><br><button id="hero-ok">OK</button>
+869	<div style="text-align:center;overflow:hidden;flex:1;position:relative"><div id="roll" style="position:absolute;left:0;right:0;top:100%;text-align:center;line-height:2">\n        <div style="font-family:var(--f-title);font-size:2em;color:var(--gold-hi)">The Seals of Al-Mahrousa</div>\n        <div>— The End —</div><br>\n        <div class="title-sm">Hero</div><div>{0}</div>\n        <div class="title-sm">Companion</div><div>Meshmesh, of the line of Bastet 🐈</div>\n        <div class="title-sm">Places</div><div>Khan el-Khalili · Bab Zuweila · The Pyramids · The Sphinx · Grand Egyptian Museum</div><div>Qaitbay Citadel · Bibliotheca Alexandrina · Siwa Oasis · Karnak · Valley of the Kings</div><div>Abu Simbel · Philae Temple · Nubia · St Catherine's Monastery · Dahab · The Iconic Tower</div><br>\n        <div class="title-sm">Folk tales</div><div>Ifrits · En-Naddaha · Abu Regl Masloukha · Umm el-Ghoula</div><br>\n        <div class="title-sm">Myths</div><div>Ra · Apophis · Isis · Anubis · Sobek · Maat · Horus</div><br>\n        <div>Every one of these places is real… go see them yourself one day! 🇪🇬</div><br><div>Thank you for playing</div></div></div><div class="hint">A: continue</div>
+2	Attack
+3	Defense
+4	Accuracy
+5	Speed
+6	<div class="nm"><span>{0}<span class="el {1}">{2}</span></span><span class="lv">Lv{3}</span></div><div class="bar"><i class="{4}" style="width:{5}%"></i></div>
+7	<div class="nm"><span>{0}</span><span class="lv">Lv{1}</span></div><div class="bar"><i class="{2}" style="width:{3}%"></i></div><div class="num">{4} / {5}</div><div class="xp"><i style="width:{6}%"></i></div>
+8	haha
+9	hehe
+10	{0} used “{1}”!
+11	The attack missed you!
+12	“{0}” dodged the attack!
+13	A critical hit!
+14	It's super effective!
+15	It's not very effective…
+16	“{0}” drained energy!
+17	{0} restored health!
+18	{1}'s {0} won't go any further!
+19	rose sharply!
+20	rose!
+21	fell sharply!
+22	fell!
+23	{1}'s {0} {2}
+24	{P} gained {0} XP!
+25	{P} reached level {0}! 🎉
+26	“{0}” wants to fight!
+27	“{0}” summoned “{1}”!
+28	“{0}” appeared before you!
+29	A lost spirit appeared! “{0}”!
+30	“{0}” challenges you!
+31	“{0}” was defeated!
+32	“{0}” was freed and returned to its own time!
+33	You found {0} EGP on the ground!
+34	You won {0} EGP from “{1}”!
+35	⚔️  Fight
+36	🎒  Bag
+37	🐈  Ask Meshmesh
+38	🏃  Run
+39	What will {P} do?
+40	Super effective
+41	Weak
+42	Normal
+43	<span class="el {0}" style="color:#111;padding:0 .6em;border-radius:1em">{1}</span><br>Power: {2}<br>Accuracy: {3}{4}
+44	Meshmesh: “{0}” is a “{1}” spirit. Hit it with “{2}”!
+45	Meshmesh: “{0}” is a “Tale” spirit… nothing hits it extra hard. Use your strongest move!
+46	Meshmesh: And careful… “{0}” beats “{1}”.
+47	You can't run from a fight like this!
+48	Got away safely! 🏃
+49	Couldn't get away!
+50	{P} can't go on…
+51	Meshmesh scratched “{0}”!
+52	Meshmesh pounced on “{0}” and bit it!
+53	Meshmesh hissed right in “{0}”'s face!
+54	{P} used “{0}”!
+55	Recovered {0} health!
+56	The blue bead glinted… but this spirit isn't scared.
+829	<div class="msg"><b style="color:var(--gold-hi);font-family:var(--f-head);font-size:1.2em">{0}</b> — {1}<br><small style="color:var(--dim)">▲▼ choose · A: let's go · B: back</small></div>
+870	The blue bead wore off

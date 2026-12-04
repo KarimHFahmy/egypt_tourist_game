@@ -1,0 +1,180 @@
+470	You got {0}{1}!
+471	🚐  New route unlocked:
+472	{0} learned “{1}”!
+473	{0} wants to learn “{1}”… but already knows 4 moves.
+474	Don't learn it
+475	Forget which move?
+476	{0} did not learn “{1}”.
+477	1… 2… 3… and {0} forgot “{1}”!\nAnd learned “{2}” in its place!
+478	\nAnd dropped {0} EGP.
+479	{0} stumbled and passed out… and woke to the café owner's voice.{1}
+480	Café Owner
+481	Thank God you're safe, hero! Drink this tea and pull yourself together.
+482	📱  Your phone is ringing… “Dr. Laila”
+483	Grandpa
+484	Good morning, {0}! Finally awake? It's already eleven!
+485	Today is a historic day… there's a total solar eclipse over Egypt at noon. The whole world is coming to watch.
+486	But before the eclipse… come here. I want to give you something.
+487	This is the “Eye of Horus” amulet. The Wedjat.\nIt belonged to my grandfather, and his grandfather, and his grandfather's grandfather.
+488	Never take it off your neck. Understood?
+489	{0} put on the amulet… and felt a strange warmth in their chest.
+490	Suddenly… the world went dark!
+491	God protect us! The eclipse came early!
+492	An old wooden box on the shelf is shaking… and it opened by itself!
+493	Seven coloured lights flew out of the box… and out the door!
+494	Meeeow! What was that?! Who turned off the lights?
+495	{0} looked at the cat… and the cat looked back.
+496	What? First time seeing a talking cat?
+497	Well, it's my first time talking too! Looks like that amulet around your neck loosened my tongue.
+498	Meshmesh… is talking… so the tale was true.
+499	Listen, {0}. Remember the story I used to tell you when you were little? About “Apophis”?
+500	The giant serpent… the ancient Egyptians said he tried to swallow the sun every night.
+501	Thousands of years ago, the priests of Ra bound him with seven seals and hid each one somewhere in Egypt.\nAnd our family has guarded the box for generations.
+502	This eclipse isn't natural. Someone made it… and broke the locks. The seals flew back to their ancient places, and the spirits trapped with them escaped!
+503	And me? What do I have to do with this?
+504	You're of the line of “Bastet”, Meshmesh. In ancient Egypt, cats guarded homes from snakes.
+505	…Makes sense. I always felt more important than other cats.
+506	{0}, my legs won't carry me around Egypt. You must gather the seven seals before the “Eclipse Cult” does.
+507	The amulet will protect you. If you meet a lost spirit… battle it with the amulet, and it will return to its own time in peace.
+508	The first light I saw flew toward “Bab Zuweila” at the end of Al-Muizz Street. Start there.
+509	And I'm coming with you, of course. Someone has to remind you to eat.
+510	🐈  Meshmesh joined you!
+511	And take this bread with you… if you get tired, sit at any café and drink some tea. Tea revives the soul.
+512	Tip: press “Menu” to see your bag and the Book of Tales, and to save the game.
+513	The hero of Egypt in my house! Come, let's have tea… and tell me everything from the start.
+514	Bab Zuweila, my son… at the bottom end of Al-Muizz Street. And watch out for the Eclipse Cult: they wear purple and you can't see their faces.
+515	{0} seals out of seven! I'm so proud of you.
+516	Your late grandmother used to say: “Whoever walks the road, the road teaches them.”
+517	You have all seven?! Then go to the New Capital… the Iconic Tower. God be with you, my son.
+518	Meshmesh is asleep on the sofa… and snoring loudly.
+519	Bab Zuweila… end of Al-Muizz Street. Let's go!
+520	Giza! The Sphinx loves riddles… and I love fish.
+521	Alexandria… ah, the grilled fish… I mean the seal. The seal, of course.
+522	Siwa… the Oracle there knows everything. Even where I hid the mouse.
+523	Luxor… Dr. Laila is waiting for us at Karnak.
+524	Aswan… don't forget Abu Simbel! The sun does a neat trick there.
+525	Sinai… the Blue Hole. I'm not swimming, just so you know.
+526	The Iconic Tower in the New Capital. This is the last stretch, hero.
+527	Meow.
+528	I'm not hungry… I'm just “ready to eat”.
+529	Did you know ancient Egyptians shaved their eyebrows in mourning when a cat died? Respect!
+530	If you're tired, any café owner will restore your health.
+531	Hold “B” while walking to run.
+532	We saved Egypt… and now I want to sleep for 20 hours.
+533	Hajj
+534	Welcome, welcome! Have a seat, boss.
+535	You light up the café! Sit and rest.
+536	Welcome, welcome! This chair's been waiting for you.
+537	Mint tea
+538	Medium-sweet coffee
+539	No thanks
+540	What'll you drink?
+541	OK… but don't be a stranger.
+542	Mint tea… revives the soul! Your health is fully restored.
+543	Medium-sweet coffee… it'd wake the dead! Your health is fully restored.
+544	Yes, save
+545	No
+546	Save the game?
+547	💾  Saved!
+548	Hajja Fatma
+549	“Marhaba”… welcome to our Nubian home, my son!
+550	Sit… this iced karkade is from the garden.
+551	Your health is back, dear. Make yourself at home.
+552	Sheikh Salem
+553	Welcome, welcome! Sit by the fire… this tea is brewed on coals with wild basil.
+554	The Bedouin have lived in Sinai for hundreds of years. The mountain is our home, and the stars our map.
+555	Your health is restored. God protect you on your way.
+556	Uncle Hassanein
+557	Hot ful and taameya! Nothing beats it!
+558	Shopkeeper
+559	Welcome, boss, what would you like?
+560	We've got everything! What can I get you?
+561	Hello! My prices beat the supermarket.
+562	Usta Ramadan
+563	The microbus isn't going anywhere, captain. The road's been closed since the eclipse.
+564	They say there's an ifrit at Bab Zuweila blocking everything. Somebody deal with it!
+565	Driver
+566	Where to, boss? The fare's on the government today!
+567	Hop in, hop in! One more passenger and we go!
+568	Let's go, captain… where are you getting off?
+569	Uncle Sayed
+570	I heard you beat the Ifrit of Bab Zuweila! My grandfather used to talk about the gate's “Metwalli”… maybe he was a guardian before you.
+571	I've sat in this Khan for 60 years, son. It was built in 1382 by Emir Jaharkas el-Khalili.
+572	This morning I saw a green light flying toward Bab Zuweila, and then people in purple ran after it.
+573	Hamada
+574	You beat the ifrit?! You're cooler than Mohamed Salah!
+575	Did you see the light that flew by? It went toward Bab Zuweila!
+576	Mum's calling me… but I want to see the ifrit!
+577	Tourist
+578	Excuse me… Khan el-Khalili? Oh! I'm in it? Shukran!
+579	Egyptian people very nice! Everyone invited me for tea… I've had 15 cups today!
+580	And… the sky went dark this morning. Is this normal in Egypt?
+581	Ifrit
+582	Who dares wake me?! I've slept in Bab Zuweila's minaret since the days of Tumanbay!
+583	This seal is mine now! Its light keeps me warm!
+584	It's just an ordinary alley ifrit, but pumped up. Hit it with the amulet!
+585	Aaah… the Eye of Horus… fine, fine… I'm going back to sleep.
+586	The ifrit turned into green smoke… and vanished into the minaret.
+587	{0} approached the altar… and the seal flew into their hand!
+588	Dr. Laila
+589	Wait! Are you Hajj Hassan's grandchild?
+590	I'm Dr. Laila, an archaeologist at the Grand Egyptian Museum. Your grandpa called me this morning and said you'd do something crazy… clearly he was right!
+591	Our instruments detected strange energy inside the Great Pyramid since the eclipse. It must be the second seal.
+592	Usta Ramadan with the microbus will take you to Giza. The stand is in front of Bab Zuweila, on the right.
+593	Go to Giza! Usta Ramadan is waiting for you at the microbus.
+594	And by the way… the Great Pyramid is the last Wonder of the Ancient World still standing. It was built about 4,500 years ago!
+595	The Sphinx is silent… gazing toward the sunrise, as it has for 4,500 years.
+596	The ground shook… and the Sphinx's stone eyes lit up!
+597	Child of the Nile… bearer of the Eye of Horus…
+598	None may enter the house of Khufu unless they solve my riddles. Three riddles… get one wrong, and you start over.
+599	What walks on four legs in the morning, two at noon, and three in the evening?
+600	A human
+601	A camel
+602	A cat
+603	A crocodile
+604	For which king was the Great Pyramid built?
+605	Ramesses II
+606	Khufu
+607	Tutankhamun
+608	Cleopatra
+609	And I… the Sphinx… which way do I face?
+610	West
+611	North
+612	East, toward the sunrise
+613	Toward Tahrir Square
+614	Your answer?
+615	Not me, for the record! I walk on four legs all day!
+616	Wrong! Think again, child of the Nile… and read the plaques around you.
+617	Correct.
+618	Well done! The stone door is open… but a guest awaits you there.
+619	(And my nose? No, Napoleon didn't break it. Don't believe everything you hear.)
+620	Kamal is standing in front of the door!
+621	The door is sealed with a heavy stone… carved with the Sphinx.
+622	Maybe the Sphinx knows the secret?
+623	The Grand Egyptian Museum… the atrium is huge, and in the middle stands the colossal statue of Ramesses II. About 11 metres!
+624	The Grand Staircase is lined with statues of kings… and at the top, a giant window looks out over the Pyramids.
+625	And in the Tutankhamun galleries… the golden mask, the chariots, the golden throne. All in one place for the first time.
+626	Museum Staff
+627	Dr. Laila asked me to look after you! Take these sandwiches… all this walking makes you hungry.
+628	Uncle Gomaa
+629	Ride the camel, boss? Getting on is only fifty pounds!
+630	Ride
+631	OK, OK… but this camel's name is “Farahat” and now he's upset with you.
+632	No money? Fine, the photo's free. Smile!
+633	{0} rode around the pyramids on Farahat's back… a view straight out of a dream.
+634	Getting off is a hundred… kidding, kidding! Haha
+635	Guide
+636	The Grand Egyptian Museum is the largest museum in the world dedicated to a single civilization.
+637	It officially opened in November 2025 and holds more than 100,000 artifacts.
+638	And the statue of Ramesses was moved here in 2018 from Ramses Square… people lined the streets to watch!
+639	Who… dares… tread… on Khufu's threshold?
+640	4,500 years I have guarded this chamber. And the darkness woke me hungry.
+641	Yikes… he smells like 45 centuries of dust.
+642	The sun… has returned to my eyes… thank you, child of the Nile.
+643	The priest turned into golden sand… and the seal lit up the whole chamber!
+644	What's that light coming out of the pyramid?! Was that you? Bravo!
+645	The third seal went to Alexandria… to the site of the old lighthouse, Qaitbay Citadel.
+646	The microbus will take you. And be careful… I hear a woman from the cult named “Soha” is there.
+647	Uncle Mahmoud the Fisherman
+648	The fish aren't biting today, son. The sea is upset.
+649	My grandfather said the old lighthouse's stones are under this citadel… and that its light could be seen from 50 km away!

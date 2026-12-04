@@ -1,0 +1,159 @@
+311	Hajj Hassan's Bazaar
+312	Khan el-Khalili — Cairo
+313	Shelves full of brass lanterns, papyrus scrolls and little statues.
+314	Statues of Bastet and Horus… and an old book titled “The Seven Seals”.
+315	A statue of Bastet the cat. Grandpa says it's 3,000 years old… nobody believes him.
+316	Al-Muizz Street & Khan el-Khalili
+317	Hamada's Mum
+318	Have you seen my son Hamada? He went to play football in Al-Azhar Park and never came back… the sky went dark this morning and my heart sank.
+319	Salma
+320	I saw your cat talking! Don't deny it!
+321	Mum says cats can see ifrits… that's why they suddenly stare at nothing.
+322	Eclipse Cultist
+323	Hey, you! You smell of the seal… Dr. Azzam wants it!
+324	Fine… you won't get off so easy next time. The eclipse is coming!
+325	Eclipse Cultist
+326	These alleys are ours now. The ifrits obey us!
+327	How?! You talk to that cat and it answers you?
+328	Bab Zuweila is closed! The seal is ours!
+329	Go on… go on… the ifrit inside will swallow you whole.
+330	The Pyramids Plateau
+331	Tourist
+332	Wow! Pyramids! Amazing!.. Do you know how they were built?
+333	I thought aliens built them… but the guide said Egyptian workers were paid, ate bread and onions, and lived in a village next to the pyramid! They even found their tombs.
+334	Tourist Police
+335	Welcome, captain. Strange things have been happening on the plateau since the eclipse… take care of yourself.
+336	And don't buy from anyone saying “free photo”… nothing's free, my friend.
+337	Papyrus Seller
+338	Genuine papyrus, boss! Only ten pounds!
+339	…OK, OK, it's banana leaf. But the drawing's nice!
+340	Kamal the Hyena
+341	Well, well, the clever one… I'm Kamal, Dr. Azzam's right-hand man.
+342	The Sphinx opened up for you? Fine. But you're not getting into that pyramid except over my golden scorpion's dead body!
+343	That's… that's it?! Fine, go in. But the priest inside has been awake for 4,500 years and he's hungry!
+344	And by the way… the great eclipse is coming. Azzam will gather all the seals.
+345	This pyramid belongs to Dr. Azzam now!
+346	My pyramid… I mean his pyramid… I mean… forget it.
+347	These mummies do what I say!
+348	My mummy got embarrassed… literally.
+349	Antiquities Thief
+350	Look, my friend… I'm not a thief. I'm an “independent antiques collector”.
+351	OK, OK! I'll turn myself in to the tourist police… these antiquities belong to all Egyptians.
+352	Inside the Great Pyramid
+353	The Grand Gallery
+354	Carvings on the wall: “Khufu”… and beneath it, seven seals around a bound serpent.
+355	Bride of the Mediterranean
+356	Guard
+357	No entry to the citadel today, son. Something is rising out of the sea and sinking boats.
+358	If you want to get through… go to the library first. People say there's a “strange lady” there who knows everything.
+359	Corn Seller
+360	Grilled corn! Grilled corn by the sea!
+361	Corn used to cost a piaster… now it's twenty pounds. But the sea air is still free.
+362	Ahmed
+363	This yellow tram is older than my grandpa's grandpa! They say it's from 1860.
+364	I love riding it to Manshiyya and watching the sea from the window.
+365	Auntie Soad
+366	Oh my dear, this boy's face is full of light! You're not from Alexandria, right? You look like a Cairo kid.
+367	When you get tired of Cairo's traffic, come here… our air revives the soul. And eat fish in Bahary!
+368	Soha
+369	So you're the one who wrecked Kamal? Cute.
+370	I'm Soha. And that Sea Bride listens to me. Stay away from the lighthouse!
+371	…Impossible.
+372	Fine. Go meet the Bride yourself!
+373	The Corniche is ours today!
+374	Honestly the air here is lovely… maybe I'll quit the cult and open a popcorn stand.
+375	This garden is haunted!
+376	Well, at least the plants are nice.
+377	You're walking on the beach in shoes?!
+378	I'm wearing shoes too… we're even.
+379	Meshmesh
+380	The sea isn't normal today… I smell magic.
+381	Siwa Oasis
+382	The Western Desert
+383	The water is clear and warm… with bubbles rising from below. Cleopatra's Spring.
+384	Siwan Woman
+385	Welcome to Siwa. Here we speak Siwi, a very old Amazigh language.
+386	This blue cloak is called a “tarfutet”. Every woman here wears one.
+387	Date Seller
+388	Siwan dates! The best dates in the world! We have more than 300,000 palm trees!
+389	And our olive oil too… try it and say a prayer for me.
+390	You again?! Are you following me or what?
+391	This Oracle will tell Azzam where the seal is. And nobody gets to hear it but me!
+392	This sand hates me… and so does the sun.
+393	Fine. Ask the Oracle. But don't believe everything it says.
+394	The lost army is awake… and we're its commanders!
+395	Its defeated commanders… fine.
+396	This fennec is cute… but it bites!
+397	It bit me, actually.
+398	Thebes — City of a Hundred Gates
+399	Uncle El-Tayeb
+400	Welcome, my son. Luxor holds a third of the world's monuments, you know? That's what they say.
+401	Here we wake at dawn to watch the balloons… and sleep early… unless there's a wedding!
+402	This Avenue of Sphinxes will lead us to Karnak… and to power!
+403	Well, can I at least get a photo with the rams?
+404	The Valley of the Kings is closed to visitors!
+405	Open… open… fine.
+406	En-Naddaha called me… and I went!
+407	I really shouldn't have answered her.
+408	A Forgotten Tomb
+409	You again! Oh, come on!
+410	I stole the Shadow of Anubis with these very hands. Now it guards the seal for Azzam.
+411	And if you get past me… it'll weigh your heart against the feather. And your heart is heavy, my friend!
+412	I… I'm tired.
+413	Azzam never once said thank you. Not once.
+414	Go… go finish off that shadow. I'm going home.
+415	I'm Mr. Kamal's personal bodyguard!
+416	Mr. Kamal is going to be upset with me…
+417	Aswan & Nubia
+418	Land of Gold
+419	Maged
+420	“Eskee ya!” That means welcome in Nubian.
+421	Grandpa says our old village sank under Lake Nasser… but we brought our colours with us.
+422	Uncle Idris
+423	See the crocodile hanging over the door? It protects the house from the evil eye.
+424	There used to be crocodiles in the Nile here. Now they're only behind the dam.
+425	Abu Simbel is going to become Abu Eclipse!
+426	The name's bad anyway… sorry.
+427	The Nile will stop flowing when Apophis wakes!
+428	The Nile has flowed for millions of years… maybe I'm the one who's wrong.
+429	This island is closed! Sobek is awake!
+430	He really is awake… be careful.
+431	St Catherine & Dahab
+432	Mountain Climber
+433	I climbed 3,750 steps to see the sunrise!
+434	My legs are dead… but the sunrise from here is worth it. The sky turns pink and gold.
+435	Suleiman
+436	I can count all the stars! My dad taught me to find the way by the stars.
+437	That star is called “El-Gedi” (the North Star). It's always in the north.
+438	You made it this far?
+439	Azzam promised that when Apophis wakes, he'd give me back everything I lost.
+440	Don't stand in my way!
+441	Maybe… maybe he was lying to me from the start.
+442	This mountain is high… and we're higher!
+443	I'm actually afraid of heights.
+444	The Blue Hole will be the gateway of darkness!
+445	It's already a gateway… for divers. Fine.
+446	This tent will be the cult's headquarters!
+447	Sheikh Salem is going to hit me with his slipper…
+448	The Business District
+449	I said I was going home… but Azzam called me.
+450	He said if I catch you he'll give me the whole tower. Sorry, kid. This is the last match.
+451	OK. I'm done.
+452	Go up, hero. Show him Egypt won't go dark.
+453	Office Worker
+454	I've worked in this tower for a year… ever since the first eclipse, the elevator goes up to floor 77 by itself!
+455	And there's a snake hissing from the air conditioning… that's not normal, right?
+456	Security
+457	The capital has the Al-Fattah Al-Aleem Mosque and the Cathedral of the Nativity of Christ… they opened on the same day in 2019.
+458	Right next to each other… like Egypt has always been.
+459	Little Laila
+460	Why is the sky dark pink? Mum said it's an eclipse… but I can't see the sun at all!
+461	Eclipse Elite
+462	We're the elite! Not like the poor followers you've met!
+463	Turns out we're poor too.
+464	The tower is charging… only minutes until the great eclipse!
+465	These minutes feel suddenly very long.
+466	Abu Regl Masloukha joined the cult!
+467	And now his other leg got flayed too.
+468	Iconic Tower Rooftop
+469	Floor 77 — Beneath the Eclipse

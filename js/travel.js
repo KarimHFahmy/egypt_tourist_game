@@ -67,7 +67,7 @@
         if (open && G.state.seals.length) { /* seal markers */ }
         ctx.font = '800 9px Cairo, sans-serif'; ctx.textAlign = 'center';
         const lx = x + p.dx * (p.dx > 0 ? 2.2 : 2.2), ly2 = y + p.dy;
-        if (isSel) { const tw = ctx.measureText(p.name).width + 8, bx = U.clamp(lx - tw / 2, 2, G.W - tw - 2), by = y < 34 ? y + 7 : y - 24; ctx.fillStyle = '#1b1028'; ctx.fillRect(Math.round(bx) - 1, by - 1, Math.round(tw) + 2, 15); ctx.fillStyle = '#e8b64c'; ctx.fillRect(Math.round(bx), by, Math.round(tw), 13); ctx.fillStyle = '#1b1028'; ctx.fillText(p.name, Math.round(bx + tw / 2), by + 10); }
+        if (isSel) { const tw = ctx.measureText(G.tr(p.name)).width + 8, bx = U.clamp(lx - tw / 2, 2, G.W - tw - 2), by = y < 34 ? y + 7 : y - 24; ctx.fillStyle = '#1b1028'; ctx.fillRect(Math.round(bx) - 1, by - 1, Math.round(tw) + 2, 15); ctx.fillStyle = '#e8b64c'; ctx.fillRect(Math.round(bx), by, Math.round(tw), 13); ctx.fillStyle = '#1b1028'; ctx.fillText(G.tr(p.name), Math.round(bx + tw / 2), by + 10); }
       }
       // microbus icon bobbing at current location
       if (cur) { const [x, y] = proj(cur.ll); const b = Math.round(Math.sin(t * 8)); ctx.fillStyle = '#1b1028'; ctx.fillRect(x - 6, y - 13 + b, 12, 7); ctx.fillStyle = '#f2f2ee'; ctx.fillRect(x - 5, y - 12 + b, 10, 5); ctx.fillStyle = '#2f6fbf'; ctx.fillRect(x - 5, y - 9 + b, 10, 1); ctx.fillStyle = '#2a3f55'; ctx.fillRect(x - 4, y - 11 + b, 7, 2); }
@@ -82,7 +82,7 @@
       G.scene = scene;
       const box = document.createElement('div'); box.className = 'frame'; box.id = 'bmenu'; box.style.minHeight = '20%';
       G.uiRoot.appendChild(box);
-      const paint = () => { const p = st.list[st.sel]; box.innerHTML = `<div class="msg"><b style="color:var(--gold-hi);font-family:var(--f-head);font-size:1.2em">${p.name}</b> — ${G.maps[p.id].sub}<br><small style="color:var(--dim)">▲▼ اختار · أ: يلا بينا · ب: رجوع</small></div>`; };
+      const paint = () => { const p = st.list[st.sel]; box.innerHTML = tx`<div class="msg"><b style="color:var(--gold-hi);font-family:var(--f-head);font-size:1.2em">${p.name}</b> — ${G.maps[p.id].sub}<br><small style="color:var(--dim)">▲▼ اختار · أ: يلا بينا · ب: رجوع</small></div>`; };
       paint();
       await G.fadeTo(0, 250);
       const w = {

@@ -58,17 +58,19 @@
     G.scene = title;
     G.uiRoot.innerHTML = '';
     const box = document.createElement('div'); box.id = 'title';
-    box.innerHTML = `<div class="logo">أختام المحروسة</div><div class="sub">حكاية سحرية في شوارع مصر</div><div class="press">اضغط أي زرار</div><div class="credit">الأسهم: امشي · <bdi>Z</bdi> أو <bdi>Enter</bdi>: أ · <bdi>X</bdi> أو <bdi>Esc</bdi>: ب · <bdi>M</bdi>: القايمة</div>`;
+    box.innerHTML = tx`<div class="logo">أختام المحروسة</div><div class="sub">حكاية سحرية في شوارع مصر</div><div class="press">اضغط أي زرار</div><div class="credit">الأسهم: امشي · <bdi>Z</bdi> أو <bdi>Enter</bdi>: أ · <bdi>X</bdi> أو <bdi>Esc</bdi>: ب · <bdi>M</bdi>: القايمة</div>`;
     G.uiRoot.appendChild(box);
     await new Promise(r => { const w = { update() { if (I.pressed('a') || I.pressed('b') || I.pressed('start')) { G.ui.pop(w); r(); } } }; G.ui.push(w); });
     G.audio.unlock(); G.audio.play('title');
     box.querySelector('.press').remove();
     const has = G.hasSave();
     while (true) {
-      const opts = has ? ['كمّل الرحلة', 'لعبة جديدة', 'الصوت: ' + (G.settings.sound ? 'شغال' : 'مقفول')] : ['لعبة جديدة', 'الصوت: ' + (G.settings.sound ? 'شغال' : 'مقفول')];
+      const snd = G.tr('الصوت') + ': ' + G.tr(G.settings.sound ? 'شغال' : 'مقفول'), lng = 'اللغة / Language: ' + (G.isEn() ? 'English' : 'العربية');
+      const opts = has ? ['كمّل الرحلة', 'لعبة جديدة', lng, snd] : ['لعبة جديدة', lng, snd];
       const i = await G.ui.choose(opts, { cancel: false });
       const pick = opts[i];
-      if (pick.startsWith('الصوت')) { G.audio.setOn(!G.settings.sound); continue; }
+      if (pick === snd) { G.audio.setOn(!G.settings.sound); continue; }
+      if (pick === lng) { G.setLang(G.isEn() ? 'ar' : 'en'); box.querySelector('.sub').outerHTML = G.isEn() ? '<div class="sub">The Seals of Al-Mahrousa · a magical tale on the streets of Egypt</div>' : '<div class="sub">حكاية سحرية في شوارع مصر</div>'; continue; }
       box.remove();
       if (pick === 'كمّل الرحلة' && G.load()) { await startGame(false); return; }
       await newGame(); return;
@@ -80,9 +82,9 @@
     await G.ui.say('', 'الحكاية دي عن سبع أختام سحرية، وعن قطة بتتكلم، وعن رحلة من باب زويلة لحد البرج الأيقوني.');
     const g = await G.ui.choose(['ولد', 'بنت', 'بنت (محجبة)'], { title: 'إنت مين؟', cancel: false });
     G.state.gender = ['m', 'f', 'h'][g];
-    const name = await G.ui.nameEntry(g === 0 ? 'يوسف' : 'نور');
+    const name = await G.ui.nameEntry(G.tr(g === 0 ? 'يوسف' : 'نور'));
     G.state.name = name;
-    await G.ui.say('', `تمام يا ${name}! يلا نبدأ.. جدك مستنيك.`);
+    await G.ui.say('', tx`تمام يا ${name}! يلا نبدأ.. جدك مستنيك.`);
     await startGame(true);
   }
   async function startGame(fresh) {
@@ -126,9 +128,10 @@
     requestAnimationFrame(frame);
     // debug hooks: ?map=giza&x=10&y=12 jumps straight in (for testing)
     const q = new URLSearchParams(location.search);
+    if (q.get('lang') === 'en' || q.get('lang') === 'ar') G.setLang(q.get('lang'));
     if (q.get('map')) {
       G.state = G.newState(); G.flag('prologue', true); G.flag('cat', true);
-      G.state.name = q.get('name') || 'يوسف';
+      G.state.name = q.get('name') || G.tr('يوسف');
       if (q.get('lvl')) { G.state.lvl = +q.get('lvl'); G.state.hp = G.data.stats(G.state.lvl).hp; }
       if (q.get('seals')) for (let i = 0; i < +q.get('seals'); i++) G.state.seals.push(i);
       G.state.unlocked = Object.keys(G.maps).filter(k => G.maps[k].arrive);
