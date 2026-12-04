@@ -19,6 +19,8 @@ For a single file you can share, run `node tools/build.js` and open `dist/mahrou
 
 **Language:** Egyptian Arabic by default. Switch to English from the title menu or the in-game menu, or open `index.html?lang=en`.
 
+**Phone app:** on the live site, use *Add to Home Screen* (Safari's Share menu on iPhone, or Chrome's menu / install prompt on Android). It then opens fullscreen from its own icon and plays offline. The install files (`manifest.webmanifest`, `sw.js`, `icons/`) are added to the site build by `tools/build.js`.
+
 The game saves to the browser (`localStorage`). To save, use the menu or sit at any café.
 
 ## The story

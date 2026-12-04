@@ -13,6 +13,13 @@
 <meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#0d0a1a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="المحروسة">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Aref+Ruqaa:wght@400;700&family=Cairo:wght@400;600;800&family=Lalezar&display=swap">
 <style>/* أختام المحروسة — UI layer
    Layout: one full-screen stage (canvas world + DOM overlay for crisp Arabic text),
@@ -226,6 +233,8 @@ body {
 .lang-en .hp .el { margin-right: 0; margin-left: .5em; }
 .lang-en #title .sub { font-family: var(--f-body); font-weight: 800; font-size: calc(var(--u)*3.8); }
 .lang-en #hp-foe { left: 4%; }
+.lang-en .mid .start { font-size: 13px; letter-spacing: .08em; }
+.lang-en .ab .btn { font-size: 24px; }
 </style>
 </head>
 <body>
@@ -494,6 +503,14 @@ G.applyLang = function () {
   document.documentElement.dir = en ? 'ltr' : 'rtl';
   document.documentElement.classList.toggle('lang-en', en);
   document.title = en ? 'The Seals of Al-Mahrousa' : 'أختام المحروسة';
+  // on-screen controls follow the language too
+  const lbl = en ? { a: 'A', b: 'B', start: 'MENU' } : { a: 'أ', b: 'ب', start: 'القايمة' };
+  const aria = en ? { up: 'Up', down: 'Down', left: 'Left', right: 'Right' } : { up: 'فوق', down: 'تحت', left: 'شمال', right: 'يمين' };
+  document.querySelectorAll('#touch [data-k]').forEach(b => {
+    const k = b.dataset.k;
+    if (lbl[k]) b.textContent = lbl[k];
+    b.setAttribute('aria-label', aria[k] || lbl[k]);
+  });
 };
 G.setLang = function (l) { G.settings.lang = l; G.saveSettings(); G.applyLang(); };
 G.applyLang();
@@ -7038,5 +7055,6 @@ G.EN = {"الهجوم":"Attack",
   setTimeout(boot, 2500);
 })();
 </script>
+<script>if ('serviceWorker' in navigator && location.protocol.startsWith('http')) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));</script>
 </body>
 </html>

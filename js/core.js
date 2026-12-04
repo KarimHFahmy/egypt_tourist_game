@@ -241,6 +241,14 @@ G.applyLang = function () {
   document.documentElement.dir = en ? 'ltr' : 'rtl';
   document.documentElement.classList.toggle('lang-en', en);
   document.title = en ? 'The Seals of Al-Mahrousa' : 'أختام المحروسة';
+  // on-screen controls follow the language too
+  const lbl = en ? { a: 'A', b: 'B', start: 'MENU' } : { a: 'أ', b: 'ب', start: 'القايمة' };
+  const aria = en ? { up: 'Up', down: 'Down', left: 'Left', right: 'Right' } : { up: 'فوق', down: 'تحت', left: 'شمال', right: 'يمين' };
+  document.querySelectorAll('#touch [data-k]').forEach(b => {
+    const k = b.dataset.k;
+    if (lbl[k]) b.textContent = lbl[k];
+    b.setAttribute('aria-label', aria[k] || lbl[k]);
+  });
 };
 G.setLang = function (l) { G.settings.lang = l; G.saveSettings(); G.applyLang(); };
 G.applyLang();

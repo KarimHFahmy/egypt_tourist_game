@@ -210,3 +210,5 @@ body {
 .lang-en .hp .el { margin-right: 0; margin-left: .5em; }
 .lang-en #title .sub { font-family: var(--f-body); font-weight: 800; font-size: calc(var(--u)*3.8); }
 .lang-en #hp-foe { left: 4%; }
+.lang-en .mid .start { font-size: 13px; letter-spacing: .08em; }
+.lang-en .ab .btn { font-size: 24px; }
