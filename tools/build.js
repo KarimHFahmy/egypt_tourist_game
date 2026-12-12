@@ -32,7 +32,7 @@ fs.writeFileSync(path.join(root, 'dist/mahrousa.html'), standalone);
 
 // ---- deployable static site (dist/site): index.html + link-preview card
 // SITE_URL=https://your-site.netlify.app node tools/build.js  → absolute og:image for LinkedIn/WhatsApp previews
-const SITE = (process.env.SITE_URL || '').replace(/\/$/, '');
+const SITE = (process.env.SITE_URL || 'https://karimhfahmy.github.io/egypt_tourist_game').replace(/\/$/, '');
 const meta = `<meta name="description" content="A retro adventure across Egypt in Egyptian Arabic and English: battle folklore spirits, heal with taameya, rest with shay at the ahwa, and collect the seven seals of Ra.">
 <meta property="og:type" content="website">
 <meta property="og:title" content="The Seals of Al-Mahrousa | أختام المحروسة">
@@ -57,6 +57,12 @@ fs.copyFileSync(path.join(root, 'manifest.webmanifest'), path.join(root, 'dist/s
 fs.copyFileSync(path.join(root, 'sw.js'), path.join(root, 'dist/site/sw.js'));
 fs.mkdirSync(path.join(root, 'dist/site/icons'), { recursive: true });
 for (const f of fs.readdirSync(path.join(root, 'icons'))) fs.copyFileSync(path.join(root, 'icons', f), path.join(root, 'dist/site/icons', f));
+
+// ---- docs/: the live GitHub Pages site (served from main → /docs)
+for (const f of ['index.html', 'og.jpg', 'manifest.webmanifest', 'sw.js']) fs.copyFileSync(path.join(root, 'dist/site', f), path.join(root, 'docs', f));
+fs.mkdirSync(path.join(root, 'docs/icons'), { recursive: true });
+for (const f of fs.readdirSync(path.join(root, 'icons'))) fs.copyFileSync(path.join(root, 'icons', f), path.join(root, 'docs/icons', f));
+fs.writeFileSync(path.join(root, 'docs/.nojekyll'), '');
 
 const artifact = `<title>أختام المحروسة</title>
 ${fonts}
