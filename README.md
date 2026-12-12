@@ -7,6 +7,8 @@ Walk the streets of old Cairo, solve the Sphinx's riddles, cross the Nile on a f
 
 ## Play
 
+**Play online:** https://karimhfahmy.github.io/egypt_tourist_game/ (English: add `?lang=en`). GitHub Pages serves the `docs/` folder on `main`. After changing the game, run `node tools/build.js` (it rebuilds `docs/`) and merge to `main`.
+
 Open `index.html` in any modern browser. No build step or install is needed.
 For a single file you can share, run `node tools/build.js` and open `dist/mahrousa.html`.
 
