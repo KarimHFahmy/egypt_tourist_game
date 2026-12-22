@@ -145,6 +145,7 @@ G.newState = function () {
     seals: [],
     flags: {},
     book: {},      // spirits met/freed
+    friends: [],   // freed spirits that answer your call in battle (max 3)
     lore: {},      // landmarks read
     unlocked: ['cairo'],
     lastHeal: { map: 'home', x: 5, y: 6 },
@@ -158,9 +159,59 @@ G.save = function () {
   try { localStorage.setItem('mahrousa_save', JSON.stringify(G.state)); return true; } catch (e) { return false; }
 };
 G.load = function () {
-  try { const s = JSON.parse(localStorage.getItem('mahrousa_save')); if (s && s.v) { G.state = Object.assign(G.newState(), s); return true; } } catch (e) { }
+  try { const s = JSON.parse(localStorage.getItem('mahrousa_save')); if (s && s.v) { G.state = Object.assign(G.newState(), s); G.mendSave(s); return true; } } catch (e) { }
   return false;
 };
+// bring older saves up to date
+G.mendSave = function (s) {
+  // every seal opens the next road, even if the game was closed (or a fight lost) before the scene that does it
+  ['giza', 'alex', 'siwa', 'luxor', 'aswan', 'sinai', 'capital'].forEach((id, i) => { if (G.state.seals.includes(i) && !G.state.unlocked.includes(id)) G.state.unlocked.push(id); });
+  if (G.state.flags.boss7) G.state.flags.sohaTurn = true;
+  // saves from before spirit friends existed: the first freed spirits join automatically
+  if (Array.isArray(s.friends)) return;
+  G.state.friends = Object.keys(G.state.book).filter(k => G.state.book[k] === 2 && G.data.calls[k]).slice(0, 3);
+};
+
+// ---------------- save codes: carry a game to another phone / browser / address ----------------
+G.saveCode = (() => {
+  const sum = b => { let h = 2166136261; for (const c of b) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); };
+  const b64 = str => { const u = new TextEncoder().encode(str); let r = ''; for (const c of u) r += String.fromCharCode(c); return btoa(r).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
+  const un64 = b => new TextDecoder().decode(Uint8Array.from(atob(b.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)));
+  const num = (v, lo, hi, d) => Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d;
+  // rebuild the state field by field: a pasted code is outside data, only known keys and types get in
+  function clean(s) {
+    const D = G.data, n = G.newState(), own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+    if (!s || s.v !== 1 || !own(G.maps, s.map)) return null;
+    const pickMap = (src, ok, val) => { const o = {}; if (src && typeof src === 'object') for (const k of Object.keys(src)) if (ok(k)) { const v = val(src[k]); if (v) o[k] = v; } return o; };
+    const pickList = (src, ok) => Array.isArray(src) ? [...new Set(src.filter(ok))] : [];
+    n.name = String(s.name || n.name).replace(/[<>&"'{}]/g, '').slice(0, 10) || n.name;
+    n.gender = ['m', 'f', 'h'].includes(s.gender) ? s.gender : 'm';
+    n.map = s.map; n.x = Math.round(num(s.x, 0, 99, 5)); n.y = Math.round(num(s.y, 0, 99, 5)); n.dir = Math.round(num(s.dir, 0, 3, 0));
+    n.lvl = Math.round(num(s.lvl, 1, 100, 3)); n.xp = Math.round(num(s.xp, 0, D.xpNeed(n.lvl) - 1, 0)); n.hp = Math.round(num(s.hp, 1, D.stats(n.lvl).hp, 1));
+    n.money = Math.round(num(s.money, 0, 999999, 0)); n.steps = Math.round(num(s.steps, 0, 1e9, 0)); n.repel = Math.round(num(s.repel, 0, 999, 0)); n.play = num(s.play, 0, 1e9, 0);
+    n.moves = pickList(s.moves, k => typeof k === 'string' && own(D.moves, k)).slice(0, 4); if (!n.moves.length) n.moves = ['eye_ray', 'joke'];
+    n.bag = pickMap(s.bag, k => own(D.items, k), v => Math.round(num(v, 0, 999, 0)));
+    n.seals = pickList(s.seals, i => Number.isInteger(i) && i >= 0 && i < 7);
+    n.flags = pickMap(s.flags, k => /^\w{1,40}$/.test(k) && k !== '__proto__', v => !!v);
+    n.book = pickMap(s.book, k => own(D.spirits, k), v => v === 2 ? 2 : 1);
+    n.lore = pickMap(s.lore, k => own(D.lore, k), () => 1);
+    n.unlocked = pickList(s.unlocked, k => typeof k === 'string' && own(G.maps, k)); if (!n.unlocked.includes('cairo')) n.unlocked.unshift('cairo');
+    const h = s.lastHeal; if (h && own(G.maps, h.map)) n.lastHeal = { map: h.map, x: Math.round(num(h.x, 0, 99, 5)), y: Math.round(num(h.y, 0, 99, 5)) };
+    n.friends = pickList(s.friends, k => typeof k === 'string' && own(D.calls, k) && n.book[k] === 2).slice(0, 3);
+    return n;
+  }
+  return {
+    make() { const b = b64(JSON.stringify(G.state)); return 'MHR1.' + sum(b) + '.' + b; },
+    // returns a clean state, or null when the code is damaged or not ours
+    read(code) {
+      try {
+        const m = /MHR1\.([0-9a-z]+)\.([\w-]+)/.exec(String(code).replace(/\s+/g, ''));
+        if (!m || sum(m[2]) !== m[1]) return null;
+        return clean(JSON.parse(un64(m[2])));
+      } catch (e) { return null; }
+    },
+  };
+})();
 G.settings = { sound: true, lang: 'ar' };
 try { const st = JSON.parse(localStorage.getItem('mahrousa_settings') || '{}'); Object.assign(G.settings, st); } catch (e) { }
 G.saveSettings = () => { try { localStorage.setItem('mahrousa_settings', JSON.stringify(G.settings)); } catch (e) { } };

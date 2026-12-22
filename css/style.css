@@ -94,7 +94,8 @@ body {
 .sheet .list { flex: 0 0 42%; overflow: hidden; min-width: 0; }
 .sheet .detail { flex: 1; min-width: 0; overflow: hidden; font-size: .86em; line-height: 1.7; color: var(--cream); border-right: 1px solid rgba(232,182,76,.35); padding-right: calc(var(--u)*3); }
 .sheet .detail h3 { margin: 0; font-family: var(--f-head); font-weight: 400; color: var(--faience); font-size: 1.2em; }
-.sheet .detail .tag { display: inline-block; font-size: .8em; padding: 0 .7em; border-radius: 1em; margin-left: .4em; background: rgba(255,255,255,.08); }
+.sheet .detail .tag { display: inline-block; font-size: .8em; padding: 0 .7em; border-radius: 1em; margin-left: .4em; }
+.sheet .detail .tag:not([class*="el-"]) { background: rgba(255,255,255,.08); }
 .sheet .hint { font-size: .7em; color: var(--dim); margin-top: .3em; }
 .sheet .detail img { image-rendering: pixelated; float: left; margin: 0 0 .4em .8em; }
 .seals { display: grid; grid-template-columns: repeat(4, 1fr); gap: calc(var(--u)*2); margin-top: .5em; }
@@ -212,3 +213,17 @@ body {
 .lang-en #hp-foe { left: 4%; }
 .lang-en .mid .start { font-size: 13px; letter-spacing: .08em; }
 .lang-en .ab .btn { font-size: 24px; }
+
+/* ---------- goal strip, save code, spirit friends ---------- */
+#goal { left: 2.5%; right: 2.5%; bottom: 3%; font-size: .92em; font-weight: 600; line-height: 1.5; padding-block: calc(var(--u)*1.4); animation: rise .18s ease-out; }
+#goal b { color: var(--gold-hi); margin-inline-end: .3em; }
+.codebox p { margin: 0 0 .4em; font-size: .85em; line-height: 1.5; }
+.codebox textarea { flex: 1; min-height: 0; width: 100%; resize: none; font: 16px/1.4 ui-monospace, monospace; background: #120c26; color: var(--cream); border: 2px solid var(--gold); border-radius: .5em; padding: .4em; -webkit-user-select: text; user-select: text; touch-action: pan-y; word-break: break-all; }
+.codebox textarea:focus-visible, .codebox button:focus-visible { outline: 0; box-shadow: 0 0 0 3px var(--faience); }
+.codebox .note { min-height: 1.5em; font-size: .8em; color: var(--gold-hi); }
+.codebox .btns { display: flex; gap: 1em; justify-content: center; }
+.codebox button { font: inherit; font-weight: 800; background: var(--gold); color: var(--ink); border: 0; border-radius: .5em; padding: .1em 1.4em; cursor: pointer; }
+.codebox button.alt { background: transparent; color: var(--cream); box-shadow: inset 0 0 0 2px var(--gold); }
+.sheet .detail .call { margin: .3em 0 0; color: var(--gold-hi); }
+.hp .fx { display: flex; gap: .4em; font-size: .62em; font-weight: 800; line-height: 1.5; margin-top: .3em; }
+.hp .fx span { background: #b07cff; color: #111; border-radius: 1em; padding: 0 .8em; }

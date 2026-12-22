@@ -39,6 +39,7 @@
   function up(k) { held[k] = false; }
 
   window.addEventListener('keydown', e => {
+    if (document.activeElement && document.activeElement.tagName === 'TEXTAREA') return;
     if (document.activeElement && document.activeElement.tagName === 'INPUT') {
       if (e.code === 'Enter') { queue.add('enter-field'); }
       return;

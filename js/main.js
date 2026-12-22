@@ -66,11 +66,19 @@
     const has = G.hasSave();
     while (true) {
       const snd = G.tr('الصوت') + ': ' + G.tr(G.settings.sound ? 'شغال' : 'مقفول'), lng = 'اللغة / Language: ' + (G.isEn() ? 'English' : 'العربية');
-      const opts = has ? ['كمّل الرحلة', 'لعبة جديدة', lng, snd] : ['لعبة جديدة', lng, snd];
+      const code = 'عندي كود حفظ';
+      const opts = has ? ['كمّل الرحلة', 'لعبة جديدة', code, lng, snd] : ['لعبة جديدة', code, lng, snd];
       const i = await G.ui.choose(opts, { cancel: false });
       const pick = opts[i];
       if (pick === snd) { G.audio.setOn(!G.settings.sound); continue; }
       if (pick === lng) { G.setLang(G.isEn() ? 'ar' : 'en'); box.querySelector('.sub').outerHTML = G.isEn() ? '<div class="sub">The Seals of Al-Mahrousa · a magical tale on the streets of Egypt</div>' : '<div class="sub">حكاية سحرية في شوارع مصر</div>'; continue; }
+      if (pick === code) {
+        const st = await G.ui.enterCode();
+        if (!st) continue;
+        if (G.hasSave() && await G.ui.choose(['أيوه، استبدلها', 'لأ'], { title: 'اللعبة المحفوظة هنا هتتمسح. متأكد؟' }) !== 0) continue;
+        G.state = st; G.mendSave(st); G.save();
+        box.remove(); await startGame(false); return;
+      }
       box.remove();
       if (pick === 'كمّل الرحلة' && G.load()) { await startGame(false); return; }
       await newGame(); return;
@@ -99,7 +107,7 @@
   // ---------------------------------------------------------- loop
   let last = performance.now();
   function frame(ts) {
-    let dt = (ts - last) / 1000; last = ts;
+    let dt = Math.max(0, (ts - last) / 1000); last = ts; // the first frame can be stamped before boot
     // adaptive quality: drop the costliest post effects if the device can't hold ~45fps
     G._ft = (G._ft || .016) * .97 + dt * .03;
     if (!G.lowFx && G.frame > 120 && G._ft > .024) { G.lowFx = true; }

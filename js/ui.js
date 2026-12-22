@@ -134,14 +134,17 @@
       const draw = () => {
         sh.list.innerHTML = '';
         const [st, vis] = windowed(items, sel, opts.max || 7);
-        vis.forEach((it, k) => { const r = el('div', 'opt' + (st + k === sel ? ' sel' : '') + (it.off ? ' off' : ''), (it.html ? G.tr(it.html) : esc(it.label))); r.classList.add('click'); r.addEventListener('pointerdown', ev => { ev.stopPropagation(); if (sel === st + k) { pick(); } else { sel = st + k; draw(); } }); sh.list.appendChild(r); });
+        vis.forEach((it, k) => { const r = el('div', 'opt' + (st + k === sel ? ' sel' : '') + (it.off ? ' off' : ''), (it.html ? G.tr(it.html) : esc(it.label))); r.classList.add('click'); r.addEventListener('pointerdown', ev => { ev.stopPropagation(); if (sel === st + k) { if (!opts.noPick) pick(); } else { sel = st + k; draw(); } }); sh.list.appendChild(r); });
         if (st > 0) sh.list.insertAdjacentHTML('afterbegin', '<div class="hint">▲</div>');
         if (st + (opts.max || 7) < items.length) sh.list.insertAdjacentHTML('beforeend', '<div class="hint">▼</div>');
         render(items[sel], sel);
+        sh.detail.scrollTop = 0; idle = 0;
       };
+      let idle = 0; // text longer than the panel drifts up by itself after a pause
       const pick = () => { G.audio.sfx('select'); pop(w); res(sel); };
       const w = {
-        update() {
+        update(dt) {
+          idle += dt; if (idle > 3) sh.detail.scrollTop = (idle - 3) * 14;
           if (!items.length) { if (I.pressed('b') || I.pressed('a')) { G.audio.sfx('back'); pop(w); res(-1); } if (opts.lr && (I.pressed('left') || I.pressed('right'))) { pop(w); res('tab'); } return; }
           if (I.repeat('down')) { sel = (sel + 1) % items.length; G.audio.sfx('move'); draw(); }
           else if (I.repeat('up')) { sel = (sel - 1 + items.length) % items.length; G.audio.sfx('move'); draw(); }
@@ -164,11 +167,12 @@
       root.appendChild(box);
       const items = [
         { label: '📖  دفتر الحكايات' }, { label: '🏅  الأختام' }, { label: '🎒  الشنطة' }, { label: '🧑  ' + G.state.name },
-        { label: '💾  احفظ' }, { label: (G.settings.sound ? '🔊' : '🔇') + '  ' + G.tr('الصوت') + ': ' + G.tr(G.settings.sound ? 'شغال' : 'مقفول') }, { label: '🌐  ' + (G.isEn() ? 'Language: English' : 'اللغة: العربية') }, { label: '↩  رجوع' },
+        { label: '💾  احفظ' }, { label: (G.settings.sound ? '🔊' : '🔇') + '  ' + G.tr('الصوت') + ': ' + G.tr(G.settings.sound ? 'شغال' : 'مقفول') }, { label: '🌐  ' + (G.isEn() ? 'Language: English' : 'اللغة: العربية') }, { label: '📱  كود الحفظ' }, { label: '↩  رجوع' },
       ];
+      const goal = el('div', 'frame', `<b>🎯 ${esc('هدفك دلوقتي')}:</b> ${esc(G.goal())}`); goal.id = 'goal'; root.appendChild(goal);
       const r = await listWidget(box, items, { start });
-      box.remove();
-      if (r < 0 || r === 7) return;
+      box.remove(); goal.remove();
+      if (r < 0 || r === 8) return;
       if (r === 6) { G.setLang(G.isEn() ? 'ar' : 'en'); continue; }
       start = r;
       if (r === 0) await UI.book();
@@ -177,7 +181,50 @@
       if (r === 3) await UI.hero();
       if (r === 4) { G.save(); G.audio.sfx('select'); UI.toast('💾  اتحفظت!'); }
       if (r === 5) { G.audio.setOn(!G.settings.sound); }
+      if (r === 7) await UI.saveCode();
     }
+  };
+
+  // ---------------------------------------------------------- save code: copy out / paste in
+  function codeBox(title, text, o) {
+    return new Promise(res => {
+      const s = el('div', 'frame sheet click codebox', `<h2>${esc(title)}</h2><p>${esc(text)}</p>`);
+      const ta = el('textarea'); ta.dir = 'ltr'; ta.spellcheck = false; ta.setAttribute('autocapitalize', 'off'); ta.setAttribute('aria-label', G.tr(title));
+      if (o.value) { ta.value = o.value; ta.readOnly = true; }
+      const note = el('div', 'note'); note.setAttribute('aria-live', 'polite');
+      const row = el('div', 'btns'), ok = el('button', '', esc(o.ok)), no = el('button', 'alt', esc('رجوع'));
+      row.append(ok, no); s.append(ta, note, row); root.appendChild(s);
+      const say = t => { note.textContent = G.tr(t); };
+      const close = v => { pop(w); ta.blur(); s.remove(); res(v); };
+      const go = () => o.onOk(ta, say, close);
+      ok.addEventListener('click', go); no.addEventListener('click', () => { G.audio.sfx('back'); close(null); });
+      const w = { update() { if (I.pressed('a')) go(); else if (I.pressed('b')) { G.audio.sfx('back'); close(null); } } };
+      push(w);
+    });
+  }
+  UI.saveCode = function () {
+    G.save();
+    return codeBox('📱 كود الحفظ', 'الكود ده فيه لعبتك كلها. انسخه وابعته لنفسك، وعلى الموبايل التاني اختار «عندي كود حفظ» من أول شاشة.', {
+      value: G.saveCode.make(), ok: 'انسخ الكود',
+      async onOk(ta, say) {
+        let done = false;
+        try { await navigator.clipboard.writeText(ta.value); done = true; } catch (e) { }
+        if (!done) { ta.focus(); ta.select(); try { done = document.execCommand('copy'); } catch (e) { } if (done) ta.blur(); }
+        G.audio.sfx(done ? 'select' : 'bump');
+        say(done ? 'اتنسخ! ابعته لنفسك في رسالة.' : 'النسخ مانفعش هنا. حدد الكود وانسخه بإيدك.');
+      },
+    });
+  };
+  // resolves to a clean game state, or null
+  UI.enterCode = function () {
+    return codeBox('📱 عندي كود حفظ', 'الزق الكود هنا.', {
+      ok: 'كمّل من الكود',
+      onOk(ta, say, close) {
+        const st = G.saveCode.read(ta.value);
+        if (!st) { G.audio.sfx('bump'); say(ta.value.trim() ? 'الكود ده مش كامل. انسخه تاني كله من أوله لآخره.' : 'الزق الكود الأول.'); return; }
+        G.audio.sfx('select'); close(st);
+      },
+    });
   };
 
   // ---------------------------------------------------------- bag
@@ -205,20 +252,20 @@
 
   // ---------------------------------------------------------- book (bestiary + lore)
   UI.book = async function () {
-    let tab = 0;
+    let tab = 0, start = 0;
     while (true) {
       const D = G.data;
       let items, render;
       if (tab === 0) {
         const ids = Object.keys(D.spirits).filter(k => k !== 'apophis' || G.state.book[k]);
         const seen = ids.filter(k => G.state.book[k]).length;
-        var sh = sheet(tx`📖 دفتر الحكايات — <span style="color:var(--faience)">الأرواح</span> <small style="font-size:.6em;color:var(--dim)">(${U.ar(seen)}/${U.ar(ids.length)})</small>`, '◀ ▶ المعالم · ب: رجوع');
-        items = ids.map(k => ({ k, html: G.state.book[k] ? `${esc(D.spirits[k].name)} ${G.state.book[k] === 2 ? '<small>✦</small>' : ''}` : '<span style="opacity:.45">؟؟؟</span>' }));
+        var sh = sheet(tx`📖 دفتر الحكايات — <span style="color:var(--faience)">الأرواح</span> <small style="font-size:.6em;color:var(--dim)">(${U.ar(seen)}/${U.ar(ids.length)})</small>`, tx`أ: خده معاك أو سيبه (${U.ar(G.state.friends.length)}/${U.ar(3)}) · ◀ ▶ المعالم · ب: رجوع`);
+        items = ids.map(k => ({ k, html: G.state.book[k] ? `${G.state.friends.includes(k) ? '🤝 ' : ''}${esc(D.spirits[k].name)} ${G.state.book[k] === 2 && !G.state.friends.includes(k) ? '<small>✦</small>' : ''}` : '<span style="opacity:.45">؟؟؟</span>' }));
         render = it => {
           if (!it) return; const sp = D.spirits[it.k], st = G.state.book[it.k];
           if (!st) { sh.detail.innerHTML = '<h3>؟؟؟</h3>لسه ماقابلتش الروح دي.'; return; }
           const img = G.art.battler(sp.sprite || it.k, 0);
-          sh.detail.innerHTML = `<img src="${img.toDataURL()}" width="${Math.min(110, img.lw * 1.2)}"><h3>${esc(sp.name)}</h3><span class="tag ${D.types[sp.type].css}" style="color:#111">${esc(D.types[sp.type].name)}</span>${G.tr(st === 2 ? '<span class="tag">✦ اتحررت</span>' : '<span class="tag">اتشافت</span>')}<p style="margin:.3em 0 0">${esc(sp.lore)}</p>`;
+          sh.detail.innerHTML = `<img src="${img.toDataURL()}" width="${Math.min(110, img.lw * 1.2)}"><h3>${esc(sp.name)}</h3><span class="tag ${D.types[sp.type].css}" style="color:#111">${esc(D.types[sp.type].name)}</span>${G.tr(st === 2 ? '<span class="tag">✦ اتحررت</span>' : '<span class="tag">اتشافت</span>')}${st === 2 && D.calls[it.k] ? `<p class="call">🤝 <b>${esc(D.calls[it.k].name)}</b>: ${esc(D.calls[it.k].desc)}</p>` : ''}<p style="margin:.3em 0 0">${esc(sp.lore)}</p>`;
         };
       } else {
         const ids = Object.keys(D.lore);
@@ -231,10 +278,17 @@
           sh.detail.innerHTML = `<h3>${esc(l.title)}</h3><span class="tag">${esc(l.region)}</span><p style="margin:.3em 0">${esc(l.hist)}</p>${l.myth ? `<p style="margin:0;color:var(--gold-hi)">✦ ${esc(l.myth)}</p>` : ''}`;
         };
       }
-      const r = await scrollList(sh, items, render, { lr: true, noPick: true });
+      const r = await scrollList(sh, items, render, { lr: true, noPick: tab === 1, start });
       sh.close();
-      if (r === 'tab') { tab = 1 - tab; continue; }
-      return;
+      if (r === 'tab') { tab = 1 - tab; start = 0; continue; }
+      if (r < 0) return;
+      start = r;
+      const k = items[r].k, F = G.state.friends;
+      if (F.includes(k)) { F.splice(F.indexOf(k), 1); UI.toast(tx`«${D.spirits[k].name}» رجع يرتاح.`); }
+      else if (G.state.book[k] !== 2) { G.audio.sfx('bump'); UI.toast('لازم تحرر الروح دي الأول.'); }
+      else if (!D.calls[k]) { G.audio.sfx('bump'); UI.toast('الروح دي أقوى من إنها تمشي وراك.'); }
+      else if (F.length >= 3) { G.audio.sfx('bump'); UI.toast('معاك ٣ خلاص. سيب واحد الأول.'); }
+      else { F.push(k); UI.toast(tx`«${D.spirits[k].name}» هييجي معاك!`); }
     }
   };
 

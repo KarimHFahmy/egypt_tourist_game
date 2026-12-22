@@ -190,7 +190,7 @@
       B.npc({ id: 'cafeA', x: 20, y: 25, look: L.cafe, talk: 'saber' });
       B.npc({ id: 'kioskA', x: 26, y: 25, look: L.driver, dir: 2, talk: 'shopKiosk' });
       B.npc({ id: 'driverA', x: 41, y: 28, look: L.driver, dir: 2, talk: 'driver' });
-      B.npc({ id: 'soha1', x: 5, y: 8, look: L.soha, dir: 0, if: () => !f('boss3'), trainer: { flag: 'soha1', noSight: true, name: 'سُهى', bossMusic: true, team: [['seaSpirit', 12], ['gull', 12], ['tramGhost', 13]], money: 400,
+      B.npc({ id: 'soha1', x: 5, y: 8, look: L.soha, dir: 0, if: () => !f('boss3'), talk: 'boss3', trainer: { flag: 'soha1', noSight: true, name: 'سُهى', bossMusic: true, team: [['seaSpirit', 12], ['gull', 12], ['tramGhost', 13]], money: 400,
         before: say('سُهى', 'إنت بقى اللي بهدلت كمال؟ ظريف.', 'أنا سُهى. وعروس البحر دي بتسمع كلامي أنا. ابعد عن الفنار!'),
         after: say('سُهى', '...مستحيل.', 'ماشي. اتفضل قابل العروس بنفسك!'), onWin: 'boss3' } });
       B.npc({ id: 'ta1', x: 30, y: 12, look: L.cult, dir: 2, range: 5, trainer: { flag: 't_alx1', name: 'تابع الكسوف', team: [['seaSpirit', 11], ['gull', 11]], money: 140, before: say('تابع الكسوف', 'الكورنيش ده بتاعنا النهارده!'), after: say('تابع الكسوف', 'الهوا هنا حلو بصراحة.. يمكن أسيب الجماعة وأفتح محل فيشار.') } });
@@ -361,7 +361,7 @@
       B.npc({ id: 'tsn1', x: 10, y: 11, look: L.cult, dir: 3, range: 5, trainer: { flag: 't_sin1', name: 'تابع الكسوف', team: [['wolf', 26], ['eagle', 27]], money: 320, before: say('تابع الكسوف', 'الجبل ده عالي.. وإحنا أعلى!'), after: say('تابع الكسوف', 'أنا عندي رهاب المرتفعات أصلاً.') } });
       B.npc({ id: 'tsn2', x: 29, y: 16, look: L.cult2, dir: 2, range: 4, trainer: { flag: 't_sin2', name: 'تابعة الكسوف', team: [['reefSpirit', 27], ['umGhoula', 27]], money: 320, before: say('تابعة الكسوف', 'البلو هول هيبقى بوابة الضلمة!'), after: say('تابعة الكسوف', 'هو أصلاً بوابة للغطاسين.. خلاص.') } });
       B.npc({ id: 'tsn3', x: 20, y: 30, look: L.cult, dir: 1, range: 4, trainer: { flag: 't_sin3', name: 'تابع الكسوف', team: [['wolf', 27], ['eagle', 27], ['reefSpirit', 28]], money: 340, before: say('تابع الكسوف', 'الخيمة دي هتبقى مقر الجماعة!'), after: say('تابع الكسوف', 'الشيخ سالم هيضربني بالشبشب..') } });
-      B.npc({ id: 'dboss', x: 35, y: 21, sprite: 'spirit', spirit: 'blueDjinn', scale: .42, if: () => f('soha2') && !f('boss7'), talk: 'boss7' });
+      B.npc({ id: 'dboss', x: 35, y: 21, sprite: 'spirit', spirit: 'blueDjinn', scale: .42, if: () => f('soha2') && !f('boss7'), talk: 'sohaTurn' });
     },
   };
 
