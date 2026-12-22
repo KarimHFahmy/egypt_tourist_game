@@ -6119,6 +6119,10 @@ G.EN = {"الهجوم":"Attack",
       G.flag(t.flag, true);
       if (t.after) await G.S.lines(t.after, e);
       if (t.onWin) await G.run(t.onWin, e);
+      // beaten rivals who step aside must really leave, or they keep blocking the way
+      if (W.m && W.m.ents.includes(e) && !e.hidden && !visible(e.def)) {
+        await G.fadeTo(1, 250); W.refresh(); await G.fadeTo(0, 250);
+      } else W.refresh();
     }
     if (W.m && W.m.def.music) G.audio.play(W.m.def.music);
   }
