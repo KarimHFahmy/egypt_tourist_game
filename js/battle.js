@@ -38,6 +38,8 @@
     if (f && st.showFoe) {
       const e = mk('hp-foe'); const k = Math.max(0, f.shown / f.max);
       e.innerHTML = tx`<div class="nm"><span>${esc(f.name)}<span class="el ${D.types[f.type].css}">${D.types[f.type].name}</span></span><span class="lv">م${U.ar(f.lv)}</span></div><div class="bar"><i class="${k < .2 ? 'low' : k < .5 ? 'mid' : ''}" style="width:${k * 100}%"></i></div>`;
+      const tags = [f.sleep > 0 && 'متجمد', f.dot && D.dots[f.dot.kind].name].filter(Boolean);
+      if (tags.length) e.insertAdjacentHTML('beforeend', `<div class="fx">${tags.map(x => `<span>${esc(x)}</span>`).join('')}</div>`);
     } else { const e = document.getElementById('hp-foe'); if (e) e.remove(); }
     if (st.showMe) {
       const e = mk('hp-me'); const k = Math.max(0, h.shown / h.max);
@@ -169,19 +171,7 @@
       if (Math.random() * 100 > acc) { await msg(user.isFoe ? 'الضربة جت جنبك!' : tx`«${target.name}» زاغ من الضربة!`); return; }
     }
     if (mv.kind === 'dmg') {
-      await playFx(mv.fx, user, target);
-      const eff = D.eff(mv.type, target.type);
-      const crit = Math.random() < 1 / 14;
-      const A = user.atk * stageMul(user.st.atk), Df = target.def * stageMul(target.st.def);
-      let dmg = ((user.lv * .4 + 2) * mv.pow * (A / Df)) / 18 + 2;
-      dmg = Math.max(1, Math.round(dmg * eff * (crit ? 1.5 : 1) * U.rnd(.86, 1)));
-      target.hp = Math.max(0, target.hp - dmg);
-      await hitReact(target, crit);
-      floatNum(target, dmg, eff > 1 ? '#ffe14d' : eff < 1 ? '#b9aed6' : '#fff');
-      await drainTo(target, target.hp);
-      if (crit) await msg('ضربة جامدة!', { auto: .7 });
-      if (eff > 1) await msg('الضربة دي فعّالة جداً!', { auto: .8 });
-      else if (eff < 1) await msg('الضربة مش مؤثرة أوي..', { auto: .8 });
+      const dmg = await strike(user, target, mv);
       if (mv.drain && target.hp >= 0) { const h = Math.round(dmg * mv.drain); user.hp = Math.min(user.max, user.hp + h); await drainTo(user, user.hp); await msg(tx`«${user.name}» مص طاقة!`, { auto: .7 }); }
       if (mv.side && target.hp > 0) await applyStage(target, mv.side.stat, mv.side.st, true);
     } else if (mv.kind === 'heal') {
@@ -198,6 +188,23 @@
       await playFx(mv.fx === 'tale' ? 'tale' : 'debuff', user, target);
       await applyStage(target, mv.stat, mv.st);
     }
+  }
+  // one damaging hit: effect, crit, element, HP bar. Returns the damage dealt
+  async function strike(user, target, mv) {
+    await playFx(mv.fx, user, target);
+    const eff = D.eff(mv.type, target.type);
+    const crit = Math.random() < 1 / 14;
+    const A = user.atk * stageMul(user.st.atk), Df = target.def * stageMul(target.st.def);
+    let dmg = ((user.lv * .4 + 2) * mv.pow * (A / Df)) / 18 + 2;
+    dmg = Math.max(1, Math.round(dmg * eff * (crit ? 1.5 : 1) * (target.shield > 0 ? .5 : 1) * U.rnd(.86, 1)));
+    target.hp = Math.max(0, target.hp - dmg);
+    await hitReact(target, crit);
+    floatNum(target, dmg, eff > 1 ? '#ffe14d' : eff < 1 ? '#b9aed6' : '#fff');
+    await drainTo(target, target.hp);
+    if (crit) await msg('ضربة جامدة!', { auto: .7 });
+    if (eff > 1) await msg('الضربة دي فعّالة جداً!', { auto: .8 });
+    else if (eff < 1) await msg('الضربة مش مؤثرة أوي..', { auto: .8 });
+    return dmg;
   }
   async function applyStage(who, stat, d, quiet) {
     const old = who.st[stat];
@@ -258,7 +265,7 @@
     st = {
       o, t: 0, parts: [], hero: makeHero(), foe: null, queue: o.foes.map(([id, lv]) => ({ id, lv })),
       trainer: o.trainer, boss: o.boss, showFoe: false, showMe: false, intro: 0, foeIn: 0, trainerX: 1, dark: 0, shake: 0, flash: null,
-      bg: o.bg || (G.world.m && G.world.m.def.region) || 'cairo', faint: 0, heroIn: 0, w0: Math.random() * 400, landT: null,
+      bg: o.bg || (G.world.m && G.world.m.def.region) || 'cairo', faint: 0, called: new Set(), ally: null, allyIn: 0, heroIn: 0, w0: Math.random() * 400, landT: null,
     };
     G.busy++;
     G.audio.play(o.music || (o.trainer ? 'battle' : 'battle'));
@@ -287,11 +294,18 @@
         if (r === 'lose') { result = 'lose'; break; }
         // foe freed
         G.audio.sfx('free');
+        const wasFree = G.state.book[st.foe.id] === 2;
         G.state.book[st.foe.id] = 2;
         await tween(v => st.faint = v, 700);
         st.showFoe = false; hud();
         await msg(st.foe.sp.boss ? tx`«${st.foe.name}» اتهزم!` : tx`«${st.foe.name}» اتحرر ورجع لزمنه!`, { auto: 1 });
         await gainXp(st.foe);
+        { const id = st.foe.id, F = G.state.friends;
+          if (D.calls[id] && !wasFree && F.length < 3) {
+            F.push(id); G.audio.jingle('item');
+            await msg(tx`«${st.foe.name}» عايز يرد الجميل! هييجي لما تنادي عليه 🤝`);
+            if (F.length === 1) await msg('مشمش: في الخناقة اختار «نادي روح». وممكن تغيّر اللي معاك من دفتر الحكايات.');
+          } }
         if (!o.trainer && st.foe.sp.money) { const m = Math.round(st.foe.sp.money * st.foe.lv / 5); if (m) { G.S.money(m); await msg(tx`لقيت ${U.ar(m)} جنيه على الأرض!`, { auto: .9 }); } }
         st.faint = 0;
         if (st.queue.length && o.trainer) { st.trainerX = 0; }
@@ -321,7 +335,7 @@
       // ---- player decision
       let action = null;
       while (!action) {
-        const c = await grid(['⚔️  اتخانق', '🎒  الشنطة', '🐈  اسأل مشمش', '🏃  اهرب'], { prompt: '{P} هيعمل إيه؟', start: lastCmd });
+        const c = await grid(['⚔️  اتخانق', '🎒  الشنطة', '🐈  اسأل مشمش', '🏃  اهرب'].concat(G.state.friends.length ? ['🤝  نادي روح'] : []), { prompt: '{P} هيعمل إيه؟', start: lastCmd });
         lastCmd = c;
         if (c === 0) {
           const ms = G.state.moves;
@@ -341,6 +355,13 @@
           const weak = Object.keys(D.types).find(k => D.types[k].beats === f.type);
           await msg(T.beats ? tx`مشمش: «${f.name}» عنصره «${T.name}». اضربه بـ«${D.types[weak].name}»!` : tx`مشمش: «${f.name}» عنصره «حكاية».. مفيش حاجة بتأثر عليه زيادة. اضرب بأقوى حاجة!`);
           if (T.beats) await msg(tx`مشمش: وخلي بالك.. «${T.name}» بيغلب «${D.types[T.beats].name}».`);
+        } else if (c === 4) {
+          const F = G.state.friends;
+          const fi = await grid(F.map(k => `<span${st.called.has(k) ? ' style="opacity:.4"' : ''}>${esc(D.spirits[k].name)}</span>`), { cls: 'moves', cancel: true, info: k => `<b style="color:var(--gold-hi)">${esc(D.calls[F[k]].name)}</b><br>${esc(st.called.has(F[k]) ? 'ساعدك خلاص في الخناقة دي.' : D.calls[F[k]].desc)}` });
+          if (fi >= 0) {
+            if (st.called.has(F[fi])) { G.audio.sfx('bump'); await msg(tx`«${D.spirits[F[fi]].name}» تعب.. ساعدك مرة في الخناقة دي.`); }
+            else action = { kind: 'call', id: F[fi] };
+          }
         } else if (c === 3) {
           if (st.trainer || st.boss || st.o.noRun) { await msg('مينفعش تهرب من خناقة زي دي!'); continue; }
           const chance = .55 + (h.spd - f.spd) / 60;
@@ -355,10 +376,17 @@
       const heroAct = async () => {
         if (action.kind === 'move') await useMove(h, f, action.mk);
         else if (action.kind === 'item') await useItem(action.it);
+        else if (action.kind === 'call') await callFriend(action.id);
       };
-      const foeAct = async () => { if (f.hp > 0 && h.hp > 0) await useMove(f, h, foeMove); };
+      const foeAct = async () => {
+        if (f.hp <= 0 || h.hp <= 0) return;
+        if (f.sleep > 0) { f.sleep--; await msg(tx`«${f.name}» مش قادر يتحرك!`, { auto: .8 }); hud(); }
+        else await useMove(f, h, foeMove);
+        if (h.shield > 0 && --h.shield === 0) await msg('الحماية خلصت.', { auto: .7 });
+      };
       if (heroFirst) { await heroAct(); if (f.hp > 0) await catAssist(); await foeAct(); }
       else { await foeAct(); if (h.hp > 0) { await heroAct(); if (f.hp > 0) await catAssist(); } }
+      if (h.hp > 0 && f.hp > 0 && f.dot) await dotTick(f);
       G.state.hp = h.hp;
       if (h.hp <= 0) {
         G.audio.sfx('faint');
@@ -368,6 +396,40 @@
       }
       if (f.hp <= 0) return 'win';
     }
+  }
+  // ---- spirit friends
+  async function callFriend(id) {
+    const c = D.calls[id], sp = D.spirits[id], h = st.hero, f = st.foe;
+    st.called.add(id);
+    await msg(tx`{P} نادى على «${sp.name}»!`, { auto: .5 });
+    G.audio.sfx('free');
+    st.ally = sp.sprite || id;
+    await tween(v => st.allyIn = v, 450);
+    await msg(tx`«${sp.name}»: «${c.name}»!`, { auto: .5 });
+    if (c.pow) {
+      const dmg = await strike(h, f, c);
+      if (c.drain) { const a = Math.min(h.max - h.hp, Math.round(dmg * c.drain)); if (a > 0) { h.hp += a; floatNum(h, a, '#7dffb0'); await drainTo(h, h.hp); } }
+    } else if (c.fx === 'heal' || c.fx === 'buff') await playFx(c.fx, h, h);
+    else await playFx(c.fx, h, f);
+    if (c.heal) { const a = Math.min(h.max - h.hp, Math.round(h.max * c.heal)); h.hp += a; floatNum(h, a, '#7dffb0'); await drainTo(h, h.hp); await msg(tx`${'{P}'} رجّع صحته!`, { auto: .7 }); }
+    if (c.shield) { h.shield = c.shield; await msg('{P} محمي! نص الضرر بس هيوصله.', { auto: .9 }); }
+    for (const [stat, d] of c.me || []) await applyStage(h, stat, d, true);
+    if (f.hp > 0) {
+      if (c.foe) await applyStage(f, c.foe[0], c.foe[1], true);
+      if (c.sleep) { f.sleep = f.sp.boss ? 1 : c.sleep; hud(); }
+      if (c.dot) { f.dot = { kind: c.dot[0], n: c.dot[1] }; hud(); await msg(tx`«${f.name}» بقى ${D.dots[c.dot[0]].name}!`, { auto: .8 }); }
+    }
+    await tween(v => st.allyIn = 1 - v, 350);
+    st.ally = null;
+  }
+  async function dotTick(f) {
+    const d = D.dots[f.dot.kind], n = Math.max(1, Math.round(f.max * d.frac * (f.sp.boss ? .5 : 1)));
+    f.hp = Math.max(0, f.hp - n); f.flick = .3; G.audio.sfx('hit');
+    floatNum(f, n, '#c49bff');
+    await drainTo(f, f.hp);
+    await msg(tx`«${f.name}» ${d.name}.. وصحته بتقل!`, { auto: .7 });
+    if (--f.dot.n <= 0) f.dot = null;
+    hud();
   }
   async function catAssist() {
     if (!G.flag('cat') || Math.random() > .2 || st.foe.hp <= 0) return;
@@ -469,6 +531,15 @@
         ctx.restore();
         ctx.globalAlpha = 1;
         if (st.faint > 0 && Math.random() < .6) addP({ x: ex + U.rnd(-20, 20), y: ey - U.rnd(0, 50), vy: -50, life: .8, kind: 'glyph', n: U.irnd(0, 7), col: '#ffe39a' });
+      }
+      // spirit friend: rises beside the hero, half-transparent and gold-lit
+      if (st.ally && st.allyIn > 0.01) {
+        const img = G.art.battler(st.ally, Math.floor(t * 2) % 2), s = .8 * sc, w = img.lw * s, h = img.lh * s;
+        const ax = W * .47, ay = H * .66 + (1 - st.allyIn) * 24 + Math.sin(t * 3) * 1.5;
+        const g = ctx.createRadialGradient(ax, ay - h * .5, 2, ax, ay - h * .5, w * .8);
+        g.addColorStop(0, 'rgba(255,225,140,.55)'); g.addColorStop(1, 'rgba(255,225,140,0)');
+        ctx.globalAlpha = st.allyIn; ctx.fillStyle = g; ctx.fillRect(ax - w, ay - h * 1.4, w * 2, h * 1.8);
+        ctx.globalAlpha = st.allyIn * .9; ctx.drawImage(img, ax - w / 2, ay - h, w, h); ctx.globalAlpha = 1;
       }
       // hero (back view)
       {

@@ -152,6 +152,35 @@
       lore: 'عبيب، أبوفيس، تعبان الفوضى العملاق. كل ليلة كان بيحاول يبلع مركب رع في العالم السفلي، وكل فجر رع كان بيغلبه.. والشمس تطلع.' },
   };
 
+  // -------- spirit friends: what a freed spirit does when you call it (once per battle) --------
+  // dot = hurts the foe every turn · sleep = foe loses turns · shield = you take half damage
+  D.calls = {
+    ifrit: { name: 'نار العفريت', type: 'shadow', pow: 40, dot: ['burn', 3], fx: 'shadow', desc: 'ضربة ضل، والروح تفضل تتحرق ٣ أدوار.' },
+    blackcat: { name: 'عين القطة', type: 'shadow', pow: 30, foe: ['acc', -2], fx: 'shadow', desc: 'ضربة خفيفة، ودقة الروح تقع درجتين.' },
+    abuRigl: { name: 'خضّة نص الليل', sleep: 1, foe: ['atk', -1], fx: 'debuff', desc: 'الروح تتجمد دور من الخضة، وهجومها يقل.' },
+    umGhoula: { name: 'حضن الغولة', type: 'shadow', pow: 70, drain: .5, fx: 'shadow', desc: 'ضربة ضل جامدة، ونص الضرر يرجعلك صحة.' },
+    tramGhost: { name: 'آخر ترام', type: 'tale', pow: 70, fx: 'hit', desc: 'الترام القديم يعدي فوق أي حد. ضربة قوية على كل العناصر.' },
+    scorpion: { name: 'لدغة سركت', type: 'sand', pow: 35, dot: ['poison', 3], fx: 'sand', desc: 'ضربة رمل، والسم يشتغل ٣ أدوار.' },
+    mummy: { name: 'لعنة المقبرة', dot: ['curse', 3], foe: ['def', -1], fx: 'shadow', desc: 'لعنة ٣ أدوار، ودفاع الروح يقل.' },
+    ghostCamel: { name: 'ضهر الجمل', shield: 3, fx: 'buff', desc: 'يقف قدامك: نص الضرر بس يوصلك ٣ أدوار.' },
+    seaSpirit: { name: 'موجة الكورنيش', type: 'nile', pow: 65, foe: ['spd', -1], fx: 'nile', desc: 'ضربة مية، وسرعة الروح تقل.' },
+    gull: { name: 'خطفة نورس', type: 'tale', pow: 45, foe: ['def', -1], fx: 'hit', desc: 'ضربة سريعة، ودفاع الروح يقل.' },
+    sandSoldier: { name: 'حربة الجيش الضايع', type: 'sand', pow: 80, fx: 'sand', desc: 'ضربة رمل جامدة.' },
+    mirage: { name: 'واحة مش موجودة', foe: ['acc', -2], shield: 1, fx: 'sand', desc: 'الروح تتوه: دقتها تقع درجتين، وأول ضربة توصلك نصها.' },
+    fennec: { name: 'جري الفنك', me: [['spd', 2], ['atk', 1]], fx: 'buff', desc: 'سرعتك تعلى درجتين، وهجومك درجة.' },
+    naddaha: { name: 'نداء النيل', sleep: 2, fx: 'tale', desc: 'تنادي الروح باسمها.. فتنام دورين.' },
+    scarab: { name: 'درع خبري', me: [['def', 2]], fx: 'buff', desc: 'دفاعك يعلى درجتين.' },
+    jackal: { name: 'حارس الجبانة', type: 'shadow', pow: 85, fx: 'shadow', desc: 'ضربة ضل جامدة.' },
+    croc: { name: 'فك التمساح', type: 'nile', pow: 90, fx: 'nile', desc: 'ضربة نيل جامدة.' },
+    reedSpirit: { name: 'بردية الشفا', heal: .5, fx: 'heal', desc: 'ترجّعلك نص صحتك.' },
+    wolf: { name: 'عوا الجبل', me: [['atk', 2]], fx: 'buff', desc: 'هجومك يعلى درجتين.' },
+    eagle: { name: 'انقضاض سينا', type: 'tale', pow: 90, fx: 'hit', desc: 'ضربة قوية على كل العناصر.' },
+    reefSpirit: { name: 'تيار الشعاب', type: 'nile', pow: 70, drain: .4, fx: 'nile', desc: 'ضربة نيل، وجزء من الضرر يرجعلك صحة.' },
+    drone: { name: 'ليزر معكوس', type: 'sun', pow: 95, fx: 'sun', desc: 'ضربة شمس جامدة.. أحسن حاجة ضد الضل.' },
+    smokeSerpent: { name: 'سحابة دخان', type: 'shadow', pow: 75, foe: ['acc', -1], fx: 'shadow', desc: 'ضربة ضل، ودقة الروح تقل.' },
+  };
+  D.dots = { burn: { name: 'محروق', frac: .08 }, poison: { name: 'مسموم', frac: .08 }, curse: { name: 'ملعون', frac: .1 } };
+
   // -------- items --------
   D.items = {
     bread: { name: 'رغيف عيش بلدي', icon: 'bread', price: 10, heal: 25, desc: 'سخن وطالع من الفرن. يرجّع ٢٥ صحة.' },

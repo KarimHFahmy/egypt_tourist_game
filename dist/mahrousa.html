@@ -101,7 +101,8 @@ body {
 .sheet .list { flex: 0 0 42%; overflow: hidden; min-width: 0; }
 .sheet .detail { flex: 1; min-width: 0; overflow: hidden; font-size: .86em; line-height: 1.7; color: var(--cream); border-right: 1px solid rgba(232,182,76,.35); padding-right: calc(var(--u)*3); }
 .sheet .detail h3 { margin: 0; font-family: var(--f-head); font-weight: 400; color: var(--faience); font-size: 1.2em; }
-.sheet .detail .tag { display: inline-block; font-size: .8em; padding: 0 .7em; border-radius: 1em; margin-left: .4em; background: rgba(255,255,255,.08); }
+.sheet .detail .tag { display: inline-block; font-size: .8em; padding: 0 .7em; border-radius: 1em; margin-left: .4em; }
+.sheet .detail .tag:not([class*="el-"]) { background: rgba(255,255,255,.08); }
 .sheet .hint { font-size: .7em; color: var(--dim); margin-top: .3em; }
 .sheet .detail img { image-rendering: pixelated; float: left; margin: 0 0 .4em .8em; }
 .seals { display: grid; grid-template-columns: repeat(4, 1fr); gap: calc(var(--u)*2); margin-top: .5em; }
@@ -219,6 +220,20 @@ body {
 .lang-en #hp-foe { left: 4%; }
 .lang-en .mid .start { font-size: 13px; letter-spacing: .08em; }
 .lang-en .ab .btn { font-size: 24px; }
+
+/* ---------- goal strip, save code, spirit friends ---------- */
+#goal { left: 2.5%; right: 2.5%; bottom: 3%; font-size: .92em; font-weight: 600; line-height: 1.5; padding-block: calc(var(--u)*1.4); animation: rise .18s ease-out; }
+#goal b { color: var(--gold-hi); margin-inline-end: .3em; }
+.codebox p { margin: 0 0 .4em; font-size: .85em; line-height: 1.5; }
+.codebox textarea { flex: 1; min-height: 0; width: 100%; resize: none; font: 16px/1.4 ui-monospace, monospace; background: #120c26; color: var(--cream); border: 2px solid var(--gold); border-radius: .5em; padding: .4em; -webkit-user-select: text; user-select: text; touch-action: pan-y; word-break: break-all; }
+.codebox textarea:focus-visible, .codebox button:focus-visible { outline: 0; box-shadow: 0 0 0 3px var(--faience); }
+.codebox .note { min-height: 1.5em; font-size: .8em; color: var(--gold-hi); }
+.codebox .btns { display: flex; gap: 1em; justify-content: center; }
+.codebox button { font: inherit; font-weight: 800; background: var(--gold); color: var(--ink); border: 0; border-radius: .5em; padding: .1em 1.4em; cursor: pointer; }
+.codebox button.alt { background: transparent; color: var(--cream); box-shadow: inset 0 0 0 2px var(--gold); }
+.sheet .detail .call { margin: .3em 0 0; color: var(--gold-hi); }
+.hp .fx { display: flex; gap: .4em; font-size: .62em; font-weight: 800; line-height: 1.5; margin-top: .3em; }
+.hp .fx span { background: #b07cff; color: #111; border-radius: 1em; padding: 0 .8em; }
 </style>
 </head>
 <body>
@@ -391,6 +406,7 @@ G.newState = function () {
     seals: [],
     flags: {},
     book: {},      // spirits met/freed
+    friends: [],   // freed spirits that answer your call in battle (max 3)
     lore: {},      // landmarks read
     unlocked: ['cairo'],
     lastHeal: { map: 'home', x: 5, y: 6 },
@@ -404,9 +420,59 @@ G.save = function () {
   try { localStorage.setItem('mahrousa_save', JSON.stringify(G.state)); return true; } catch (e) { return false; }
 };
 G.load = function () {
-  try { const s = JSON.parse(localStorage.getItem('mahrousa_save')); if (s && s.v) { G.state = Object.assign(G.newState(), s); return true; } } catch (e) { }
+  try { const s = JSON.parse(localStorage.getItem('mahrousa_save')); if (s && s.v) { G.state = Object.assign(G.newState(), s); G.mendSave(s); return true; } } catch (e) { }
   return false;
 };
+// bring older saves up to date
+G.mendSave = function (s) {
+  // every seal opens the next road, even if the game was closed (or a fight lost) before the scene that does it
+  ['giza', 'alex', 'siwa', 'luxor', 'aswan', 'sinai', 'capital'].forEach((id, i) => { if (G.state.seals.includes(i) && !G.state.unlocked.includes(id)) G.state.unlocked.push(id); });
+  if (G.state.flags.boss7) G.state.flags.sohaTurn = true;
+  // saves from before spirit friends existed: the first freed spirits join automatically
+  if (Array.isArray(s.friends)) return;
+  G.state.friends = Object.keys(G.state.book).filter(k => G.state.book[k] === 2 && G.data.calls[k]).slice(0, 3);
+};
+
+// ---------------- save codes: carry a game to another phone / browser / address ----------------
+G.saveCode = (() => {
+  const sum = b => { let h = 2166136261; for (const c of b) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); };
+  const b64 = str => { const u = new TextEncoder().encode(str); let r = ''; for (const c of u) r += String.fromCharCode(c); return btoa(r).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
+  const un64 = b => new TextDecoder().decode(Uint8Array.from(atob(b.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)));
+  const num = (v, lo, hi, d) => Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d;
+  // rebuild the state field by field: a pasted code is outside data, only known keys and types get in
+  function clean(s) {
+    const D = G.data, n = G.newState(), own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+    if (!s || s.v !== 1 || !own(G.maps, s.map)) return null;
+    const pickMap = (src, ok, val) => { const o = {}; if (src && typeof src === 'object') for (const k of Object.keys(src)) if (ok(k)) { const v = val(src[k]); if (v) o[k] = v; } return o; };
+    const pickList = (src, ok) => Array.isArray(src) ? [...new Set(src.filter(ok))] : [];
+    n.name = String(s.name || n.name).replace(/[<>&"'{}]/g, '').slice(0, 10) || n.name;
+    n.gender = ['m', 'f', 'h'].includes(s.gender) ? s.gender : 'm';
+    n.map = s.map; n.x = Math.round(num(s.x, 0, 99, 5)); n.y = Math.round(num(s.y, 0, 99, 5)); n.dir = Math.round(num(s.dir, 0, 3, 0));
+    n.lvl = Math.round(num(s.lvl, 1, 100, 3)); n.xp = Math.round(num(s.xp, 0, D.xpNeed(n.lvl) - 1, 0)); n.hp = Math.round(num(s.hp, 1, D.stats(n.lvl).hp, 1));
+    n.money = Math.round(num(s.money, 0, 999999, 0)); n.steps = Math.round(num(s.steps, 0, 1e9, 0)); n.repel = Math.round(num(s.repel, 0, 999, 0)); n.play = num(s.play, 0, 1e9, 0);
+    n.moves = pickList(s.moves, k => typeof k === 'string' && own(D.moves, k)).slice(0, 4); if (!n.moves.length) n.moves = ['eye_ray', 'joke'];
+    n.bag = pickMap(s.bag, k => own(D.items, k), v => Math.round(num(v, 0, 999, 0)));
+    n.seals = pickList(s.seals, i => Number.isInteger(i) && i >= 0 && i < 7);
+    n.flags = pickMap(s.flags, k => /^\w{1,40}$/.test(k) && k !== '__proto__', v => !!v);
+    n.book = pickMap(s.book, k => own(D.spirits, k), v => v === 2 ? 2 : 1);
+    n.lore = pickMap(s.lore, k => own(D.lore, k), () => 1);
+    n.unlocked = pickList(s.unlocked, k => typeof k === 'string' && own(G.maps, k)); if (!n.unlocked.includes('cairo')) n.unlocked.unshift('cairo');
+    const h = s.lastHeal; if (h && own(G.maps, h.map)) n.lastHeal = { map: h.map, x: Math.round(num(h.x, 0, 99, 5)), y: Math.round(num(h.y, 0, 99, 5)) };
+    n.friends = pickList(s.friends, k => typeof k === 'string' && own(D.calls, k) && n.book[k] === 2).slice(0, 3);
+    return n;
+  }
+  return {
+    make() { const b = b64(JSON.stringify(G.state)); return 'MHR1.' + sum(b) + '.' + b; },
+    // returns a clean state, or null when the code is damaged or not ours
+    read(code) {
+      try {
+        const m = /MHR1\.([0-9a-z]+)\.([\w-]+)/.exec(String(code).replace(/\s+/g, ''));
+        if (!m || sum(m[2]) !== m[1]) return null;
+        return clean(JSON.parse(un64(m[2])));
+      } catch (e) { return null; }
+    },
+  };
+})();
 G.settings = { sound: true, lang: 'ar' };
 try { const st = JSON.parse(localStorage.getItem('mahrousa_settings') || '{}'); Object.assign(G.settings, st); } catch (e) { }
 G.saveSettings = () => { try { localStorage.setItem('mahrousa_settings', JSON.stringify(G.settings)); } catch (e) { } };
@@ -1371,7 +1437,121 @@ G.EN = {"الهجوم":"Attack",
 "<div class=\"title-sm\">اسمك إيه يا بطل؟</div><input id=\"hero-name\" maxlength=\"10\" autocomplete=\"off\"><br><button id=\"hero-ok\">تمام</button>":"<div class=\"title-sm\">What's your name, hero?</div><input id=\"hero-name\" maxlength=\"10\" autocomplete=\"off\"><br><button id=\"hero-ok\">OK</button>",
 "<div style=\"text-align:center;overflow:hidden;flex:1;position:relative\"><div id=\"roll\" style=\"position:absolute;left:0;right:0;top:100%;text-align:center;line-height:2\">\n        <div style=\"font-family:var(--f-title);font-size:2em;color:var(--gold-hi)\">أختام المحروسة</div>\n        <div>— النهاية —</div><br>\n        <div class=\"title-sm\">البطل</div><div>{0}</div>\n        <div class=\"title-sm\">الرفيقة</div><div>مشمش، من نسل باستت 🐈</div>\n        <div class=\"title-sm\">الأماكن</div><div>خان الخليلي · باب زويلة · الأهرامات · أبو الهول · المتحف المصري الكبير</div><div>قلعة قايتباي · مكتبة الإسكندرية · واحة سيوة · الكرنك · وادي الملوك</div><div>أبو سمبل · معبد فيلة · النوبة · دير سانت كاترين · دهب · البرج الأيقوني</div><br>\n        <div class=\"title-sm\">الحكايات الشعبية</div><div>العفاريت · النداهة · أبو رجل مسلوخة · أمنا الغولة</div><br>\n        <div class=\"title-sm\">الأساطير</div><div>رع · أبوفيس · إيزيس · أنوبيس · سوبك · ماعت · حورس</div><br>\n        <div>كل الأماكن دي حقيقية.. روح شوفها بنفسك يوم! 🇪🇬</div><br><div>شكراً إنك لعبت</div></div></div><div class=\"hint\">أ: كمّل</div>":"<div style=\"text-align:center;overflow:hidden;flex:1;position:relative\"><div id=\"roll\" style=\"position:absolute;left:0;right:0;top:100%;text-align:center;line-height:2\">\n        <div style=\"font-family:var(--f-title);font-size:2em;color:var(--gold-hi)\">The Seals of Al-Mahrousa</div>\n        <div>— The End —</div><br>\n        <div class=\"title-sm\">Hero</div><div>{0}</div>\n        <div class=\"title-sm\">Companion</div><div>Meshmesh, of the line of Bastet 🐈</div>\n        <div class=\"title-sm\">Places</div><div>Khan el-Khalili · Bab Zuweila · The Pyramids · The Sphinx · Grand Egyptian Museum</div><div>Qaitbay Citadel · Bibliotheca Alexandrina · Siwa Oasis · Karnak · Valley of the Kings</div><div>Abu Simbel · Philae Temple · Nubia · St Catherine's Monastery · Dahab · The Iconic Tower</div><br>\n        <div class=\"title-sm\">Folk tales</div><div>Ifrits · En-Naddaha · Abu Regl Masloukha · Umm el-Ghoula</div><br>\n        <div class=\"title-sm\">Myths</div><div>Ra · Apophis · Isis · Anubis · Sobek · Maat · Horus</div><br>\n        <div>Every one of these places is real… go see them yourself one day! 🇪🇬</div><br><div>Thank you for playing</div></div></div><div class=\"hint\">A: continue</div>",
 "الخرزة الزرقا خلص مفعولها":"The blue bead wore off",
-"🚐  اتفتح طريق جديد: {0}":"🚐  New route unlocked: {0}"};
+"🚐  اتفتح طريق جديد: {0}":"🚐  New route unlocked: {0}",
+"المحروسة في أمان! لف براحتك، وكمّل دفتر الحكايات.":"Al-Mahrousa is safe! Wander freely and finish the Book of Tales.",
+"اسمع حكاية جدو.":"Listen to Grandpa's story.",
+"روح باب زويلة في آخر شارع المعز من تحت، واغلب العفريت اللي حارس الختم.":"Go to Bab Zuweila, at the bottom end of Al-Muizz Street, and beat the ifrit guarding the seal.",
+"اركب الميكروباص مع أسطى رمضان جنب باب زويلة، وروح الجيزة.":"Take Osta Ramadan's microbus, next to Bab Zuweila, to Giza.",
+"حل فوازير أبو الهول. اللوحات اللي حواليك فيها إجابات.":"Solve the Sphinx's riddles. The plaques around you hold answers.",
+"اغلب كمال الضبع. واقف قدام باب الهرم الأكبر.":"Beat Kamal el-Dabaa. He's standing at the door of the Great Pyramid.",
+"ادخل الهرم الأكبر من الباب، واطلع لآخر البهو. حارس الهرم معاه الختم التاني.":"Walk through the Great Pyramid's door and go to the end of the gallery. The Priest of the Pyramid has the second seal.",
+"اركب الميكروباص وروح إسكندرية.":"Take the microbus to Alexandria.",
+"جاوب على سؤالين هيباتيا عند المكتبة عشان الطريق للقلعة يتفتح.":"Answer Hypatia's two questions by the library to open the way to the citadel.",
+"كلم سُهى عند قلعة قايتباي، وواجه عروس البحر.":"Talk to Soha at Qaitbay Citadel and face the Bride of the Sea.",
+"روح قلعة قايتباي وواجه سُهى.":"Go to Qaitbay Citadel and face Soha.",
+"اركب الميكروباص وروح سيوة.":"Take the microbus to Siwa.",
+"كمال الضبع سادد الطريق للوحي. اغلبه.":"Kamal el-Dabaa is blocking the way to the Oracle. Beat him.",
+"اسأل الوحي في معبد آمون.":"Ask the Oracle in the Temple of Amun.",
+"روح شرق لبحر الرمال، وواجه قائد جيش قمبيز.":"Head east to the Sand Sea and face Cambyses' Commander.",
+"اركب الميكروباص وروح الأقصر.":"Take the microbus to Luxor.",
+"اوصل لآخر المقبرة، وواجه ضل أنوبيس.":"Reach the end of the tomb and face the Shadow of Anubis.",
+"قابل د. ليلى في الكرنك.":"Meet Dr. Laila at Karnak.",
+"اعبر النيل بفلوكة الريس عبده، وادخل المقبرة في وادي الملوك.":"Cross the Nile on Rayes Abdo's felucca and enter the tomb in the Valley of the Kings.",
+"اركب الميكروباص وروح أسوان.":"Take the microbus to Aswan.",
+"اعبر للبر الغربي، وادخل معبد أبو سمبل في الشمال.":"Cross to the west bank and enter the Abu Simbel temple in the north.",
+"اركب المركب لجزيرة فيلة من المرسى التاني على البر الشرقي، وواجه سوبك.":"Take the boat to Philae Island from the second dock on the east bank and face Sobek.",
+"اركب الميكروباص وروح سيناء.":"Take the microbus to Sinai.",
+"واجه جني البلو هول في دهب.":"Face the Djinn of the Blue Hole in Dahab.",
+"روح البلو هول في دهب، وواجه سُهى.":"Go to the Blue Hole in Dahab and face Soha.",
+"معاك السبع أختام! اركب الميكروباص وروح العاصمة الإدارية.":"You have all seven seals! Take the microbus to the New Capital.",
+"اغلب كمال الضبع قدام البرج الأيقوني.":"Beat Kamal el-Dabaa in front of the Iconic Tower.",
+"واجه أبوفيس فوق البرج الأيقوني.":"Face Apophis on top of the Iconic Tower.",
+"اطلع البرج الأيقوني وواجه عزّام.":"Climb the Iconic Tower and face Azzam.",
+"نصيحة: لو مش عارف تعمل إيه، اضغط «القايمة». هتلاقي هدفك مكتوب، ومعاه الشنطة ودفتر الحكايات وحفظ اللعبة.":"Tip: if you're not sure what to do, open the Menu. Your goal is written there, along with your bag, the Book of Tales and saving.",
+"هدفك دلوقتي":"Your goal",
+"📱  كود الحفظ":"📱  Save code",
+"📱 كود الحفظ":"📱 Save code",
+"📱 عندي كود حفظ":"📱 I have a save code",
+"عندي كود حفظ":"I have a save code",
+"رجوع":"Back",
+"الكود ده فيه لعبتك كلها. انسخه وابعته لنفسك، وعلى الموبايل التاني اختار «عندي كود حفظ» من أول شاشة.":"This code holds your whole game. Copy it, send it to yourself, then choose “I have a save code” on the other phone's title screen.",
+"انسخ الكود":"Copy code",
+"اتنسخ! ابعته لنفسك في رسالة.":"Copied! Send it to yourself in a message.",
+"النسخ مانفعش هنا. حدد الكود وانسخه بإيدك.":"Copying didn't work here. Select the code and copy it by hand.",
+"الزق الكود هنا.":"Paste the code here.",
+"كمّل من الكود":"Load this game",
+"الكود ده مش كامل. انسخه تاني كله من أوله لآخره.":"This code isn't complete. Copy it again from start to end.",
+"الزق الكود الأول.":"Paste the code first.",
+"أيوه، استبدلها":"Yes, replace it",
+"اللعبة المحفوظة هنا هتتمسح. متأكد؟":"The game saved here will be erased. Are you sure?",
+"أ: خده معاك أو سيبه ({0}/{1}) · ◀ ▶ المعالم · ب: رجوع":"A: take along or leave ({0}/{1}) · ◀ ▶ Landmarks · B: back",
+"«{0}» رجع يرتاح.":"“{0}” went back to rest.",
+"«{0}» هييجي معاك!":"“{0}” is coming with you!",
+"لازم تحرر الروح دي الأول.":"You have to free this spirit first.",
+"الروح دي أقوى من إنها تمشي وراك.":"This spirit is too mighty to follow you.",
+"معاك ٣ خلاص. سيب واحد الأول.":"You already have 3. Leave one behind first.",
+"🤝  نادي روح":"🤝  Call a spirit",
+"ساعدك خلاص في الخناقة دي.":"Already helped in this battle.",
+"«{0}» تعب.. ساعدك مرة في الخناقة دي.":"“{0}” is tired… it already helped you once in this battle.",
+"{P} نادى على «{0}»!":"{P} called “{0}”!",
+"«{0}»: «{1}»!":"“{0}” used “{1}”!",
+"«{0}» مش قادر يتحرك!":"“{0}” can't move!",
+"الحماية خلصت.":"The protection wore off.",
+"{P} محمي! نص الضرر بس هيوصله.":"{P} is protected! Only half the damage gets through.",
+"«{0}» بقى {1}!":"“{0}” is now {1}!",
+"«{0}» {1}.. وصحته بتقل!":"“{0}” is {1}… and losing health!",
+"متجمد":"stunned",
+"محروق":"burned",
+"مسموم":"poisoned",
+"ملعون":"cursed",
+"«{0}» عايز يرد الجميل! هييجي لما تنادي عليه 🤝":"“{0}” wants to return the favour! It will come when you call 🤝",
+"مشمش: في الخناقة اختار «نادي روح». وممكن تغيّر اللي معاك من دفتر الحكايات.":"Meshmesh: in battle, pick “Call a spirit”. You can change who comes along in the Book of Tales.",
+"نار العفريت":"Ifrit Fire",
+"ضربة ضل، والروح تفضل تتحرق ٣ أدوار.":"Shadow hit, and the foe burns for 3 turns.",
+"عين القطة":"Cat's Eye",
+"ضربة خفيفة، ودقة الروح تقع درجتين.":"Light hit, and the foe's accuracy drops 2 stages.",
+"خضّة نص الليل":"Midnight Fright",
+"الروح تتجمد دور من الخضة، وهجومها يقل.":"The foe freezes with fright for a turn and its attack drops.",
+"حضن الغولة":"Ghoula's Hug",
+"ضربة ضل جامدة، ونص الضرر يرجعلك صحة.":"Strong Shadow hit. Half the damage comes back to you as health.",
+"آخر ترام":"Last Tram",
+"الترام القديم يعدي فوق أي حد. ضربة قوية على كل العناصر.":"The old tram runs over anyone. Strong against every element.",
+"لدغة سركت":"Serket's Sting",
+"ضربة رمل، والسم يشتغل ٣ أدوار.":"Sand hit, and the poison works for 3 turns.",
+"لعنة المقبرة":"Tomb Curse",
+"لعنة ٣ أدوار، ودفاع الروح يقل.":"A 3-turn curse, and the foe's defence drops.",
+"ضهر الجمل":"Camel's Back",
+"يقف قدامك: نص الضرر بس يوصلك ٣ أدوار.":"Stands in front of you: you take half damage for 3 turns.",
+"موجة الكورنيش":"Corniche Wave",
+"ضربة مية، وسرعة الروح تقل.":"Water hit, and the foe slows down.",
+"خطفة نورس":"Gull Snatch",
+"ضربة سريعة، ودفاع الروح يقل.":"Quick hit, and the foe's defence drops.",
+"حربة الجيش الضايع":"Lost Army Spear",
+"ضربة رمل جامدة.":"Strong Sand hit.",
+"واحة مش موجودة":"False Oasis",
+"الروح تتوه: دقتها تقع درجتين، وأول ضربة توصلك نصها.":"The foe gets lost: its accuracy drops 2 stages, and its next hit does half.",
+"جري الفنك":"Fennec Dash",
+"سرعتك تعلى درجتين، وهجومك درجة.":"Your speed rises 2 stages and your attack 1.",
+"نداء النيل":"Call of the Nile",
+"تنادي الروح باسمها.. فتنام دورين.":"She calls the foe by name… and it's entranced for 2 turns.",
+"درع خبري":"Khepri's Shell",
+"دفاعك يعلى درجتين.":"Your defence rises 2 stages.",
+"حارس الجبانة":"Necropolis Guard",
+"ضربة ضل جامدة.":"Strong Shadow hit.",
+"فك التمساح":"Croc Jaws",
+"ضربة نيل جامدة.":"Strong Nile hit.",
+"بردية الشفا":"Healing Papyrus",
+"ترجّعلك نص صحتك.":"Restores half your health.",
+"عوا الجبل":"Mountain Howl",
+"هجومك يعلى درجتين.":"Your attack rises 2 stages.",
+"انقضاض سينا":"Sinai Dive",
+"ضربة قوية على كل العناصر.":"Strong against every element.",
+"تيار الشعاب":"Reef Current",
+"ضربة نيل، وجزء من الضرر يرجعلك صحة.":"Nile hit. Some of the damage comes back to you as health.",
+"ليزر معكوس":"Turned Laser",
+"ضربة شمس جامدة.. أحسن حاجة ضد الضل.":"Strong Sun hit… the best thing against Shadow.",
+"سحابة دخان":"Smoke Cloud",
+"ضربة ضل، ودقة الروح تقل.":"Shadow hit, and the foe's accuracy drops."};
 
 // ---- js/input.js
 'use strict';
@@ -1415,6 +1595,7 @@ G.EN = {"الهجوم":"Attack",
   function up(k) { held[k] = false; }
 
   window.addEventListener('keydown', e => {
+    if (document.activeElement && document.activeElement.tagName === 'TEXTAREA') return;
     if (document.activeElement && document.activeElement.tagName === 'INPUT') {
       if (e.code === 'Enter') { queue.add('enter-field'); }
       return;
@@ -4061,6 +4242,35 @@ G.EN = {"الهجوم":"Attack",
       lore: 'عبيب، أبوفيس، تعبان الفوضى العملاق. كل ليلة كان بيحاول يبلع مركب رع في العالم السفلي، وكل فجر رع كان بيغلبه.. والشمس تطلع.' },
   };
 
+  // -------- spirit friends: what a freed spirit does when you call it (once per battle) --------
+  // dot = hurts the foe every turn · sleep = foe loses turns · shield = you take half damage
+  D.calls = {
+    ifrit: { name: 'نار العفريت', type: 'shadow', pow: 40, dot: ['burn', 3], fx: 'shadow', desc: 'ضربة ضل، والروح تفضل تتحرق ٣ أدوار.' },
+    blackcat: { name: 'عين القطة', type: 'shadow', pow: 30, foe: ['acc', -2], fx: 'shadow', desc: 'ضربة خفيفة، ودقة الروح تقع درجتين.' },
+    abuRigl: { name: 'خضّة نص الليل', sleep: 1, foe: ['atk', -1], fx: 'debuff', desc: 'الروح تتجمد دور من الخضة، وهجومها يقل.' },
+    umGhoula: { name: 'حضن الغولة', type: 'shadow', pow: 70, drain: .5, fx: 'shadow', desc: 'ضربة ضل جامدة، ونص الضرر يرجعلك صحة.' },
+    tramGhost: { name: 'آخر ترام', type: 'tale', pow: 70, fx: 'hit', desc: 'الترام القديم يعدي فوق أي حد. ضربة قوية على كل العناصر.' },
+    scorpion: { name: 'لدغة سركت', type: 'sand', pow: 35, dot: ['poison', 3], fx: 'sand', desc: 'ضربة رمل، والسم يشتغل ٣ أدوار.' },
+    mummy: { name: 'لعنة المقبرة', dot: ['curse', 3], foe: ['def', -1], fx: 'shadow', desc: 'لعنة ٣ أدوار، ودفاع الروح يقل.' },
+    ghostCamel: { name: 'ضهر الجمل', shield: 3, fx: 'buff', desc: 'يقف قدامك: نص الضرر بس يوصلك ٣ أدوار.' },
+    seaSpirit: { name: 'موجة الكورنيش', type: 'nile', pow: 65, foe: ['spd', -1], fx: 'nile', desc: 'ضربة مية، وسرعة الروح تقل.' },
+    gull: { name: 'خطفة نورس', type: 'tale', pow: 45, foe: ['def', -1], fx: 'hit', desc: 'ضربة سريعة، ودفاع الروح يقل.' },
+    sandSoldier: { name: 'حربة الجيش الضايع', type: 'sand', pow: 80, fx: 'sand', desc: 'ضربة رمل جامدة.' },
+    mirage: { name: 'واحة مش موجودة', foe: ['acc', -2], shield: 1, fx: 'sand', desc: 'الروح تتوه: دقتها تقع درجتين، وأول ضربة توصلك نصها.' },
+    fennec: { name: 'جري الفنك', me: [['spd', 2], ['atk', 1]], fx: 'buff', desc: 'سرعتك تعلى درجتين، وهجومك درجة.' },
+    naddaha: { name: 'نداء النيل', sleep: 2, fx: 'tale', desc: 'تنادي الروح باسمها.. فتنام دورين.' },
+    scarab: { name: 'درع خبري', me: [['def', 2]], fx: 'buff', desc: 'دفاعك يعلى درجتين.' },
+    jackal: { name: 'حارس الجبانة', type: 'shadow', pow: 85, fx: 'shadow', desc: 'ضربة ضل جامدة.' },
+    croc: { name: 'فك التمساح', type: 'nile', pow: 90, fx: 'nile', desc: 'ضربة نيل جامدة.' },
+    reedSpirit: { name: 'بردية الشفا', heal: .5, fx: 'heal', desc: 'ترجّعلك نص صحتك.' },
+    wolf: { name: 'عوا الجبل', me: [['atk', 2]], fx: 'buff', desc: 'هجومك يعلى درجتين.' },
+    eagle: { name: 'انقضاض سينا', type: 'tale', pow: 90, fx: 'hit', desc: 'ضربة قوية على كل العناصر.' },
+    reefSpirit: { name: 'تيار الشعاب', type: 'nile', pow: 70, drain: .4, fx: 'nile', desc: 'ضربة نيل، وجزء من الضرر يرجعلك صحة.' },
+    drone: { name: 'ليزر معكوس', type: 'sun', pow: 95, fx: 'sun', desc: 'ضربة شمس جامدة.. أحسن حاجة ضد الضل.' },
+    smokeSerpent: { name: 'سحابة دخان', type: 'shadow', pow: 75, foe: ['acc', -1], fx: 'shadow', desc: 'ضربة ضل، ودقة الروح تقل.' },
+  };
+  D.dots = { burn: { name: 'محروق', frac: .08 }, poison: { name: 'مسموم', frac: .08 }, curse: { name: 'ملعون', frac: .1 } };
+
   // -------- items --------
   D.items = {
     bread: { name: 'رغيف عيش بلدي', icon: 'bread', price: 10, heal: 25, desc: 'سخن وطالع من الفرن. يرجّع ٢٥ صحة.' },
@@ -4324,7 +4534,7 @@ G.EN = {"الهجوم":"Attack",
       B.npc({ id: 'cafeA', x: 20, y: 25, look: L.cafe, talk: 'saber' });
       B.npc({ id: 'kioskA', x: 26, y: 25, look: L.driver, dir: 2, talk: 'shopKiosk' });
       B.npc({ id: 'driverA', x: 41, y: 28, look: L.driver, dir: 2, talk: 'driver' });
-      B.npc({ id: 'soha1', x: 5, y: 8, look: L.soha, dir: 0, if: () => !f('boss3'), trainer: { flag: 'soha1', noSight: true, name: 'سُهى', bossMusic: true, team: [['seaSpirit', 12], ['gull', 12], ['tramGhost', 13]], money: 400,
+      B.npc({ id: 'soha1', x: 5, y: 8, look: L.soha, dir: 0, if: () => !f('boss3'), talk: 'boss3', trainer: { flag: 'soha1', noSight: true, name: 'سُهى', bossMusic: true, team: [['seaSpirit', 12], ['gull', 12], ['tramGhost', 13]], money: 400,
         before: say('سُهى', 'إنت بقى اللي بهدلت كمال؟ ظريف.', 'أنا سُهى. وعروس البحر دي بتسمع كلامي أنا. ابعد عن الفنار!'),
         after: say('سُهى', '...مستحيل.', 'ماشي. اتفضل قابل العروس بنفسك!'), onWin: 'boss3' } });
       B.npc({ id: 'ta1', x: 30, y: 12, look: L.cult, dir: 2, range: 5, trainer: { flag: 't_alx1', name: 'تابع الكسوف', team: [['seaSpirit', 11], ['gull', 11]], money: 140, before: say('تابع الكسوف', 'الكورنيش ده بتاعنا النهارده!'), after: say('تابع الكسوف', 'الهوا هنا حلو بصراحة.. يمكن أسيب الجماعة وأفتح محل فيشار.') } });
@@ -4495,7 +4705,7 @@ G.EN = {"الهجوم":"Attack",
       B.npc({ id: 'tsn1', x: 10, y: 11, look: L.cult, dir: 3, range: 5, trainer: { flag: 't_sin1', name: 'تابع الكسوف', team: [['wolf', 26], ['eagle', 27]], money: 320, before: say('تابع الكسوف', 'الجبل ده عالي.. وإحنا أعلى!'), after: say('تابع الكسوف', 'أنا عندي رهاب المرتفعات أصلاً.') } });
       B.npc({ id: 'tsn2', x: 29, y: 16, look: L.cult2, dir: 2, range: 4, trainer: { flag: 't_sin2', name: 'تابعة الكسوف', team: [['reefSpirit', 27], ['umGhoula', 27]], money: 320, before: say('تابعة الكسوف', 'البلو هول هيبقى بوابة الضلمة!'), after: say('تابعة الكسوف', 'هو أصلاً بوابة للغطاسين.. خلاص.') } });
       B.npc({ id: 'tsn3', x: 20, y: 30, look: L.cult, dir: 1, range: 4, trainer: { flag: 't_sin3', name: 'تابع الكسوف', team: [['wolf', 27], ['eagle', 27], ['reefSpirit', 28]], money: 340, before: say('تابع الكسوف', 'الخيمة دي هتبقى مقر الجماعة!'), after: say('تابع الكسوف', 'الشيخ سالم هيضربني بالشبشب..') } });
-      B.npc({ id: 'dboss', x: 35, y: 21, sprite: 'spirit', spirit: 'blueDjinn', scale: .42, if: () => f('soha2') && !f('boss7'), talk: 'boss7' });
+      B.npc({ id: 'dboss', x: 35, y: 21, sprite: 'spirit', spirit: 'blueDjinn', scale: .42, if: () => f('soha2') && !f('boss7'), talk: 'sohaTurn' });
     },
   };
 
@@ -4661,6 +4871,49 @@ G.EN = {"الهجوم":"Attack",
   };
   const say = (w, ...t) => t.map(x => [w, x]);
 
+  // ---------------------------------------------------------- current goal (shown in the pause menu)
+  G.goal = function () {
+    const f = G.flag, n = i => G.state.seals.includes(i), at = (...ids) => ids.includes(G.state.map);
+    if (f('ending')) return 'المحروسة في أمان! لف براحتك، وكمّل دفتر الحكايات.';
+    if (!f('prologue')) return 'اسمع حكاية جدو.';
+    if (!n(0)) return 'روح باب زويلة في آخر شارع المعز من تحت، واغلب العفريت اللي حارس الختم.';
+    if (!n(1)) {
+      if (!at('giza', 'pyramid')) return 'اركب الميكروباص مع أسطى رمضان جنب باب زويلة، وروح الجيزة.';
+      if (!f('riddle')) return 'حل فوازير أبو الهول. اللوحات اللي حواليك فيها إجابات.';
+      if (!f('kamal1')) return 'اغلب كمال الضبع. واقف قدام باب الهرم الأكبر.';
+      return 'ادخل الهرم الأكبر من الباب، واطلع لآخر البهو. حارس الهرم معاه الختم التاني.';
+    }
+    if (!n(2)) {
+      if (!at('alex')) return 'اركب الميكروباص وروح إسكندرية.';
+      if (!f('hypatia')) return 'جاوب على سؤالين هيباتيا عند المكتبة عشان الطريق للقلعة يتفتح.';
+      return f('soha1') ? 'كلم سُهى عند قلعة قايتباي، وواجه عروس البحر.' : 'روح قلعة قايتباي وواجه سُهى.';
+    }
+    if (!n(3)) {
+      if (!at('siwa')) return 'اركب الميكروباص وروح سيوة.';
+      if (!f('kamal2')) return 'كمال الضبع سادد الطريق للوحي. اغلبه.';
+      if (!f('oracle')) return 'اسأل الوحي في معبد آمون.';
+      return 'روح شرق لبحر الرمال، وواجه قائد جيش قمبيز.';
+    }
+    if (!n(4)) {
+      if (!at('luxor', 'tomb')) return 'اركب الميكروباص وروح الأقصر.';
+      if (at('tomb')) return 'اوصل لآخر المقبرة، وواجه ضل أنوبيس.';
+      if (!f('laila_lux')) return 'قابل د. ليلى في الكرنك.';
+      return 'اعبر النيل بفلوكة الريس عبده، وادخل المقبرة في وادي الملوك.';
+    }
+    if (!n(5)) {
+      if (!at('aswan')) return 'اركب الميكروباص وروح أسوان.';
+      if (!f('abusimbel')) return 'اعبر للبر الغربي، وادخل معبد أبو سمبل في الشمال.';
+      return 'اركب المركب لجزيرة فيلة من المرسى التاني على البر الشرقي، وواجه سوبك.';
+    }
+    if (!n(6)) {
+      if (!at('sinai')) return 'اركب الميكروباص وروح سيناء.';
+      return f('soha2') ? 'واجه جني البلو هول في دهب.' : 'روح البلو هول في دهب، وواجه سُهى.';
+    }
+    if (!at('capital', 'towertop')) return 'معاك السبع أختام! اركب الميكروباص وروح العاصمة الإدارية.';
+    if (!f('kamal4')) return 'اغلب كمال الضبع قدام البرج الأيقوني.';
+    return f('boss8') ? 'واجه أبوفيس فوق البرج الأيقوني.' : 'اطلع البرج الأيقوني وواجه عزّام.';
+  };
+
   // ---------------------------------------------------------- scripts
   const ST = G.story = {};
 
@@ -4725,7 +4978,7 @@ G.EN = {"الهجوم":"Attack",
     G.ui.toast('🐈  مشمش انضمت ليك!');
     await S.lines([['جدو', 'وخد العيش ده معاك.. ولو تعبت، اقعد على أي قهوة واشرب شاي. الشاي بيرد الروح.']]);
     await S.give('bread', 3);
-    await S.lines([['', 'نصيحة: اضغط «القايمة» عشان تشوف الشنطة ودفتر الحكايات وتحفظ اللعبة.']]);
+    await S.lines([['', 'نصيحة: لو مش عارف تعمل إيه، اضغط «القايمة». هتلاقي هدفك مكتوب، ومعاه الشنطة ودفتر الحكايات وحفظ اللعبة.']]);
     G.audio.play('cairo');
     G.save();
   };
@@ -5052,7 +5305,7 @@ G.EN = {"الهجوم":"Attack",
   ST.sohaTurn = async function () {
     await S.shake(900, 4);
     await S.lines([['', 'المية في البلو هول بدأت تغلي.. وطلع منها عمود مية أزرق عملاق!'], ['سُهى', 'لأ.. لأ! أنا ماطلبتش ده!']]);
-    const ok = await ST.boss7();
+    const ok = G.flag('boss7') || await ST.boss7();
     if (!ok) return;
     await S.lines([
       ['سُهى', 'إنت.. أنقذتني.'],
@@ -5284,14 +5537,17 @@ G.EN = {"الهجوم":"Attack",
       const draw = () => {
         sh.list.innerHTML = '';
         const [st, vis] = windowed(items, sel, opts.max || 7);
-        vis.forEach((it, k) => { const r = el('div', 'opt' + (st + k === sel ? ' sel' : '') + (it.off ? ' off' : ''), (it.html ? G.tr(it.html) : esc(it.label))); r.classList.add('click'); r.addEventListener('pointerdown', ev => { ev.stopPropagation(); if (sel === st + k) { pick(); } else { sel = st + k; draw(); } }); sh.list.appendChild(r); });
+        vis.forEach((it, k) => { const r = el('div', 'opt' + (st + k === sel ? ' sel' : '') + (it.off ? ' off' : ''), (it.html ? G.tr(it.html) : esc(it.label))); r.classList.add('click'); r.addEventListener('pointerdown', ev => { ev.stopPropagation(); if (sel === st + k) { if (!opts.noPick) pick(); } else { sel = st + k; draw(); } }); sh.list.appendChild(r); });
         if (st > 0) sh.list.insertAdjacentHTML('afterbegin', '<div class="hint">▲</div>');
         if (st + (opts.max || 7) < items.length) sh.list.insertAdjacentHTML('beforeend', '<div class="hint">▼</div>');
         render(items[sel], sel);
+        sh.detail.scrollTop = 0; idle = 0;
       };
+      let idle = 0; // text longer than the panel drifts up by itself after a pause
       const pick = () => { G.audio.sfx('select'); pop(w); res(sel); };
       const w = {
-        update() {
+        update(dt) {
+          idle += dt; if (idle > 3) sh.detail.scrollTop = (idle - 3) * 14;
           if (!items.length) { if (I.pressed('b') || I.pressed('a')) { G.audio.sfx('back'); pop(w); res(-1); } if (opts.lr && (I.pressed('left') || I.pressed('right'))) { pop(w); res('tab'); } return; }
           if (I.repeat('down')) { sel = (sel + 1) % items.length; G.audio.sfx('move'); draw(); }
           else if (I.repeat('up')) { sel = (sel - 1 + items.length) % items.length; G.audio.sfx('move'); draw(); }
@@ -5314,11 +5570,12 @@ G.EN = {"الهجوم":"Attack",
       root.appendChild(box);
       const items = [
         { label: '📖  دفتر الحكايات' }, { label: '🏅  الأختام' }, { label: '🎒  الشنطة' }, { label: '🧑  ' + G.state.name },
-        { label: '💾  احفظ' }, { label: (G.settings.sound ? '🔊' : '🔇') + '  ' + G.tr('الصوت') + ': ' + G.tr(G.settings.sound ? 'شغال' : 'مقفول') }, { label: '🌐  ' + (G.isEn() ? 'Language: English' : 'اللغة: العربية') }, { label: '↩  رجوع' },
+        { label: '💾  احفظ' }, { label: (G.settings.sound ? '🔊' : '🔇') + '  ' + G.tr('الصوت') + ': ' + G.tr(G.settings.sound ? 'شغال' : 'مقفول') }, { label: '🌐  ' + (G.isEn() ? 'Language: English' : 'اللغة: العربية') }, { label: '📱  كود الحفظ' }, { label: '↩  رجوع' },
       ];
+      const goal = el('div', 'frame', `<b>🎯 ${esc('هدفك دلوقتي')}:</b> ${esc(G.goal())}`); goal.id = 'goal'; root.appendChild(goal);
       const r = await listWidget(box, items, { start });
-      box.remove();
-      if (r < 0 || r === 7) return;
+      box.remove(); goal.remove();
+      if (r < 0 || r === 8) return;
       if (r === 6) { G.setLang(G.isEn() ? 'ar' : 'en'); continue; }
       start = r;
       if (r === 0) await UI.book();
@@ -5327,7 +5584,50 @@ G.EN = {"الهجوم":"Attack",
       if (r === 3) await UI.hero();
       if (r === 4) { G.save(); G.audio.sfx('select'); UI.toast('💾  اتحفظت!'); }
       if (r === 5) { G.audio.setOn(!G.settings.sound); }
+      if (r === 7) await UI.saveCode();
     }
+  };
+
+  // ---------------------------------------------------------- save code: copy out / paste in
+  function codeBox(title, text, o) {
+    return new Promise(res => {
+      const s = el('div', 'frame sheet click codebox', `<h2>${esc(title)}</h2><p>${esc(text)}</p>`);
+      const ta = el('textarea'); ta.dir = 'ltr'; ta.spellcheck = false; ta.setAttribute('autocapitalize', 'off'); ta.setAttribute('aria-label', G.tr(title));
+      if (o.value) { ta.value = o.value; ta.readOnly = true; }
+      const note = el('div', 'note'); note.setAttribute('aria-live', 'polite');
+      const row = el('div', 'btns'), ok = el('button', '', esc(o.ok)), no = el('button', 'alt', esc('رجوع'));
+      row.append(ok, no); s.append(ta, note, row); root.appendChild(s);
+      const say = t => { note.textContent = G.tr(t); };
+      const close = v => { pop(w); ta.blur(); s.remove(); res(v); };
+      const go = () => o.onOk(ta, say, close);
+      ok.addEventListener('click', go); no.addEventListener('click', () => { G.audio.sfx('back'); close(null); });
+      const w = { update() { if (I.pressed('a')) go(); else if (I.pressed('b')) { G.audio.sfx('back'); close(null); } } };
+      push(w);
+    });
+  }
+  UI.saveCode = function () {
+    G.save();
+    return codeBox('📱 كود الحفظ', 'الكود ده فيه لعبتك كلها. انسخه وابعته لنفسك، وعلى الموبايل التاني اختار «عندي كود حفظ» من أول شاشة.', {
+      value: G.saveCode.make(), ok: 'انسخ الكود',
+      async onOk(ta, say) {
+        let done = false;
+        try { await navigator.clipboard.writeText(ta.value); done = true; } catch (e) { }
+        if (!done) { ta.focus(); ta.select(); try { done = document.execCommand('copy'); } catch (e) { } if (done) ta.blur(); }
+        G.audio.sfx(done ? 'select' : 'bump');
+        say(done ? 'اتنسخ! ابعته لنفسك في رسالة.' : 'النسخ مانفعش هنا. حدد الكود وانسخه بإيدك.');
+      },
+    });
+  };
+  // resolves to a clean game state, or null
+  UI.enterCode = function () {
+    return codeBox('📱 عندي كود حفظ', 'الزق الكود هنا.', {
+      ok: 'كمّل من الكود',
+      onOk(ta, say, close) {
+        const st = G.saveCode.read(ta.value);
+        if (!st) { G.audio.sfx('bump'); say(ta.value.trim() ? 'الكود ده مش كامل. انسخه تاني كله من أوله لآخره.' : 'الزق الكود الأول.'); return; }
+        G.audio.sfx('select'); close(st);
+      },
+    });
   };
 
   // ---------------------------------------------------------- bag
@@ -5355,20 +5655,20 @@ G.EN = {"الهجوم":"Attack",
 
   // ---------------------------------------------------------- book (bestiary + lore)
   UI.book = async function () {
-    let tab = 0;
+    let tab = 0, start = 0;
     while (true) {
       const D = G.data;
       let items, render;
       if (tab === 0) {
         const ids = Object.keys(D.spirits).filter(k => k !== 'apophis' || G.state.book[k]);
         const seen = ids.filter(k => G.state.book[k]).length;
-        var sh = sheet(tx`📖 دفتر الحكايات — <span style="color:var(--faience)">الأرواح</span> <small style="font-size:.6em;color:var(--dim)">(${U.ar(seen)}/${U.ar(ids.length)})</small>`, '◀ ▶ المعالم · ب: رجوع');
-        items = ids.map(k => ({ k, html: G.state.book[k] ? `${esc(D.spirits[k].name)} ${G.state.book[k] === 2 ? '<small>✦</small>' : ''}` : '<span style="opacity:.45">؟؟؟</span>' }));
+        var sh = sheet(tx`📖 دفتر الحكايات — <span style="color:var(--faience)">الأرواح</span> <small style="font-size:.6em;color:var(--dim)">(${U.ar(seen)}/${U.ar(ids.length)})</small>`, tx`أ: خده معاك أو سيبه (${U.ar(G.state.friends.length)}/${U.ar(3)}) · ◀ ▶ المعالم · ب: رجوع`);
+        items = ids.map(k => ({ k, html: G.state.book[k] ? `${G.state.friends.includes(k) ? '🤝 ' : ''}${esc(D.spirits[k].name)} ${G.state.book[k] === 2 && !G.state.friends.includes(k) ? '<small>✦</small>' : ''}` : '<span style="opacity:.45">؟؟؟</span>' }));
         render = it => {
           if (!it) return; const sp = D.spirits[it.k], st = G.state.book[it.k];
           if (!st) { sh.detail.innerHTML = '<h3>؟؟؟</h3>لسه ماقابلتش الروح دي.'; return; }
           const img = G.art.battler(sp.sprite || it.k, 0);
-          sh.detail.innerHTML = `<img src="${img.toDataURL()}" width="${Math.min(110, img.lw * 1.2)}"><h3>${esc(sp.name)}</h3><span class="tag ${D.types[sp.type].css}" style="color:#111">${esc(D.types[sp.type].name)}</span>${G.tr(st === 2 ? '<span class="tag">✦ اتحررت</span>' : '<span class="tag">اتشافت</span>')}<p style="margin:.3em 0 0">${esc(sp.lore)}</p>`;
+          sh.detail.innerHTML = `<img src="${img.toDataURL()}" width="${Math.min(110, img.lw * 1.2)}"><h3>${esc(sp.name)}</h3><span class="tag ${D.types[sp.type].css}" style="color:#111">${esc(D.types[sp.type].name)}</span>${G.tr(st === 2 ? '<span class="tag">✦ اتحررت</span>' : '<span class="tag">اتشافت</span>')}${st === 2 && D.calls[it.k] ? `<p class="call">🤝 <b>${esc(D.calls[it.k].name)}</b>: ${esc(D.calls[it.k].desc)}</p>` : ''}<p style="margin:.3em 0 0">${esc(sp.lore)}</p>`;
         };
       } else {
         const ids = Object.keys(D.lore);
@@ -5381,10 +5681,17 @@ G.EN = {"الهجوم":"Attack",
           sh.detail.innerHTML = `<h3>${esc(l.title)}</h3><span class="tag">${esc(l.region)}</span><p style="margin:.3em 0">${esc(l.hist)}</p>${l.myth ? `<p style="margin:0;color:var(--gold-hi)">✦ ${esc(l.myth)}</p>` : ''}`;
         };
       }
-      const r = await scrollList(sh, items, render, { lr: true, noPick: true });
+      const r = await scrollList(sh, items, render, { lr: true, noPick: tab === 1, start });
       sh.close();
-      if (r === 'tab') { tab = 1 - tab; continue; }
-      return;
+      if (r === 'tab') { tab = 1 - tab; start = 0; continue; }
+      if (r < 0) return;
+      start = r;
+      const k = items[r].k, F = G.state.friends;
+      if (F.includes(k)) { F.splice(F.indexOf(k), 1); UI.toast(tx`«${D.spirits[k].name}» رجع يرتاح.`); }
+      else if (G.state.book[k] !== 2) { G.audio.sfx('bump'); UI.toast('لازم تحرر الروح دي الأول.'); }
+      else if (!D.calls[k]) { G.audio.sfx('bump'); UI.toast('الروح دي أقوى من إنها تمشي وراك.'); }
+      else if (F.length >= 3) { G.audio.sfx('bump'); UI.toast('معاك ٣ خلاص. سيب واحد الأول.'); }
+      else { F.push(k); UI.toast(tx`«${D.spirits[k].name}» هييجي معاك!`); }
     }
   };
 
@@ -6267,6 +6574,8 @@ G.EN = {"الهجوم":"Attack",
     if (f && st.showFoe) {
       const e = mk('hp-foe'); const k = Math.max(0, f.shown / f.max);
       e.innerHTML = tx`<div class="nm"><span>${esc(f.name)}<span class="el ${D.types[f.type].css}">${D.types[f.type].name}</span></span><span class="lv">م${U.ar(f.lv)}</span></div><div class="bar"><i class="${k < .2 ? 'low' : k < .5 ? 'mid' : ''}" style="width:${k * 100}%"></i></div>`;
+      const tags = [f.sleep > 0 && 'متجمد', f.dot && D.dots[f.dot.kind].name].filter(Boolean);
+      if (tags.length) e.insertAdjacentHTML('beforeend', `<div class="fx">${tags.map(x => `<span>${esc(x)}</span>`).join('')}</div>`);
     } else { const e = document.getElementById('hp-foe'); if (e) e.remove(); }
     if (st.showMe) {
       const e = mk('hp-me'); const k = Math.max(0, h.shown / h.max);
@@ -6398,19 +6707,7 @@ G.EN = {"الهجوم":"Attack",
       if (Math.random() * 100 > acc) { await msg(user.isFoe ? 'الضربة جت جنبك!' : tx`«${target.name}» زاغ من الضربة!`); return; }
     }
     if (mv.kind === 'dmg') {
-      await playFx(mv.fx, user, target);
-      const eff = D.eff(mv.type, target.type);
-      const crit = Math.random() < 1 / 14;
-      const A = user.atk * stageMul(user.st.atk), Df = target.def * stageMul(target.st.def);
-      let dmg = ((user.lv * .4 + 2) * mv.pow * (A / Df)) / 18 + 2;
-      dmg = Math.max(1, Math.round(dmg * eff * (crit ? 1.5 : 1) * U.rnd(.86, 1)));
-      target.hp = Math.max(0, target.hp - dmg);
-      await hitReact(target, crit);
-      floatNum(target, dmg, eff > 1 ? '#ffe14d' : eff < 1 ? '#b9aed6' : '#fff');
-      await drainTo(target, target.hp);
-      if (crit) await msg('ضربة جامدة!', { auto: .7 });
-      if (eff > 1) await msg('الضربة دي فعّالة جداً!', { auto: .8 });
-      else if (eff < 1) await msg('الضربة مش مؤثرة أوي..', { auto: .8 });
+      const dmg = await strike(user, target, mv);
       if (mv.drain && target.hp >= 0) { const h = Math.round(dmg * mv.drain); user.hp = Math.min(user.max, user.hp + h); await drainTo(user, user.hp); await msg(tx`«${user.name}» مص طاقة!`, { auto: .7 }); }
       if (mv.side && target.hp > 0) await applyStage(target, mv.side.stat, mv.side.st, true);
     } else if (mv.kind === 'heal') {
@@ -6427,6 +6724,23 @@ G.EN = {"الهجوم":"Attack",
       await playFx(mv.fx === 'tale' ? 'tale' : 'debuff', user, target);
       await applyStage(target, mv.stat, mv.st);
     }
+  }
+  // one damaging hit: effect, crit, element, HP bar. Returns the damage dealt
+  async function strike(user, target, mv) {
+    await playFx(mv.fx, user, target);
+    const eff = D.eff(mv.type, target.type);
+    const crit = Math.random() < 1 / 14;
+    const A = user.atk * stageMul(user.st.atk), Df = target.def * stageMul(target.st.def);
+    let dmg = ((user.lv * .4 + 2) * mv.pow * (A / Df)) / 18 + 2;
+    dmg = Math.max(1, Math.round(dmg * eff * (crit ? 1.5 : 1) * (target.shield > 0 ? .5 : 1) * U.rnd(.86, 1)));
+    target.hp = Math.max(0, target.hp - dmg);
+    await hitReact(target, crit);
+    floatNum(target, dmg, eff > 1 ? '#ffe14d' : eff < 1 ? '#b9aed6' : '#fff');
+    await drainTo(target, target.hp);
+    if (crit) await msg('ضربة جامدة!', { auto: .7 });
+    if (eff > 1) await msg('الضربة دي فعّالة جداً!', { auto: .8 });
+    else if (eff < 1) await msg('الضربة مش مؤثرة أوي..', { auto: .8 });
+    return dmg;
   }
   async function applyStage(who, stat, d, quiet) {
     const old = who.st[stat];
@@ -6487,7 +6801,7 @@ G.EN = {"الهجوم":"Attack",
     st = {
       o, t: 0, parts: [], hero: makeHero(), foe: null, queue: o.foes.map(([id, lv]) => ({ id, lv })),
       trainer: o.trainer, boss: o.boss, showFoe: false, showMe: false, intro: 0, foeIn: 0, trainerX: 1, dark: 0, shake: 0, flash: null,
-      bg: o.bg || (G.world.m && G.world.m.def.region) || 'cairo', faint: 0, heroIn: 0, w0: Math.random() * 400, landT: null,
+      bg: o.bg || (G.world.m && G.world.m.def.region) || 'cairo', faint: 0, called: new Set(), ally: null, allyIn: 0, heroIn: 0, w0: Math.random() * 400, landT: null,
     };
     G.busy++;
     G.audio.play(o.music || (o.trainer ? 'battle' : 'battle'));
@@ -6516,11 +6830,18 @@ G.EN = {"الهجوم":"Attack",
         if (r === 'lose') { result = 'lose'; break; }
         // foe freed
         G.audio.sfx('free');
+        const wasFree = G.state.book[st.foe.id] === 2;
         G.state.book[st.foe.id] = 2;
         await tween(v => st.faint = v, 700);
         st.showFoe = false; hud();
         await msg(st.foe.sp.boss ? tx`«${st.foe.name}» اتهزم!` : tx`«${st.foe.name}» اتحرر ورجع لزمنه!`, { auto: 1 });
         await gainXp(st.foe);
+        { const id = st.foe.id, F = G.state.friends;
+          if (D.calls[id] && !wasFree && F.length < 3) {
+            F.push(id); G.audio.jingle('item');
+            await msg(tx`«${st.foe.name}» عايز يرد الجميل! هييجي لما تنادي عليه 🤝`);
+            if (F.length === 1) await msg('مشمش: في الخناقة اختار «نادي روح». وممكن تغيّر اللي معاك من دفتر الحكايات.');
+          } }
         if (!o.trainer && st.foe.sp.money) { const m = Math.round(st.foe.sp.money * st.foe.lv / 5); if (m) { G.S.money(m); await msg(tx`لقيت ${U.ar(m)} جنيه على الأرض!`, { auto: .9 }); } }
         st.faint = 0;
         if (st.queue.length && o.trainer) { st.trainerX = 0; }
@@ -6550,7 +6871,7 @@ G.EN = {"الهجوم":"Attack",
       // ---- player decision
       let action = null;
       while (!action) {
-        const c = await grid(['⚔️  اتخانق', '🎒  الشنطة', '🐈  اسأل مشمش', '🏃  اهرب'], { prompt: '{P} هيعمل إيه؟', start: lastCmd });
+        const c = await grid(['⚔️  اتخانق', '🎒  الشنطة', '🐈  اسأل مشمش', '🏃  اهرب'].concat(G.state.friends.length ? ['🤝  نادي روح'] : []), { prompt: '{P} هيعمل إيه؟', start: lastCmd });
         lastCmd = c;
         if (c === 0) {
           const ms = G.state.moves;
@@ -6570,6 +6891,13 @@ G.EN = {"الهجوم":"Attack",
           const weak = Object.keys(D.types).find(k => D.types[k].beats === f.type);
           await msg(T.beats ? tx`مشمش: «${f.name}» عنصره «${T.name}». اضربه بـ«${D.types[weak].name}»!` : tx`مشمش: «${f.name}» عنصره «حكاية».. مفيش حاجة بتأثر عليه زيادة. اضرب بأقوى حاجة!`);
           if (T.beats) await msg(tx`مشمش: وخلي بالك.. «${T.name}» بيغلب «${D.types[T.beats].name}».`);
+        } else if (c === 4) {
+          const F = G.state.friends;
+          const fi = await grid(F.map(k => `<span${st.called.has(k) ? ' style="opacity:.4"' : ''}>${esc(D.spirits[k].name)}</span>`), { cls: 'moves', cancel: true, info: k => `<b style="color:var(--gold-hi)">${esc(D.calls[F[k]].name)}</b><br>${esc(st.called.has(F[k]) ? 'ساعدك خلاص في الخناقة دي.' : D.calls[F[k]].desc)}` });
+          if (fi >= 0) {
+            if (st.called.has(F[fi])) { G.audio.sfx('bump'); await msg(tx`«${D.spirits[F[fi]].name}» تعب.. ساعدك مرة في الخناقة دي.`); }
+            else action = { kind: 'call', id: F[fi] };
+          }
         } else if (c === 3) {
           if (st.trainer || st.boss || st.o.noRun) { await msg('مينفعش تهرب من خناقة زي دي!'); continue; }
           const chance = .55 + (h.spd - f.spd) / 60;
@@ -6584,10 +6912,17 @@ G.EN = {"الهجوم":"Attack",
       const heroAct = async () => {
         if (action.kind === 'move') await useMove(h, f, action.mk);
         else if (action.kind === 'item') await useItem(action.it);
+        else if (action.kind === 'call') await callFriend(action.id);
       };
-      const foeAct = async () => { if (f.hp > 0 && h.hp > 0) await useMove(f, h, foeMove); };
+      const foeAct = async () => {
+        if (f.hp <= 0 || h.hp <= 0) return;
+        if (f.sleep > 0) { f.sleep--; await msg(tx`«${f.name}» مش قادر يتحرك!`, { auto: .8 }); hud(); }
+        else await useMove(f, h, foeMove);
+        if (h.shield > 0 && --h.shield === 0) await msg('الحماية خلصت.', { auto: .7 });
+      };
       if (heroFirst) { await heroAct(); if (f.hp > 0) await catAssist(); await foeAct(); }
       else { await foeAct(); if (h.hp > 0) { await heroAct(); if (f.hp > 0) await catAssist(); } }
+      if (h.hp > 0 && f.hp > 0 && f.dot) await dotTick(f);
       G.state.hp = h.hp;
       if (h.hp <= 0) {
         G.audio.sfx('faint');
@@ -6597,6 +6932,40 @@ G.EN = {"الهجوم":"Attack",
       }
       if (f.hp <= 0) return 'win';
     }
+  }
+  // ---- spirit friends
+  async function callFriend(id) {
+    const c = D.calls[id], sp = D.spirits[id], h = st.hero, f = st.foe;
+    st.called.add(id);
+    await msg(tx`{P} نادى على «${sp.name}»!`, { auto: .5 });
+    G.audio.sfx('free');
+    st.ally = sp.sprite || id;
+    await tween(v => st.allyIn = v, 450);
+    await msg(tx`«${sp.name}»: «${c.name}»!`, { auto: .5 });
+    if (c.pow) {
+      const dmg = await strike(h, f, c);
+      if (c.drain) { const a = Math.min(h.max - h.hp, Math.round(dmg * c.drain)); if (a > 0) { h.hp += a; floatNum(h, a, '#7dffb0'); await drainTo(h, h.hp); } }
+    } else if (c.fx === 'heal' || c.fx === 'buff') await playFx(c.fx, h, h);
+    else await playFx(c.fx, h, f);
+    if (c.heal) { const a = Math.min(h.max - h.hp, Math.round(h.max * c.heal)); h.hp += a; floatNum(h, a, '#7dffb0'); await drainTo(h, h.hp); await msg(tx`${'{P}'} رجّع صحته!`, { auto: .7 }); }
+    if (c.shield) { h.shield = c.shield; await msg('{P} محمي! نص الضرر بس هيوصله.', { auto: .9 }); }
+    for (const [stat, d] of c.me || []) await applyStage(h, stat, d, true);
+    if (f.hp > 0) {
+      if (c.foe) await applyStage(f, c.foe[0], c.foe[1], true);
+      if (c.sleep) { f.sleep = f.sp.boss ? 1 : c.sleep; hud(); }
+      if (c.dot) { f.dot = { kind: c.dot[0], n: c.dot[1] }; hud(); await msg(tx`«${f.name}» بقى ${D.dots[c.dot[0]].name}!`, { auto: .8 }); }
+    }
+    await tween(v => st.allyIn = 1 - v, 350);
+    st.ally = null;
+  }
+  async function dotTick(f) {
+    const d = D.dots[f.dot.kind], n = Math.max(1, Math.round(f.max * d.frac * (f.sp.boss ? .5 : 1)));
+    f.hp = Math.max(0, f.hp - n); f.flick = .3; G.audio.sfx('hit');
+    floatNum(f, n, '#c49bff');
+    await drainTo(f, f.hp);
+    await msg(tx`«${f.name}» ${d.name}.. وصحته بتقل!`, { auto: .7 });
+    if (--f.dot.n <= 0) f.dot = null;
+    hud();
   }
   async function catAssist() {
     if (!G.flag('cat') || Math.random() > .2 || st.foe.hp <= 0) return;
@@ -6698,6 +7067,15 @@ G.EN = {"الهجوم":"Attack",
         ctx.restore();
         ctx.globalAlpha = 1;
         if (st.faint > 0 && Math.random() < .6) addP({ x: ex + U.rnd(-20, 20), y: ey - U.rnd(0, 50), vy: -50, life: .8, kind: 'glyph', n: U.irnd(0, 7), col: '#ffe39a' });
+      }
+      // spirit friend: rises beside the hero, half-transparent and gold-lit
+      if (st.ally && st.allyIn > 0.01) {
+        const img = G.art.battler(st.ally, Math.floor(t * 2) % 2), s = .8 * sc, w = img.lw * s, h = img.lh * s;
+        const ax = W * .47, ay = H * .66 + (1 - st.allyIn) * 24 + Math.sin(t * 3) * 1.5;
+        const g = ctx.createRadialGradient(ax, ay - h * .5, 2, ax, ay - h * .5, w * .8);
+        g.addColorStop(0, 'rgba(255,225,140,.55)'); g.addColorStop(1, 'rgba(255,225,140,0)');
+        ctx.globalAlpha = st.allyIn; ctx.fillStyle = g; ctx.fillRect(ax - w, ay - h * 1.4, w * 2, h * 1.8);
+        ctx.globalAlpha = st.allyIn * .9; ctx.drawImage(img, ax - w / 2, ay - h, w, h); ctx.globalAlpha = 1;
       }
       // hero (back view)
       {
@@ -6958,11 +7336,19 @@ G.EN = {"الهجوم":"Attack",
     const has = G.hasSave();
     while (true) {
       const snd = G.tr('الصوت') + ': ' + G.tr(G.settings.sound ? 'شغال' : 'مقفول'), lng = 'اللغة / Language: ' + (G.isEn() ? 'English' : 'العربية');
-      const opts = has ? ['كمّل الرحلة', 'لعبة جديدة', lng, snd] : ['لعبة جديدة', lng, snd];
+      const code = 'عندي كود حفظ';
+      const opts = has ? ['كمّل الرحلة', 'لعبة جديدة', code, lng, snd] : ['لعبة جديدة', code, lng, snd];
       const i = await G.ui.choose(opts, { cancel: false });
       const pick = opts[i];
       if (pick === snd) { G.audio.setOn(!G.settings.sound); continue; }
       if (pick === lng) { G.setLang(G.isEn() ? 'ar' : 'en'); box.querySelector('.sub').outerHTML = G.isEn() ? '<div class="sub">The Seals of Al-Mahrousa · a magical tale on the streets of Egypt</div>' : '<div class="sub">حكاية سحرية في شوارع مصر</div>'; continue; }
+      if (pick === code) {
+        const st = await G.ui.enterCode();
+        if (!st) continue;
+        if (G.hasSave() && await G.ui.choose(['أيوه، استبدلها', 'لأ'], { title: 'اللعبة المحفوظة هنا هتتمسح. متأكد؟' }) !== 0) continue;
+        G.state = st; G.mendSave(st); G.save();
+        box.remove(); await startGame(false); return;
+      }
       box.remove();
       if (pick === 'كمّل الرحلة' && G.load()) { await startGame(false); return; }
       await newGame(); return;
@@ -6991,7 +7377,7 @@ G.EN = {"الهجوم":"Attack",
   // ---------------------------------------------------------- loop
   let last = performance.now();
   function frame(ts) {
-    let dt = (ts - last) / 1000; last = ts;
+    let dt = Math.max(0, (ts - last) / 1000); last = ts; // the first frame can be stamped before boot
     // adaptive quality: drop the costliest post effects if the device can't hold ~45fps
     G._ft = (G._ft || .016) * .97 + dt * .03;
     if (!G.lowFx && G.frame > 120 && G._ft > .024) { G.lowFx = true; }
