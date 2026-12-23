@@ -199,8 +199,10 @@
     let placed = false;
     for (const [dx, dy] of [DIRS[P.dir].map(v => -v), [1, 0], [-1, 0], [0, 1], [0, -1]]) { if (!W.blocked(P.x + dx, P.y + dy)) { W.place(c, P.x + dx, P.y + dy); placed = true; break; } }
     if (!placed) W.place(c, P.x, P.y);
-    m.ents.push(c);
+    m.ents.push(c); W.lightCat();
   };
+  // in Bastet's form Meshmesh lights up dark places
+  W.lightCat = () => { if (W.cat) W.cat.def = { ...(W.cat.def || {}), glow: G.catStage() === 2 ? 34 : 0 }; };
   W.ent = function (who) {
     if (!who || who === 'player') return W.player;
     if (typeof who === 'object') return who;
@@ -389,6 +391,7 @@
       else if (!G.busy) { onPlayerArrive(); }
     }
     if (!P.moving && !G.busy && !G.ui.active()) {
+      if (W.cat && G.fx.fade <= 0 && G.catReady()) { P.moving = false; G.run('catEvolve'); return; }
       if (I.pressed('start')) { G.audio.sfx('select'); G.run(() => G.ui.pause()); }
       else if (I.pressed('a')) { interact(); }
       else {
@@ -627,7 +630,9 @@
     const g = ctx.createRadialGradient(X + 8, Y + 14.5, 0, X + 8, Y + 14.5, 7);
     g.addColorStop(0, 'rgba(20,8,30,.42)'); g.addColorStop(1, 'rgba(20,8,30,0)');
     ctx.save(); ctx.translate(X + 8, Y + 14.5); ctx.scale(1, .45); ctx.translate(-(X + 8), -(Y + 14.5)); ctx.fillStyle = g; ctx.fillRect(X, Y + 7, 16, 15); ctx.restore();
-    if (e.isCat) { const s = G.art.cat(e.dir, e.moving ? (e.frame ? 1 : 0) : (Math.floor(W.t * 1.5) % 4 === 0 ? 1 : 0), undefined, KW()); ctx.drawImage(s, X - .5, Y - 1.5, 17, 17); return; }
+    if (e.isCat) {
+      if (G.catStage() === 2) glowDot(ctx, X + 8, Y + 8, 15, '255,212,110', .42 + Math.sin(W.t * 2.4) * .08);
+      const s = G.art.cat(e.dir, e.moving ? (e.frame ? 1 : 0) : (Math.floor(W.t * 1.5) % 4 === 0 ? 1 : 0), G.catLook(), KW()); ctx.drawImage(s, X - .5, Y - 1.5, 17, 17); return; }
     if (e.sprite) { const sp = G.entSprites[e.sprite]; if (sp) sp(ctx, X, Y, e, W.t); return; }
     if (!e.look) return;
     // idle "breathing": 1px bob every couple of seconds for standing characters

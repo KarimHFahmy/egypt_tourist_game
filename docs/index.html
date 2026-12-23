@@ -1567,7 +1567,26 @@ G.EN = {"الهجوم":"Attack",
 "ليزر معكوس":"Turned Laser",
 "ضربة شمس جامدة.. أحسن حاجة ضد الضل.":"Strong Sun hit… the best thing against Shadow.",
 "سحابة دخان":"Smoke Cloud",
-"ضربة ضل، ودقة الروح تقل.":"Shadow hit, and the foe's accuracy drops."};
+"ضربة ضل، ودقة الروح تقل.":"Shadow hit, and the foe's accuracy drops.",
+"التميمة لمعت فجأة.. ومشمش وقفت مكانها.":"The amulet suddenly gleams… and Meshmesh stops in her tracks.",
+"إيه ده؟ أنا حاسة بحاجة غريبة.. ومش جوع المرة دي!":"What's this? I feel something strange… and it isn't hunger this time!",
+"الأختام السبعة نوّروا مرة واحدة.. والنور كله راح لمشمش!":"All seven seals light up at once… and the light all flows into Meshmesh!",
+"سامعة صوت.. بيناديني باسم قديم أوي.":"I hear a voice… calling me by a very old name.",
+"مشمش بقت «قطة المعبد»!":"Meshmesh became the Temple Cat!",
+"دهب؟ وحلق كمان؟! أخيراً حد فهم قيمتي.":"Gold? And an earring too?! Finally, someone understands my worth.",
+"جدو كان عنده حق.. أنا من نسل «باستت». من النهارده هساعدك أكتر في الخناقات، وخربشتي بقت أجمد.":"Grandpa was right… I really do descend from Bastet. From today I'll help you more in battle, and my claws hit harder.",
+"مشمش بقت في «هيئة باستت»!":"Meshmesh took on Bastet's form!",
+"باستت":"Bastet",
+"يا بنت بناتي.. احرسي الشمس زي ما حرسناها. وكلي كويس.":"Daughter of my daughters… guard the sun as we once did. And eat well.",
+"أنا بقيت زيها.. بس لسه أنا برضه. ولسه عايزة سمك.":"I'm like her now… but I'm still me. And I still want fish.",
+"القطط بسبع أرواح يا بطل. لو وقعت في خناقة، هديك روح من بتوعي. مرة واحدة في كل خناقة!":"In Egypt, cats have seven lives, champ. If you fall in battle, I'll give you one of mine. Once per battle!",
+"{P} كان هيقع...":"{P} was about to fall…",
+"مشمش: لسه بدري! خد روح من السبعة بتوعي.":"Meshmesh: Not yet! Take one of my seven lives.",
+"الطوق ده دهب عيار ٢٤. متلمسوش بإيدك وهي كلها طحينة.":"This collar is 24-carat gold. No touching it with tahini all over your hands.",
+"بقيت قطة معبد.. يعني تصحّيني بالراحة، وتقدم السمك في طبق.":"I'm a temple cat now… so wake me gently, and serve my fish on a plate.",
+"أنا بنوّر في الضلمة دلوقتي. وفّرنا فلوس الكشاف.":"I glow in the dark now. Think of what we'll save on torches.",
+"القطط بسبع أرواح.. وأنا مستعدة أسلّفك واحدة. سلف، مش هدية!":"Cats have seven lives… and I'm willing to lend you one. Lend, not give!",
+"كل ليلة كانت قطة بتقفلك. والليلة دي.. دوري أنا.":"Every night, a cat stood in your way. And tonight… it's my turn."};
 
 // ---- js/input.js
 'use strict';
@@ -3236,7 +3255,9 @@ G.EN = {"الهجوم":"Attack",
     const K = kit(c), { ell, rr, poly, lin, rad, line, px } = K;
     const black = look === 'black';
     const B = black ? '#2a2733' : '#ec9a42', L = black ? '#4a4558' : '#f8c47a', D = black ? '#16131c' : '#b8641e', belly = black ? '#3a3644' : '#fde6c4';
-    const eye = '#7ee06a', pink = '#f29aa0';
+    const eye = look === 'bastet' ? '#ffd84a' : '#7ee06a', pink = '#f29aa0';
+    const gold = '#ffcf3f', goldD = '#b9791a', blue = '#23b5b0', temple = look === 'temple' || look === 'bastet', bastet = look === 'bastet';
+    const disc = (x, y) => { ell(x, y, 3.3, 3.3, goldD); ell(x, y, 2.7, 2.7, '#ff8a3a'); ell(x - .6, y - .7, 1.2, 1.1, '#ffd27a'); };
     const st = fr === 1;
     c.save(); c.translate(1, 1);
     if (dir === 0 || dir === 1) {
@@ -3247,17 +3268,25 @@ G.EN = {"الهجوم":"Attack",
       if (!back) ell(16, 25.5, 4.6, 4.6, belly);
       rr(10, 25.5 + (st ? -.8 : 0), 3.6, 5.4, 1.6, B); rr(18.4, 25.5 + (st ? 0 : -.8), 3.6, 5.4, 1.6, B);
       ell(11.8, 30.8, 2.3, 1.4, back ? D : belly); ell(20.2, 30.8, 2.3, 1.4, back ? D : belly);
+      if (temple) { // broad collar: gold, faience, gold
+        ell(16, 20.2, bastet ? 7.2 : 6.6, bastet ? 4.6 : 3.2, goldD); ell(16, 19.8, bastet ? 6.8 : 6.2, bastet ? 4 : 2.7, gold);
+        ell(16, 19.2, 5.6, bastet ? 3.1 : 2, blue); ell(16, 18.4, 5, 2.2, gold);
+        if (!back) ell(16, bastet ? 23.6 : 22.2, 1.3, 1.3, bastet ? '#ff8a3a' : blue);
+      }
+      if (bastet) { for (const x of [11.8, 20.2]) rr(x - 2.1, 28, 4.2, 1.6, .5, gold); disc(16, 4.6); line(back ? [18.6, 15.4, 17.6, 17] : [27.4, 19.6, 29.6, 19], gold, 1.6); }
       poly([8.4, 11, 9.5, 2.8, 14.5, 8.5], B); poly([23.6, 11, 22.5, 2.8, 17.5, 8.5], B);
       if (!back) { poly([9.8, 9.5, 10.4, 5, 13, 8.4], pink); poly([22.2, 9.5, 21.6, 5, 19, 8.4], pink); }
       ell(16, 13.5, 8, 7, rad(16, 13.5, 8, B));
       // tabby stripes
       for (const [x, y, w] of [[14.6, 7.2, 1], [16.6, 7, 1], [12.6, 8, .8], [18.8, 8, .8]]) px(x, y, w, 3, D);
-      if (back) { for (let i = 0; i < 4; i++) px(11 + i * 3, 19 + (i % 2), 1.4, 5, D); }
+      if (back) { for (let i = 0; i < 4; i++) px(11 + i * 3, (temple ? bastet ? 24.4 : 23 : 19) + (i % 2), 1.4, temple ? 3 : 5, D); }
       else {
         ell(16, 16.5, 3.6, 2.4, black ? '#3a3644' : '#fbe1bd');
+        if (bastet) for (const [x, d] of [[12.4, -1], [19.6, 1]]) line([x - 1.8 * d, 11.6, x + 1.6 * d, 12.6, x + 4 * d, 12], '#1c2c5a', 1.1);
         for (const x of [12.4, 19.6]) { ell(x, 13.2, 2, 2.4, eye); px(x - .3, 11.4, .8, 3.6, '#101010'); px(x + .5, 12, .8, .8, '#fff'); }
         poly([15, 15.6, 17, 15.6, 16, 16.8], pink);
         line([16, 16.8, 14.8, 17.8], D, .6); line([16, 16.8, 17.2, 17.8], D, .6);
+        if (temple) { ell(23.4, 8.6, 1.5, 1.7, goldD); ell(23.4, 8.4, 1, 1.2, gold); }
         line([11, 16.4, 5.5, 15.5], 'rgba(255,255,255,.9)', .5); line([21, 16.4, 26.5, 15.5], 'rgba(255,255,255,.9)', .5);
       }
     } else {
@@ -3266,12 +3295,16 @@ G.EN = {"الهجوم":"Attack",
       ell(16, 25, 5, 3.6, belly);
       for (const [x, o] of [[11, 0], [15, 1], [21, 0], [25, 1]]) rr(x - 1.6, 25 + ((o ^ (st ? 1 : 0)) ? -.8 : 0), 3.4, 6, 1.5, o ? D : B);
       for (let i = 0; i < 3; i++) px(17 + i * 3.4, 16.8, 1.3, 4.6, D);
+      if (temple) { ell(12.6, 19.6, 3.4, bastet ? 4.2 : 3.4, goldD); ell(12.4, 19.4, 2.8, bastet ? 3.6 : 2.8, gold); ell(12.8, 19.4, 1.5, bastet ? 2.8 : 2, blue); }
+      if (bastet) { for (const x of [11, 25]) rr(x - 1.9, 28, 4, 1.5, .5, gold); disc(11, 4.4); line([28.6, 14.6, 31, 14.6], gold, 1.6); }
       poly([6, 9.5, 6.6, 2, 11, 7.5], B); poly([12, 9, 13.5, 2.5, 16.4, 9], B); poly([7.2, 8.4, 7.6, 4.2, 10, 7.4], pink);
       ell(10, 13.5, 7.2, 6.6, rad(10, 13.5, 7, B));
       px(9, 7.5, 1, 3, D); px(11, 7.4, 1, 3, D);
       ell(5.4, 16, 3, 2.2, black ? '#3a3644' : '#fbe1bd');
       ell(7, 12.8, 1.7, 2.3, eye); px(6.6, 11, .8, 3.6, '#101010'); px(7.4, 11.7, .7, .7, '#fff');
       poly([2.4, 15, 3.6, 14.4, 3.4, 16], pink);
+      if (bastet) line([5.6, 11.4, 8.6, 12.2, 10.8, 11.6], '#1c2c5a', 1);
+      if (temple) { ell(15.6, 7.6, 1.5, 1.7, goldD); ell(15.6, 7.4, 1, 1.2, gold); }
       line([5, 16.6, .5, 16], 'rgba(255,255,255,.9)', .5);
     }
     c.restore();
@@ -5019,6 +5052,8 @@ G.EN = {"الهجوم":"Attack",
       'البرج الأيقوني في العاصمة. ده آخر مشوار يا بطل.',
     ];
     const extra = ['مياو.', 'أنا مش جعانة.. أنا بس "مستعدة للأكل".', 'عارف إن المصريين القدما كانوا بيحلقوا حواجبهم حزن لما القطة تموت؟ احترام!', 'لو تعبت، أي قهوة فيها معلم بيرجّعلك صحتك.', 'دوس على «ب» وانت ماشي عشان تجري.'];
+    if (G.catStage() === 1) extra.push('الطوق ده دهب عيار ٢٤. متلمسوش بإيدك وهي كلها طحينة.', 'بقيت قطة معبد.. يعني تصحّيني بالراحة، وتقدم السمك في طبق.');
+    if (G.catStage() === 2) extra.push('أنا بنوّر في الضلمة دلوقتي. وفّرنا فلوس الكشاف.', 'القطط بسبع أرواح.. وأنا مستعدة أسلّفك واحدة. سلف، مش هدية!');
     await S.lines([['مشمش', G.flag('ending') ? 'إحنا أنقذنا مصر.. ودلوقتي عايزة أنام ٢٠ ساعة.' : hints[Math.min(n, 7)]], ['مشمش', U.pick(extra)]]);
   };
 
@@ -5388,6 +5423,7 @@ G.EN = {"الهجوم":"Attack",
       await S.learn('ra_disk');
     }
     await S.lines(say('أبوفيس', 'الشمس.. هبلعها.. زي كل ليلة!'));
+    if (G.catStage() === 2) await S.say('مشمش', 'كل ليلة كانت قطة بتقفلك. والليلة دي.. دوري أنا.');
     const r2 = await S.battle({ foes: [['apophis', 40]], boss: true, music: 'boss', noRun: true, bg: 'eclipse' });
     if (r2 !== 'win') return;
     G.flag('boss9', true);
@@ -5449,10 +5485,10 @@ G.EN = {"الهجوم":"Attack",
     'طنط سعاد': 'umm2', 'بتاع الدرة': 'vendor', 'أحمد': 'kid', 'ست سيوية': 'siwanW', 'بياع البلح': 'kid', 'عم الطيب': 'saidi2', 'ماجد': 'kid', 'عم إدريس': 'nubianM',
     'سليمان': 'kid', 'واحد طالع الجبل': 'tourist2', 'موظف': 'suit', 'أمن': 'police', 'ليلى الصغيرة': 'kid2', 'بتاع البردي': 'kid',
   };
-  let catURL = null;
+  const catURL = {};
   function portraitFor(who) {
     if (!who) return null;
-    if (who === 'مشمش') { if (!catURL) { const s = G.art.cat(0, 0); const [c, x] = U.canvas(96, 96); x.drawImage(s, 1, 2, 32, 30, 0, 6, 96, 90); catURL = c.toDataURL(); } return catURL; }
+    if (who === 'مشمش') { const cs = G.catStage(); if (!catURL[cs]) { const s = G.art.cat(0, 0, G.catLook()); const [c, x] = U.canvas(96, 96); x.drawImage(s, 1, 2, 32, 30, 0, 6, 96, 90); catURL[cs] = c.toDataURL(); } return catURL[cs]; }
     let look = null;
     if (who === 'سُهى') look = G.flag('sohaTurn') ? G.L.sohaGood : G.L.soha;
     else if (SPEAKERS[who]) look = G.L[SPEAKERS[who]];
@@ -6025,8 +6061,10 @@ G.EN = {"الهجوم":"Attack",
     let placed = false;
     for (const [dx, dy] of [DIRS[P.dir].map(v => -v), [1, 0], [-1, 0], [0, 1], [0, -1]]) { if (!W.blocked(P.x + dx, P.y + dy)) { W.place(c, P.x + dx, P.y + dy); placed = true; break; } }
     if (!placed) W.place(c, P.x, P.y);
-    m.ents.push(c);
+    m.ents.push(c); W.lightCat();
   };
+  // in Bastet's form Meshmesh lights up dark places
+  W.lightCat = () => { if (W.cat) W.cat.def = { ...(W.cat.def || {}), glow: G.catStage() === 2 ? 34 : 0 }; };
   W.ent = function (who) {
     if (!who || who === 'player') return W.player;
     if (typeof who === 'object') return who;
@@ -6215,6 +6253,7 @@ G.EN = {"الهجوم":"Attack",
       else if (!G.busy) { onPlayerArrive(); }
     }
     if (!P.moving && !G.busy && !G.ui.active()) {
+      if (W.cat && G.fx.fade <= 0 && G.catReady()) { P.moving = false; G.run('catEvolve'); return; }
       if (I.pressed('start')) { G.audio.sfx('select'); G.run(() => G.ui.pause()); }
       else if (I.pressed('a')) { interact(); }
       else {
@@ -6453,7 +6492,9 @@ G.EN = {"الهجوم":"Attack",
     const g = ctx.createRadialGradient(X + 8, Y + 14.5, 0, X + 8, Y + 14.5, 7);
     g.addColorStop(0, 'rgba(20,8,30,.42)'); g.addColorStop(1, 'rgba(20,8,30,0)');
     ctx.save(); ctx.translate(X + 8, Y + 14.5); ctx.scale(1, .45); ctx.translate(-(X + 8), -(Y + 14.5)); ctx.fillStyle = g; ctx.fillRect(X, Y + 7, 16, 15); ctx.restore();
-    if (e.isCat) { const s = G.art.cat(e.dir, e.moving ? (e.frame ? 1 : 0) : (Math.floor(W.t * 1.5) % 4 === 0 ? 1 : 0), undefined, KW()); ctx.drawImage(s, X - .5, Y - 1.5, 17, 17); return; }
+    if (e.isCat) {
+      if (G.catStage() === 2) glowDot(ctx, X + 8, Y + 8, 15, '255,212,110', .42 + Math.sin(W.t * 2.4) * .08);
+      const s = G.art.cat(e.dir, e.moving ? (e.frame ? 1 : 0) : (Math.floor(W.t * 1.5) % 4 === 0 ? 1 : 0), G.catLook(), KW()); ctx.drawImage(s, X - .5, Y - 1.5, 17, 17); return; }
     if (e.sprite) { const sp = G.entSprites[e.sprite]; if (sp) sp(ctx, X, Y, e, W.t); return; }
     if (!e.look) return;
     // idle "breathing": 1px bob every couple of seconds for standing characters
@@ -6943,6 +6984,7 @@ G.EN = {"الهجوم":"Attack",
       if (heroFirst) { await heroAct(); if (f.hp > 0) await catAssist(); await foeAct(); }
       else { await foeAct(); if (h.hp > 0) { await heroAct(); if (f.hp > 0) await catAssist(); } }
       if (h.hp > 0 && f.hp > 0 && f.dot) await dotTick(f);
+      if (h.hp <= 0 && G.catStage() === 2 && !st.catLife) await catLife(h);
       G.state.hp = h.hp;
       if (h.hp <= 0) {
         G.audio.sfx('faint');
@@ -6987,14 +7029,27 @@ G.EN = {"الهجوم":"Attack",
     if (--f.dot.n <= 0) f.dot = null;
     hud();
   }
+  // Bastet's form: cats have seven souls, and Meshmesh lends one (once per battle)
+  async function catLife(h) {
+    st.catLife = true;
+    await msg('{P} كان هيقع...', { auto: .8 });
+    G.audio.sfx('meow'); st.catJump = 1;
+    st.flash = { col: '255,225,130', a: .8 }; G.audio.jingle('heal');
+    await playFx('heal', h, h);
+    h.hp = Math.round(h.max * .35); floatNum(h, h.hp, '#7dffb0');
+    await drainTo(h, h.hp);
+    st.catJump = 0;
+    await msg('مشمش: لسه بدري! خد روح من السبعة بتوعي.');
+  }
   async function catAssist() {
-    if (!G.flag('cat') || Math.random() > .2 || st.foe.hp <= 0) return;
+    const help = D.catHelp[G.catStage()];
+    if (!G.flag('cat') || Math.random() > help.chance || st.foe.hp <= 0) return;
     const f = st.foe; G.audio.sfx('meow');
     st.catJump = 1;
     await U.wait(250);
-    const dmg = Math.max(2, Math.round(f.max * .07));
+    const dmg = Math.max(2, Math.round(f.max * (f.sp.boss ? Math.min(help.dmg, .08) : help.dmg)));
     f.hp = Math.max(0, f.hp - dmg);
-    await playFx('hit', st.hero, f);
+    await playFx(G.catStage() === 2 ? 'sun' : 'hit', st.hero, f);
     floatNum(f, dmg, '#ffb35a');
     await drainTo(f, f.hp);
     st.catJump = 0;
@@ -7106,8 +7161,13 @@ G.EN = {"الهجوم":"Attack",
         ctx.drawImage(img, px - w / 2, py - h * .78 + Math.sin(t * 1.5), w, h);
         ctx.globalAlpha = 1;
         if (G.flag('cat')) {
-          const ci = G.art.cat(1, Math.floor(t * 1.4) % 4 === 0 ? 1 : 0, undefined, Math.max(1, Math.round(1.1 * G.R * sc))), cs = 2.2 * sc;
+          const ci = G.art.cat(1, Math.floor(t * 1.4) % 4 === 0 ? 1 : 0, G.catLook(), Math.max(1, Math.round((G.catStage() === 2 ? 1.35 : 1.1) * G.R * sc))), cs = (G.catStage() === 2 ? 2.7 : 2.2) * sc;
           const jy = st.catJump ? -18 : 0;
+          if (G.catStage() === 2) {
+            const gx = px + w * .45 + ci.lw * cs / 2, gy = py - ci.lh * cs * .45 + 10 + jy, r = ci.lw * cs * .8, g = ctx.createRadialGradient(gx, gy, 2, gx, gy, r);
+            g.addColorStop(0, `rgba(255,214,110,${.55 + Math.sin(t * 2.4) * .1})`); g.addColorStop(1, 'rgba(255,214,110,0)');
+            ctx.fillStyle = g; ctx.fillRect(gx - r, gy - r, r * 2, r * 2);
+          }
           ctx.drawImage(ci, px + w * .45, py - ci.lh * cs + 10 + jy, ci.lw * cs, ci.lh * cs);
         }
       }
@@ -7287,6 +7347,125 @@ G.EN = {"الهجوم":"Attack",
   };
 })();
 
+// ---- js/evolve.js
+'use strict';
+// ============================================================
+//  Evolve — Meshmesh grows with the seals she helps to win
+//  street cat → temple cat (3 seals) → Bastet's form (7 seals)
+// ============================================================
+(function () {
+  const S = G.S, LOOK = [undefined, 'temple', 'bastet'];
+  G.catStage = () => !G.state ? 0 : G.flag('bastet') ? 2 : G.flag('temple') ? 1 : 0;
+  G.catLook = () => LOOK[G.catStage()];
+  // how she helps in battle: chance per turn, damage as a share of the foe's health
+  G.data.catHelp = [{ chance: .2, dmg: .07 }, { chance: .35, dmg: .1 }, { chance: .45, dmg: .12 }];
+
+  const due = () => { const n = G.state.seals.length, s = G.catStage(); return n >= 7 && s < 2 ? 2 : n >= 3 && s < 1 ? 1 : 0; };
+  let tried = 0, game = null; // never loop if a scene fails; it is offered again next time the game opens
+  G.catReady = () => { if (game !== G.state) { game = G.state; tried = 0; } const d = due(); return d > tried ? d : 0; };
+
+  // ---------------------------------------------------------- transformation scene
+  const sil = new WeakMap();
+  function white(img) {
+    let c = sil.get(img); if (c) return c;
+    let x; [c, x] = U.canvas(img.width, img.height);
+    x.drawImage(img, 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = '#fff6d8'; x.fillRect(0, 0, c.width, c.height);
+    sil.set(img, c); return c;
+  }
+  const DUR = 4.2; // seconds until the reveal
+  function transform(from, to) {
+    const scene = { t: 0, done: false, motes: [], next: .5,
+      update(dt) {
+        this.t += dt;
+        if (this.t < DUR) {
+          if (this.t > this.next) { G.audio.sfx('buff'); this.next += Math.max(.35, .9 - this.t * .15); }
+          if (Math.random() < dt * 40) { const a = Math.random() * 6.3; this.motes.push({ a, r: 90, t: 0, life: 1.1, inn: true }); }
+        } else if (!this.done) {
+          this.done = true; S.flash('#fff3c4', 1); G.audio.jingle('seal'); G.audio.sfx('meow');
+          for (let i = 0; i < 40; i++) this.motes.push({ a: i / 40 * 6.3, r: 10, t: 0, life: U.rnd(.8, 1.6), v: U.rnd(40, 95) });
+        }
+        for (const m of this.motes) m.t += dt;
+        this.motes = this.motes.filter(m => m.t < m.life);
+      },
+      draw(ctx) {
+        const W = G.W, H = G.H, t = this.t, cx = W / 2, cy = H * .4, k = Math.min(1, t / DUR);
+        const bg = ctx.createRadialGradient(cx, cy, 5, cx, cy, Math.hypot(W, H) * .6);
+        bg.addColorStop(0, this.done ? '#8a5a1a' : '#4a2a6e'); bg.addColorStop(.5, this.done ? '#3a1c30' : '#1f1238'); bg.addColorStop(1, '#0b0618');
+        ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+        ctx.save(); ctx.translate(cx, cy); ctx.rotate(t * .12); // sun rays
+        ctx.fillStyle = `rgba(255,215,120,${.05 + .13 * k})`;
+        for (let i = 0; i < 12; i++) { ctx.rotate(Math.PI / 6); ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-14, -W); ctx.lineTo(14, -W); ctx.fill(); }
+        ctx.restore();
+        const s = Math.min(6, H / 32), size = 17 * s, px = Math.max(1, Math.round(s * G.R / 2));
+        const at = (look, alpha, light, grow = 1) => {
+          const img = G.art.cat(0, Math.floor(t * 1.4) % 4 === 0 ? 1 : 0, look, px), w = size * grow, x = cx - w / 2, y = cy + size * .45 - w;
+          if (alpha <= 0) return;
+          ctx.globalAlpha = alpha; ctx.drawImage(img, x, y, w, w);
+          if (light > 0) { ctx.globalAlpha = alpha * light; ctx.drawImage(white(img), x, y, w, w); }
+          ctx.globalAlpha = 1;
+        };
+        const glow = ctx.createRadialGradient(cx, cy, 2, cx, cy, size * .9);
+        glow.addColorStop(0, `rgba(255,225,140,${.2 + .5 * k})`); glow.addColorStop(1, 'rgba(255,225,140,0)');
+        ctx.fillStyle = glow; ctx.fillRect(cx - size, cy - size, size * 2, size * 2);
+        if (this.done) { const q = Math.min(1, (t - DUR) / .5); at(to, 1, 1 - q, 1 + .15 * Math.exp(-q * 4) * Math.cos(q * 9)); }
+        else {
+          // she turns to light, then the two shapes melt into each other, slowly at first (soft swaps, no strobing)
+          const light = Math.min(1, t / 1.2), swap = t < 1.4 ? 0 : (1 - Math.cos((t - 1.4) * (2.2 + (t - 1.4) * 1.1))) / 2;
+          at(from, 1 - swap, light); at(to, swap, 1);
+        }
+        for (const m of this.motes) {
+          const q = m.t / m.life, r = m.inn ? m.r * (1 - q) : m.r + m.v * m.t;
+          ctx.globalAlpha = m.inn ? q : 1 - q; ctx.fillStyle = '#ffe39a';
+          const x = Math.round(cx + Math.cos(m.a) * r), y = Math.round(cy + Math.sin(m.a) * r * .8);
+          ctx.fillRect(x, y - 1, 1, 3); ctx.fillRect(x - 1, y, 3, 1);
+        }
+        ctx.globalAlpha = 1;
+      },
+    };
+    return scene;
+  }
+
+  G.story.catEvolve = async function () {
+    const to = due(); if (!to) return;
+    tried = to;
+    const from = G.catLook();
+    await U.wait(300);
+    await S.emote('cat', '!', 600);
+    await S.lines(to === 1 ? [
+      ['', 'التميمة لمعت فجأة.. ومشمش وقفت مكانها.'],
+      ['مشمش', 'إيه ده؟ أنا حاسة بحاجة غريبة.. ومش جوع المرة دي!'],
+    ] : [
+      ['', 'الأختام السبعة نوّروا مرة واحدة.. والنور كله راح لمشمش!'],
+      ['مشمش', 'سامعة صوت.. بيناديني باسم قديم أوي.'],
+    ]);
+    const prev = G.scene, scene = transform(from, LOOK[to]);
+    G.audio.stop();
+    await G.fadeTo(1, 300);
+    try {
+      G.scene = scene;
+      await G.fadeTo(0, 400);
+      while (!scene.done) await U.wait(50);
+      G.flag('temple', true); if (to === 2) G.flag('bastet', true);
+      await U.wait(1300);
+      await S.lines(to === 1 ? [
+        ['', 'مشمش بقت «قطة المعبد»!'],
+        ['مشمش', 'دهب؟ وحلق كمان؟! أخيراً حد فهم قيمتي.'],
+        ['مشمش', 'جدو كان عنده حق.. أنا من نسل «باستت». من النهارده هساعدك أكتر في الخناقات، وخربشتي بقت أجمد.'],
+      ] : [
+        ['', 'مشمش بقت في «هيئة باستت»!'],
+        ['باستت', 'يا بنت بناتي.. احرسي الشمس زي ما حرسناها. وكلي كويس.'],
+        ['مشمش', 'أنا بقيت زيها.. بس لسه أنا برضه. ولسه عايزة سمك.'],
+        ['مشمش', 'القطط بسبع أرواح يا بطل. لو وقعت في خناقة، هديك روح من بتوعي. مرة واحدة في كل خناقة!'],
+      ]);
+      await G.fadeTo(1, 300);
+    } finally { G.scene = prev; }
+    G.world.lightCat();
+    if (G.world.m.def.music) G.audio.play(G.world.m.def.music);
+    await G.fadeTo(0, 400);
+    G.save();
+  };
+})();
+
 // ---- js/main.js
 'use strict';
 // ============================================================
@@ -7432,6 +7611,7 @@ G.EN = {"الهجوم":"Attack",
       G.state.name = q.get('name') || G.tr('يوسف');
       if (q.get('lvl')) { G.state.lvl = +q.get('lvl'); G.state.hp = G.data.stats(G.state.lvl).hp; }
       if (q.get('seals')) for (let i = 0; i < +q.get('seals'); i++) G.state.seals.push(i);
+      if (q.get('cat') !== '0') { G.flag('temple', G.state.seals.length >= 3); G.flag('bastet', G.state.seals.length >= 7); } // &cat=0 plays the transformation
       G.state.unlocked = Object.keys(G.maps).filter(k => G.maps[k].arrive);
       G.scene = G.worldScene;
       const a = G.maps[q.get('map')].arrive || { x: 5, y: 5, dir: 0 };

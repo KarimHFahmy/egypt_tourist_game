@@ -387,6 +387,7 @@
       if (heroFirst) { await heroAct(); if (f.hp > 0) await catAssist(); await foeAct(); }
       else { await foeAct(); if (h.hp > 0) { await heroAct(); if (f.hp > 0) await catAssist(); } }
       if (h.hp > 0 && f.hp > 0 && f.dot) await dotTick(f);
+      if (h.hp <= 0 && G.catStage() === 2 && !st.catLife) await catLife(h);
       G.state.hp = h.hp;
       if (h.hp <= 0) {
         G.audio.sfx('faint');
@@ -431,14 +432,27 @@
     if (--f.dot.n <= 0) f.dot = null;
     hud();
   }
+  // Bastet's form: cats have seven souls, and Meshmesh lends one (once per battle)
+  async function catLife(h) {
+    st.catLife = true;
+    await msg('{P} كان هيقع...', { auto: .8 });
+    G.audio.sfx('meow'); st.catJump = 1;
+    st.flash = { col: '255,225,130', a: .8 }; G.audio.jingle('heal');
+    await playFx('heal', h, h);
+    h.hp = Math.round(h.max * .35); floatNum(h, h.hp, '#7dffb0');
+    await drainTo(h, h.hp);
+    st.catJump = 0;
+    await msg('مشمش: لسه بدري! خد روح من السبعة بتوعي.');
+  }
   async function catAssist() {
-    if (!G.flag('cat') || Math.random() > .2 || st.foe.hp <= 0) return;
+    const help = D.catHelp[G.catStage()];
+    if (!G.flag('cat') || Math.random() > help.chance || st.foe.hp <= 0) return;
     const f = st.foe; G.audio.sfx('meow');
     st.catJump = 1;
     await U.wait(250);
-    const dmg = Math.max(2, Math.round(f.max * .07));
+    const dmg = Math.max(2, Math.round(f.max * (f.sp.boss ? Math.min(help.dmg, .08) : help.dmg)));
     f.hp = Math.max(0, f.hp - dmg);
-    await playFx('hit', st.hero, f);
+    await playFx(G.catStage() === 2 ? 'sun' : 'hit', st.hero, f);
     floatNum(f, dmg, '#ffb35a');
     await drainTo(f, f.hp);
     st.catJump = 0;
@@ -550,8 +564,13 @@
         ctx.drawImage(img, px - w / 2, py - h * .78 + Math.sin(t * 1.5), w, h);
         ctx.globalAlpha = 1;
         if (G.flag('cat')) {
-          const ci = G.art.cat(1, Math.floor(t * 1.4) % 4 === 0 ? 1 : 0, undefined, Math.max(1, Math.round(1.1 * G.R * sc))), cs = 2.2 * sc;
+          const ci = G.art.cat(1, Math.floor(t * 1.4) % 4 === 0 ? 1 : 0, G.catLook(), Math.max(1, Math.round((G.catStage() === 2 ? 1.35 : 1.1) * G.R * sc))), cs = (G.catStage() === 2 ? 2.7 : 2.2) * sc;
           const jy = st.catJump ? -18 : 0;
+          if (G.catStage() === 2) {
+            const gx = px + w * .45 + ci.lw * cs / 2, gy = py - ci.lh * cs * .45 + 10 + jy, r = ci.lw * cs * .8, g = ctx.createRadialGradient(gx, gy, 2, gx, gy, r);
+            g.addColorStop(0, `rgba(255,214,110,${.55 + Math.sin(t * 2.4) * .1})`); g.addColorStop(1, 'rgba(255,214,110,0)');
+            ctx.fillStyle = g; ctx.fillRect(gx - r, gy - r, r * 2, r * 2);
+          }
           ctx.drawImage(ci, px + w * .45, py - ci.lh * cs + 10 + jy, ci.lw * cs, ci.lh * cs);
         }
       }

@@ -142,6 +142,7 @@
       G.state.name = q.get('name') || G.tr('يوسف');
       if (q.get('lvl')) { G.state.lvl = +q.get('lvl'); G.state.hp = G.data.stats(G.state.lvl).hp; }
       if (q.get('seals')) for (let i = 0; i < +q.get('seals'); i++) G.state.seals.push(i);
+      if (q.get('cat') !== '0') { G.flag('temple', G.state.seals.length >= 3); G.flag('bastet', G.state.seals.length >= 7); } // &cat=0 plays the transformation
       G.state.unlocked = Object.keys(G.maps).filter(k => G.maps[k].arrive);
       G.scene = G.worldScene;
       const a = G.maps[q.get('map')].arrive || { x: 5, y: 5, dir: 0 };

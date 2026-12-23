@@ -30,10 +30,10 @@
     'طنط سعاد': 'umm2', 'بتاع الدرة': 'vendor', 'أحمد': 'kid', 'ست سيوية': 'siwanW', 'بياع البلح': 'kid', 'عم الطيب': 'saidi2', 'ماجد': 'kid', 'عم إدريس': 'nubianM',
     'سليمان': 'kid', 'واحد طالع الجبل': 'tourist2', 'موظف': 'suit', 'أمن': 'police', 'ليلى الصغيرة': 'kid2', 'بتاع البردي': 'kid',
   };
-  let catURL = null;
+  const catURL = {};
   function portraitFor(who) {
     if (!who) return null;
-    if (who === 'مشمش') { if (!catURL) { const s = G.art.cat(0, 0); const [c, x] = U.canvas(96, 96); x.drawImage(s, 1, 2, 32, 30, 0, 6, 96, 90); catURL = c.toDataURL(); } return catURL; }
+    if (who === 'مشمش') { const cs = G.catStage(); if (!catURL[cs]) { const s = G.art.cat(0, 0, G.catLook()); const [c, x] = U.canvas(96, 96); x.drawImage(s, 1, 2, 32, 30, 0, 6, 96, 90); catURL[cs] = c.toDataURL(); } return catURL[cs]; }
     let look = null;
     if (who === 'سُهى') look = G.flag('sohaTurn') ? G.L.sohaGood : G.L.soha;
     else if (SPEAKERS[who]) look = G.L[SPEAKERS[who]];

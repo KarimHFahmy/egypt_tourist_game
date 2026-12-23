@@ -252,7 +252,9 @@
     const K = kit(c), { ell, rr, poly, lin, rad, line, px } = K;
     const black = look === 'black';
     const B = black ? '#2a2733' : '#ec9a42', L = black ? '#4a4558' : '#f8c47a', D = black ? '#16131c' : '#b8641e', belly = black ? '#3a3644' : '#fde6c4';
-    const eye = '#7ee06a', pink = '#f29aa0';
+    const eye = look === 'bastet' ? '#ffd84a' : '#7ee06a', pink = '#f29aa0';
+    const gold = '#ffcf3f', goldD = '#b9791a', blue = '#23b5b0', temple = look === 'temple' || look === 'bastet', bastet = look === 'bastet';
+    const disc = (x, y) => { ell(x, y, 3.3, 3.3, goldD); ell(x, y, 2.7, 2.7, '#ff8a3a'); ell(x - .6, y - .7, 1.2, 1.1, '#ffd27a'); };
     const st = fr === 1;
     c.save(); c.translate(1, 1);
     if (dir === 0 || dir === 1) {
@@ -263,17 +265,25 @@
       if (!back) ell(16, 25.5, 4.6, 4.6, belly);
       rr(10, 25.5 + (st ? -.8 : 0), 3.6, 5.4, 1.6, B); rr(18.4, 25.5 + (st ? 0 : -.8), 3.6, 5.4, 1.6, B);
       ell(11.8, 30.8, 2.3, 1.4, back ? D : belly); ell(20.2, 30.8, 2.3, 1.4, back ? D : belly);
+      if (temple) { // broad collar: gold, faience, gold
+        ell(16, 20.2, bastet ? 7.2 : 6.6, bastet ? 4.6 : 3.2, goldD); ell(16, 19.8, bastet ? 6.8 : 6.2, bastet ? 4 : 2.7, gold);
+        ell(16, 19.2, 5.6, bastet ? 3.1 : 2, blue); ell(16, 18.4, 5, 2.2, gold);
+        if (!back) ell(16, bastet ? 23.6 : 22.2, 1.3, 1.3, bastet ? '#ff8a3a' : blue);
+      }
+      if (bastet) { for (const x of [11.8, 20.2]) rr(x - 2.1, 28, 4.2, 1.6, .5, gold); disc(16, 4.6); line(back ? [18.6, 15.4, 17.6, 17] : [27.4, 19.6, 29.6, 19], gold, 1.6); }
       poly([8.4, 11, 9.5, 2.8, 14.5, 8.5], B); poly([23.6, 11, 22.5, 2.8, 17.5, 8.5], B);
       if (!back) { poly([9.8, 9.5, 10.4, 5, 13, 8.4], pink); poly([22.2, 9.5, 21.6, 5, 19, 8.4], pink); }
       ell(16, 13.5, 8, 7, rad(16, 13.5, 8, B));
       // tabby stripes
       for (const [x, y, w] of [[14.6, 7.2, 1], [16.6, 7, 1], [12.6, 8, .8], [18.8, 8, .8]]) px(x, y, w, 3, D);
-      if (back) { for (let i = 0; i < 4; i++) px(11 + i * 3, 19 + (i % 2), 1.4, 5, D); }
+      if (back) { for (let i = 0; i < 4; i++) px(11 + i * 3, (temple ? bastet ? 24.4 : 23 : 19) + (i % 2), 1.4, temple ? 3 : 5, D); }
       else {
         ell(16, 16.5, 3.6, 2.4, black ? '#3a3644' : '#fbe1bd');
+        if (bastet) for (const [x, d] of [[12.4, -1], [19.6, 1]]) line([x - 1.8 * d, 11.6, x + 1.6 * d, 12.6, x + 4 * d, 12], '#1c2c5a', 1.1);
         for (const x of [12.4, 19.6]) { ell(x, 13.2, 2, 2.4, eye); px(x - .3, 11.4, .8, 3.6, '#101010'); px(x + .5, 12, .8, .8, '#fff'); }
         poly([15, 15.6, 17, 15.6, 16, 16.8], pink);
         line([16, 16.8, 14.8, 17.8], D, .6); line([16, 16.8, 17.2, 17.8], D, .6);
+        if (temple) { ell(23.4, 8.6, 1.5, 1.7, goldD); ell(23.4, 8.4, 1, 1.2, gold); }
         line([11, 16.4, 5.5, 15.5], 'rgba(255,255,255,.9)', .5); line([21, 16.4, 26.5, 15.5], 'rgba(255,255,255,.9)', .5);
       }
     } else {
@@ -282,12 +292,16 @@
       ell(16, 25, 5, 3.6, belly);
       for (const [x, o] of [[11, 0], [15, 1], [21, 0], [25, 1]]) rr(x - 1.6, 25 + ((o ^ (st ? 1 : 0)) ? -.8 : 0), 3.4, 6, 1.5, o ? D : B);
       for (let i = 0; i < 3; i++) px(17 + i * 3.4, 16.8, 1.3, 4.6, D);
+      if (temple) { ell(12.6, 19.6, 3.4, bastet ? 4.2 : 3.4, goldD); ell(12.4, 19.4, 2.8, bastet ? 3.6 : 2.8, gold); ell(12.8, 19.4, 1.5, bastet ? 2.8 : 2, blue); }
+      if (bastet) { for (const x of [11, 25]) rr(x - 1.9, 28, 4, 1.5, .5, gold); disc(11, 4.4); line([28.6, 14.6, 31, 14.6], gold, 1.6); }
       poly([6, 9.5, 6.6, 2, 11, 7.5], B); poly([12, 9, 13.5, 2.5, 16.4, 9], B); poly([7.2, 8.4, 7.6, 4.2, 10, 7.4], pink);
       ell(10, 13.5, 7.2, 6.6, rad(10, 13.5, 7, B));
       px(9, 7.5, 1, 3, D); px(11, 7.4, 1, 3, D);
       ell(5.4, 16, 3, 2.2, black ? '#3a3644' : '#fbe1bd');
       ell(7, 12.8, 1.7, 2.3, eye); px(6.6, 11, .8, 3.6, '#101010'); px(7.4, 11.7, .7, .7, '#fff');
       poly([2.4, 15, 3.6, 14.4, 3.4, 16], pink);
+      if (bastet) line([5.6, 11.4, 8.6, 12.2, 10.8, 11.6], '#1c2c5a', 1);
+      if (temple) { ell(15.6, 7.6, 1.5, 1.7, goldD); ell(15.6, 7.4, 1, 1.2, gold); }
       line([5, 16.6, .5, 16], 'rgba(255,255,255,.9)', .5);
     }
     c.restore();
