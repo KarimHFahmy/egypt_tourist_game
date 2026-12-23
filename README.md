@@ -60,7 +60,7 @@ Each landmark has a **plaque** with real history and the game's legend. Every sp
 ## Graphics
 
 The renderer uses an "HD-2D" approach: pixel art stays crisp, and lighting is layered on top at full screen resolution.
-- **HD sprites.** Characters, Meshmesh and spirits are vector-drawn, then pixelated at the screen's own density. They have faces with eye highlights, gradient-shaded clothes and selective tinted outlines (`js/art_hd.js`).
+- **HD sprites.** Characters, Meshmesh and spirits are vector-drawn, then pixelated at the screen's own density. People differ in age, build, face, hair, beard, clothes and what they carry (`js/art_hd.js`, looks in `js/maps.js`), and their portraits talk and change expression with what they say (`G.art.moodOf`).
 - **Depth.** Every building, landmark and person casts a soft shadow, and the ground gets contact shadows and painterly light patches.
 - **Post-processing.** Each region has its own colour grade, plus drifting sun rays, bloom on lamps and torches, a vignette, and tilt-shift depth-of-field. Slow devices drop the heaviest effects automatically.
 - **Battles.** High-resolution animated skies, textured platforms, glowing attack effects and impact rings.
@@ -91,7 +91,8 @@ Vanilla JavaScript and HTML5 Canvas with no dependencies. **Every pixel and ever
 - `js/art_props.js`: size, solid tiles and lights of every building, landmark and object.
 - `js/art_build.js`: how they look: cut stone, worn plaster, ribbed domes, carved reliefs, mashrabiya, and windows that light up after dark (`lit()`).
 - `js/art_sprites.js`: chibi characters built from a "look" (galabeya, hijab, tarboush, turban, shemagh…), auto-outlined.
-- `js/art_battle.js`: folklore spirits drawn with vector paths and then pixelated, plus the battle backdrops.
+- `js/art_spirits.js`: how the folklore spirits look: fur, scales, feathers, bandages, smoke.
+- `js/art_battle.js`: lighting, outline and pixelation of the spirits, plus the battle backdrops.
 - `js/audio.js`: a Web Audio chiptune sequencer that writes songs in the Egyptian maqamat (Hijaz, Kurd, Nahawand, Bayati) over darbuka *maqsoum* and *saidi* rhythms.
 - `js/world.js`, `js/life.js`, `js/battle.js`, `js/ui.js`, `js/story.js`, `js/maps.js`: the engine, battles, the UI (DOM overlay for crisp Arabic text) and the story.
 

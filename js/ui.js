@@ -55,26 +55,28 @@
     'سليمان': 'kid', 'واحد طالع الجبل': 'tourist2', 'موظف': 'suit', 'أمن': 'police', 'ليلى الصغيرة': 'kid2', 'بتاع البردي': 'kid',
   };
   const catURL = {};
-  function portraitFor(who) {
+  function portraitFor(who, mood, talk) {
     if (!who) return null;
     if (who === 'مشمش') { const cs = G.catStage(); if (!catURL[cs]) { const s = G.art.cat(0, 0, G.catLook()); const [c, x] = U.canvas(96, 96); x.drawImage(s, 1, 2, 32, 30, 0, 6, 96, 90); catURL[cs] = c.toDataURL(); } return catURL[cs]; }
     let look = null;
     if (who === 'سُهى') look = G.flag('sohaTurn') ? G.L.sohaGood : G.L.soha;
     else if (SPEAKERS[who]) look = G.L[SPEAKERS[who]];
     else if (UI.ctxLook) look = UI.ctxLook;
-    return look ? G.art.portrait(look) : null;
+    return look ? G.art.portrait(look, mood, talk) : null;
   }
   UI.say = function (who, text) {
-    const rawWho = who || ''; text = fill(text); who = fill(rawWho);
+    const rawWho = who || '', mood = G.art.moodOf(rawWho, text); text = fill(text); who = fill(rawWho);
     return new Promise(res => {
       clearTimeout(dlgTimer);
       if (!dlgEl || !dlgEl.isConnected) { dlgEl = el('div', 'frame', '<div class="who"></div><div class="txt"></div><div class="more" hidden>▼</div>'); dlgEl.id = 'dialog'; root.appendChild(dlgEl); }
       const whoEl = dlgEl.querySelector('.who'), txt = dlgEl.querySelector('.txt'), more = dlgEl.querySelector('.more');
       whoEl.textContent = who; whoEl.hidden = !who;
       let pe = dlgEl.querySelector('.portrait');
-      const purl = portraitFor(rawWho);
-      if (purl) { if (!pe) { pe = el('div', 'portrait'); dlgEl.appendChild(pe); } if (pe.dataset.u !== purl) { pe.dataset.u = purl; pe.style.backgroundImage = `url(${purl}), radial-gradient(circle at 50% 38%, #fff3c4 0, #e8b64c 46%, #7a4a12 100%)`; pe.classList.remove('in'); void pe.offsetWidth; pe.classList.add('in'); } }
-      else if (pe) pe.remove();
+      const purl = portraitFor(rawWho, mood), open = purl && portraitFor(rawWho, mood, true); // lips move while the words appear
+      const HALO = ', radial-gradient(circle at 50% 38%, #fff3c4 0, #e8b64c 46%, #7a4a12 100%)';
+      const lips = u => { if (pe && pe.dataset.lips !== u) { pe.dataset.lips = u; pe.style.backgroundImage = `url(${u})` + HALO; } };
+      if (purl) { if (!pe) { pe = el('div', 'portrait'); dlgEl.appendChild(pe); } const fresh = pe.dataset.who !== rawWho; pe.dataset.who = rawWho; lips(purl); if (fresh) { pe.classList.remove('in'); void pe.offsetWidth; pe.classList.add('in'); } }
+      else if (pe) { pe.remove(); pe = null; }
       txt.textContent = ''; more.hidden = true;
       let i = 0, done = false, n = 0;
       const chars = [...text];
@@ -84,8 +86,8 @@
             const fast = I.pressed('a') || I.pressed('b');
             i += fast ? 9999 : dt * 55;
             const k = Math.min(chars.length, Math.floor(i));
-            if (k > n) { if (Math.floor(k / 3) !== Math.floor(n / 3)) G.audio.sfx('blip'); n = k; txt.textContent = chars.slice(0, k).join(''); }
-            if (k >= chars.length) { done = true; more.hidden = false; }
+            if (k > n) { if (Math.floor(k / 3) !== Math.floor(n / 3)) G.audio.sfx('blip'); n = k; txt.textContent = chars.slice(0, k).join(''); if (purl && open !== purl) lips(Math.floor(i / 6) % 2 ? purl : open); }
+            if (k >= chars.length) { done = true; more.hidden = false; if (purl) lips(purl); }
           } else if (I.pressed('a') || I.pressed('b')) {
             G.audio.sfx('move');
             pop(w);

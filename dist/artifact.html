@@ -3161,220 +3161,355 @@ G.EN = {"الهجوم":"Attack",
     const rad = (x, y, r, col) => { const g = c.createRadialGradient(x - r * .35, y - r * .4, r * .1, x, y, r * 1.1); g.addColorStop(0, sh(col, .22)); g.addColorStop(.6, col); g.addColorStop(1, sh(col, -.2)); return g; };
     const line = (pts, col, w) => { c.strokeStyle = col; c.lineWidth = w; c.lineCap = 'round'; c.lineJoin = 'round'; c.beginPath(); c.moveTo(pts[0], pts[1]); for (let i = 2; i < pts.length; i += 2) c.lineTo(pts[i], pts[i + 1]); c.stroke(); };
     const px = (x, y, w, h, col) => { c.fillStyle = col; c.fillRect(x, y, w, h); };
-    return { ell, rr, poly, lin, rad, line, px };
+    return { c, ell, rr, poly, lin, rad, line, px };
   }
 
   // ---------------------------------------------------------------- people
-  function drawPerson(c, L, dir, fr) {
+  // A look (js/maps.js G.L) may set: age 'kid'|'old' · build 'slim'|'broad'|'stout'|'tall' · eyes 'big'|'mid'|'narrow'
+  // brow (thickness) · nose 'long'|'round'|'hook' · lash · lips · beardStyle 'full'|'long'|'goatee'|'stubble' · stache 'thin'|'curl'
+  // wear 'suit'|'jacket'|'shirt'|'coat' (+ inner, tie) · trim · stripe · pat 'dots'|'flowers'|'checks' · pendant · hold · scar · shades
+  const BUILD = { slim: [.9, 1], broad: [1.12, 1], stout: [1.2, .98], tall: [1.07, 1.05] };
+  function drawPerson(c, L, dir, fr, mood, talk) {
     const K = kit(c), { ell, rr, poly, lin, rad, line, px } = K;
     const skin = SKIN[L.skin || 'b'], skinD = sh(skin, -.16), hair = L.hair || '#2a1a12';
-    const top = L.top || '#3a6ea5', topD = sh(top, -.22), bot = L.bottom || '#2d3047', shoe = L.shoes || '#2a1e1a';
-    const hw = L.head || 'none', hs = L.style || 'short', robe = !!L.robe;
+    const top = L.top || '#3a6ea5', topD = sh(top, -.22), topL = sh(top, .2), bot = L.bottom || '#2d3047', shoe = L.shoes || '#2a1e1a';
+    const hw = L.head || 'none', hs = L.style || 'short', robe = !!L.robe, wrap = hw === 'turban' || hw === 'emma';
     const A = fr === 1 || fr === 7 || fr === 10, B = fr === 2 || fr === 8 || fr === 11, h = fr === 7 || fr === 8 ? .5 : fr > 9 ? 1.45 : 1; // h: length of the stride
     const scarf = L.scarf || (hw === 'hood' ? '#2b1f45' : '#8e3b6e');
     const covered = hw === 'hijab' || hw === 'hood' || hw === 'shemagh' || hw === 'niqab';
-    c.save(); c.translate(1, 1 + (A || B ? -Math.min(1, h) : 0));
+    const kid = L.age === 'kid', old = L.age === 'old', [bx, by] = BUILD[L.build] || [1, 1], sx = bx * (kid ? .84 : 1), sy = by * (kid ? .74 : old ? .94 : 1);
+    const side = dir > 1, back = dir === 1, drop = (1 - sy) * 24.7 + (old ? .8 : 0), lean = old && side ? -2 : 0;
+    // the body stretches from the feet, the head only moves with the shoulders
+    const body = fn => { c.save(); c.translate(16, 46); c.transform(sx, 0, old && side ? .07 : 0, sy, 0, 0); c.translate(-16, -46); fn(); c.restore(); };
+    const head = fn => { c.save(); c.translate(lean, drop); if (kid) { c.translate(16, 22); c.scale(.96, .96); c.translate(-16, -22); } fn(); c.restore(); };
+    const shut = fr === 9, glow = hw === 'hood' && !L.open ? '#ff5d9e' : null, bc = L.beard === true ? hair : L.beard, mc = L.mustache === true ? hair : L.mustache;
+    // scarf cloth: pattern stays inside the shape already clipped by the caller
+    const pattern = (x, y, w, hh, col) => { if (!L.pat) return; const a = L.pat2 || sh(col, .5), b = sh(col, -.3); for (let j = 0; j * 3.4 < hh; j++) for (let i = 0; i * 3.6 < w; i++) { const X = x + i * 3.6 + (j % 2) * 1.8, Y = y + j * 3.4; if (L.pat === 'dots') ell(X, Y, .75, .75, a); else if (L.pat === 'flowers') { ell(X - .7, Y, .7, .7, a); ell(X + .7, Y, .7, .7, a); ell(X, Y - .8, .7, .7, a); ell(X, Y + .8, .7, .7, a); ell(X, Y, .5, .5, b); } else { px(X, Y, 1.7, 1.6, a); } } };
+    const inShape = (draw, fn) => { c.save(); c.beginPath(); draw(); c.clip(); fn(); c.restore(); };
+    const hold = (x, y, f) => { // what the hand carries; f: -1 when seen from the side
+      const g = L.hold; if (!g) return;
+      if (g === 'cane') { line([x + 1.2, y - 2.4, x + 1.6 * (f || 1), 45.8], '#6b4226', 1.5); line([x - 1.2, y - 2.8, x + .2, y - 3.8, x + 1.4, y - 2.4], '#8b5a33', 1.5); }
+      if (g === 'staff') { line([x + 1, 6, x + 1, 45.8], '#8a6a2a', 1.5); ell(x + 1, 5.4, 3, 3, '#e8b64c'); ell(x + 1.8, 5, 2.4, 2.4, '#1a0f26'); }
+      if (g === 'rod') { line([x, y + 1, x + 3.4 * (f || 1), 5], '#a8763a', 1.1); line([x + 3.4 * (f || 1), 5, x + 4.4 * (f || 1), 20], '#dfe8ee', .5); }
+      if (g === 'tray') { const X = side ? x - 5 : x; ell(X, y - 2, 5.2, 1.7, '#9aa0aa'); ell(X, y - 2.5, 5.2, 1.6, '#e3e7ec'); for (const d of [-2.2, 1.8]) { rr(X + d - 1, y - 6.4, 2.2, 3.8, .5, '#f2f6f8'); px(X + d - .7, y - 5.2, 1.6, 2.4, '#a8401c'); } }
+      if (g === 'basket') { line([x - 3, y + 2, x, y - 1, x + 3, y + 2], '#8b5a33', 1); poly([x - 4, y + 1.6, x + 4, y + 1.6, x + 3, y + 7, x - 3, y + 7], lin(x - 4, 0, x + 4, 0, '#c99a5c')); for (const [d, q] of [[-2, '#d9402f'], [.2, '#5aa648'], [2.2, '#f2b330']]) ell(x + d, y + 1.2, 1.6, 1.3, q); }
+      if (g === 'book') { rr(x - 3.4, y - 4.4, 6.4, 7.4, .8, '#7a2f3a'); px(x - 2.6, y - 3.6, .8, 5.8, '#e8b64c'); px(x + 2, y - 4, .8, 6.4, '#f4e6c4'); }
+      if (g === 'papyrus') { rr(x - 1.4, y - 7, 3, 9, 1.4, '#ecd9a4'); line([x - .8, y - 5, x + 1, y - 5], '#b98a56', .5); line([x - .8, y - .4, x + 1, y - .4], '#a8392b', .9); }
+      if (g === 'phone') { rr(x - 1.4, y - 3.6, 2.8, 4.8, .6, '#16141c'); px(x - .9, y - 3, 1.8, 3.4, '#8fd0f0'); }
+    };
+    const cloth = back => { // what the torso wears, in body space
+      const w = L.wear, cx = side ? 13 : 16;
+      if (L.stripe) inShape(() => side ? c.rect(10.4, 21.3, 11.2, robe ? 24 : 14.2) : robe ? (c.moveTo(9, 22), c.lineTo(23, 22), c.lineTo(26.5, 42), c.lineTo(5.5, 42)) : c.rect(8.3, 21.3, 15.4, 14.2), () => { if (robe) for (let i = 0; i < 9; i++) line([9.6 + i * 1.7, 22, 6.4 + i * 2.5, 42], L.stripe, .7); else for (let i = 0; i < 4; i++) px(4, 23.4 + i * 3.2, 24, 1.3, L.stripe); });
+      if (robe) { for (const [a, b] of [[12, 10], [20, 22], [16.6, 17]]) line([a, 33, b, 42], sh(top, -.2), .8); line([10.4, 34, 8.4, 41], sh(top, .24), .7); }
+      else { line([10.4, 31, 12.2, 32.6], topD, .7); line([21, 29.6, 19.4, 32], topD, .7); }
+      if (L.vest) { rr(8.3, 21.3, side ? 5 : 4, 14, 2, L.vest); if (!side) rr(19.7, 21.3, 4, 14, 2, L.vest); }
+      if (back) { if (w === 'suit' || w === 'coat') line([16, 27, 16, 35], topD, .8); return; }
+      if (w === 'suit' || w === 'coat') {
+        const inr = L.inner || '#f4f0e8'; poly(side ? [10.4, 21.3, 13.4, 21.3, 10.8, 29] : [12.4, 21.3, 19.6, 21.3, 16, 30.4], inr);
+        if (!side) { if (L.tie) { poly([15, 22, 17, 22, 16.5, 23.4, 17.3, 28, 16, 30, 14.7, 28, 15.5, 23.4], L.tie); } poly([12.4, 21.3, 10.6, 23.6, 13, 25, 12, 26, 16, 31, 13.6, 22.4], topL); poly([19.6, 21.3, 21.4, 23.6, 19, 25, 20, 26, 16, 31, 18.4, 22.4], sh(top, .1)); ell(16, 32.6, .6, .6, '#e8b64c'); px(19.4, 26.8, 2.6, .8, L.trim || inr); }
+        else line([13.4, 21.3, 10.8, 29.4], topL, 1);
+      } else if (w === 'jacket') {
+        const inr = L.inner || '#f4f0e8'; if (side) poly([10.4, 21.3, 12.6, 21.3, 11.8, 35, 10.4, 35], inr); else { poly([13, 21.3, 19, 21.3, 18.4, 35.4, 13.6, 35.4], inr); line([13, 22, 13.6, 35], topL, 1); line([19, 22, 18.4, 35], topD, 1); poly([13, 21.3, 10.8, 22, 12.6, 25.4], topL); poly([19, 21.3, 21.2, 22, 19.4, 25.4], topL); px(9.6, 30, 2.4, .7, topD); px(20, 30, 2.4, .7, topD); if (L.trim) { px(8.6, 26.6, 4.6, 1.2, L.trim); px(18.8, 26.6, 4.6, 1.2, L.trim); } }
+      } else if (w === 'shirt') { if (!side) { poly([12.6, 21, 16, 24, 14, 25.4], topL); poly([19.4, 21, 16, 24, 18, 25.4], topL); line([16, 24.4, 16, 34], topD, .7); for (const y of [26, 29, 32]) ell(16, y, .5, .5, '#f4f0e8'); rr(18.6, 26, 3.2, 3, .5, topD); } }
+      else if (robe && !side) { const t = L.trim; line([16, 22, 16, 29], t || sh(top, -.22), t ? 1.3 : .8); if (t) { c.strokeStyle = t; c.lineWidth = 1.1; c.beginPath(); c.arc(16, 20.6, 3.6, .2, Math.PI - .2); c.stroke(); } }
+      if (L.trim && robe) px(side ? 8.4 : 6.4, 40.6, side ? 15 : 19.4, 1.1, L.trim);
+      if (L.sash) { rr(side ? 10.8 : 8.4, 30, side ? 10.4 : 15.2, 2.4, 1, L.sash); px(side ? 11 : 9, 30.3, side ? 9.6 : 14, .6, sh(L.sash, .35)); if (!side) poly([11, 32, 13, 32, 12.6, 37, 10.6, 36.4], sh(L.sash, -.12)); }
+      if (L.pendant && !covered) { line([cx - 3.4, 21.6, cx, 25.6, cx + 3.4, 21.6], '#c99a3a', .6); ell(cx, 26.4, 1.9, 1.7, '#e8b64c'); ell(cx, 26.4, 1.2, 1.1, L.pendant); ell(cx - .3, 26.1, .4, .4, '#fff'); }
+      if (L.camera && !side) { line([11, 22, 14.4, 28], '#2a2630', .8); line([21, 22, 17.6, 28], '#2a2630', .8); rr(12.4, 27.4, 7.2, 4.8, 1, '#2e2a36'); ell(16, 29.8, 1.8, 1.8, '#8fb6c8'); ell(15.5, 29.3, .6, .6, '#fff'); }
+      if (L.emblem) { ell(cx + (w ? -3.6 : 0), 27.5, 2.3, 2.3, L.emblem); ell(cx + (w ? -2.9 : .8), 27.1, 1.8, 1.8, top); }
+    };
+    const beardFront = () => {
+      if (!bc) return; const st = L.beardStyle || 'full', g = rad(16, 18, 8, bc);
+      if (st === 'stubble') { inShape(() => { c.rect(0, 17.4, 32, 8); }, () => ell(16, 14.6, 8.8, 8.4, U.mix(skin, bc, .34))); return; }
+      if (st === 'goatee') { poly([13, 20.8, 19, 20.8, 18.2, 24.4, 16, 26, 13.8, 24.4], g); return; }
+      inShape(() => { c.moveTo(5.8, 14.6); c.quadraticCurveTo(9.4, 18.4, 12.2, 17.4); c.quadraticCurveTo(16, 16.4, 19.8, 17.4); c.quadraticCurveTo(22.6, 18.4, 26.2, 14.6); c.lineTo(27, 34); c.lineTo(5, 34); c.closePath(); }, () => { if (st === 'long') { poly([7.4, 16, 24.6, 16, 22, 26, 16, 31, 10, 26], g); } ell(16, 16.8, 9.2, 7.6, g); });
+      for (const [x, y] of [[11, 21], [14, 23], [18, 23], [21, 21]]) line([x, y, x + (16 - x) * .2, y + 2], sh(bc, -.2), .7); if (st === 'long') for (const x of [13.6, 16, 18.4]) line([x, 24, 16 + (x - 16) * .5, 28.4], sh(bc, -.2), .7);
+    };
 
-    if (dir === 0 || dir === 1) {
-      const back = dir === 1;
+    c.save(); c.translate(1, 1 + (A || B ? -Math.min(1, h) : 0));
+    if (!side) {
       // hair / scarf that falls behind the body
-      if (!covered && hw !== 'turban' && hw !== 'emma' && hs === 'long') rr(5.5, 10, 21, 19, 6, lin(5, 0, 27, 0, hair));
-      if (covered) poly([6, 18, 26, 18, 28, 31, 4, 31], lin(4, 0, 28, 0, scarf));
-      // ---- legs / robe
-      if (robe) {
-        poly([9, 22, 23, 22, 26.5, 44.5, 5.5, 44.5], lin(6, 0, 27, 0, top));
-        px(6, 42.5, 20, 2, sh(top, -.28));
-        if (L.sash) rr(8.5, 30, 15, 2.2, 1, L.sash);
-        ell(12, A ? 44.8 : 45.6, 3.4, 1.9, shoe); ell(20, B ? 44.8 : 45.6, 3.4, 1.9, shoe);
-      } else {
-        const la = A ? 11 - 2 * h : 11, lb = B ? 11 - 2 * h : 11;
-        rr(10, 33, 5.6, la, 2, lin(10, 0, 16, 0, bot)); rr(16.4, 33, 5.6, lb, 2, lin(16, 0, 22, 0, bot, .1, .3));
-        ell(12.6, 33 + la + .6, 3.6, 2, shoe); ell(19.4, 33 + lb + .6, 3.6, 2, shoe);
-        px(9.4, 33 + la + 1.6, 6.4, .9, sh(shoe, .55)); px(16.2, 33 + lb + 1.6, 6.4, .9, sh(shoe, .55));
-        if (L.skirt) poly([8.5, 31, 23.5, 31, 25.5, 40, 6.5, 40], lin(6, 0, 26, 0, L.skirt));
-      }
-      // ---- arms (behind torso edges)
+      head(() => {
+        if (!covered && !wrap && (hs === 'long' || hs === 'wavy')) { rr(5.2, 10, 21.6, hs === 'wavy' ? 20 : 19, 6, lin(5, 0, 27, 0, hair)); if (hs === 'wavy') for (const [x, y] of [[5.6, 20], [6, 26], [26.4, 20], [26, 26], [10, 29], [22, 29]]) ell(x, y, 2.6, 2.8, hair); }
+        if (covered) poly([6, 18, 26, 18, 28, 31, 4, 31], lin(4, 0, 28, 0, scarf));
+      });
       const aL = A ? 1.5 * h : B ? -h : 0, aR = A ? -h : B ? 1.5 * h : 0;
-      const P = { 3: [[4.2, 30], [28.6, 31]], 4: [[3.4, 31.5], [29.6, 12.5]], 5: [[2.8, 28], [29.4, 28]], 6: [[2.6, 10.5], [29.6, 10.5]] }[fr];
-      if (P) P.forEach(([hx, hy], i) => { const sx = i ? 24 : 8; line([sx, 24.4, (sx + hx) / 2 + (i ? 1.6 : -1.6), (24.4 + hy) / 2 + 1, hx, hy], i ? sh(top, -.1) : top, 4.4); ell(hx, hy, 2.4, 2.3, i ? skinD : skin); if (i && (fr === 3 || fr === 4)) ell(hx, hy - 2, 1.7, 1.7, '#ffe39a'); });
-      else {
-      rr(4.6, 22.5 + aL, 4.4, 10, 2.2, lin(4, 0, 9, 0, top)); ell(6.8, 33 + aL, 2.2, 2.1, skin);
-      rr(23, 22.5 + aR, 4.4, 10, 2.2, lin(23, 0, 28, 0, top, 0, .3)); ell(25.2, 33 + aR, 2.2, 2.1, skinD);
-      }
-      // ---- torso
-      rr(8.3, 21.3, 15.4, 14.2, 4.5, lin(8, 0, 24, 0, top));
-      if (L.vest) { rr(8.3, 21.3, 4, 14, 2, L.vest); rr(19.7, 21.3, 4, 14, 2, L.vest); }
-      px(9, 33.6, 14, 1.2, topD);
-      if (!back) {
-        if (!covered && !robe) poly([13.2, 21.3, 18.8, 21.3, 16, 24.6], skin);
-        if (robe) { line([16, 22, 16, 30], sh(top, -.15), .8); if (!L.sash) ell(16, 23, 2.2, 1.2, skinD); }
-        if (L.emblem) { ell(16, 27.5, 2.6, 2.6, L.emblem); ell(16.9, 27.1, 2, 2, top); }
-        if (L.bag) line([10, 22.5, 22, 33], sh(L.bag, -.35), 1.4);
-      } else if (L.bag) { rr(10, 22.5, 12, 10.5, 3, lin(10, 0, 22, 0, L.bag)); px(11, 26.5, 10, 1, sh(L.bag, -.3)); rr(13.5, 28.5, 5, 3, 1, sh(L.bag, .2)); }
-      // ---- head
-      if (covered) {
-        ell(16, 14, 11.2, 12, rad(16, 14, 12, scarf));
-        if (!back) {
-          ell(16, 15.4, 6.9, 7.6, rad(16, 15.4, 7.6, skin));
-          if (hw === 'hood') ell(16, 15.4, 6.9, 7.6, 'rgba(18,10,32,.9)');
-          face(K, L, 16, hw === 'hood' ? '#ff5d9e' : null, skin, fr === 9);
-          if (hw === 'niqab') rr(8.5, 17, 15, 8, 3, rad(16, 20, 8, scarf));
-          // folded edge around the face
-          c.strokeStyle = sh(scarf, .25); c.lineWidth = 1.1; c.beginPath(); c.ellipse(16, 15.2, 7.6, 8.3, 0, Math.PI * 1.08, Math.PI * 1.92); c.stroke();
-        } else { c.strokeStyle = sh(scarf, -.2); c.lineWidth = .9; c.beginPath(); c.moveTo(16, 4); c.quadraticCurveTo(18, 14, 15, 24); c.stroke(); }
-        if (hw === 'shemagh') { for (let i = 0; i < 9; i++) px(7 + i * 2, 7 + (i % 2) * 2, 1, 1, '#ffffff'); c.strokeStyle = '#141018'; c.lineWidth = 1.6; c.beginPath(); c.ellipse(16, 7.5, 8.5, 2.6, 0, 0, Math.PI * 2); c.stroke(); }
-        if (L.earring && !back) { ell(8.3, 19, .9, .9, '#e8b64c'); ell(23.7, 19, .9, .9, '#e8b64c'); }
-      } else {
-        rr(13.5, 19.5, 5, 3.5, 1.2, skinD);
-        if (!back) { ell(6.6, 15, 1.6, 2.4, skin); ell(25.4, 15, 1.6, 2.4, skinD); }
-        ell(16, 13.6, 9.6, 9.4, rad(16, 13.6, 9.6, skin));
-        if (!back) {
-          face(K, L, 16, null, skin, fr === 9);
-          if (L.beard) { c.save(); c.beginPath(); c.rect(0, 17.2, 32, 12); c.clip(); ell(16, 16.5, 9, 7.2, rad(16, 18, 8, L.beard === true ? hair : L.beard)); c.restore(); px(14.4, 19.4, 3.2, .9, sh(skin, -.45)); }
-          if (L.mustache) rr(12.6, 18, 6.8, 1.5, .8, L.mustache === true ? hair : L.mustache);
+      body(() => {
+        // ---- legs / robe
+        if (robe) {
+          poly([9, 22, 23, 22, 26.5, 44.5, 5.5, 44.5], lin(6, 0, 27, 0, top));
+          px(6, 42.5, 20, 2, sh(top, -.28));
+          ell(12, A ? 44.8 : 45.6, 3.4, 1.9, shoe); ell(20, B ? 44.8 : 45.6, 3.4, 1.9, shoe);
+        } else {
+          const la = A ? 11 - 2 * h : 11, lb = B ? 11 - 2 * h : 11;
+          rr(10, 33, 5.6, la, 2, lin(10, 0, 16, 0, bot)); rr(16.4, 33, 5.6, lb, 2, lin(16, 0, 22, 0, bot, .1, .3));
+          line([12.4, 37.6, 14, 38.4], sh(bot, -.3), .7); line([18.6, 38.4, 20.4, 37.6], sh(bot, -.3), .7);
+          ell(12.6, 33 + la + .6, 3.6, 2, shoe); ell(19.4, 33 + lb + .6, 3.6, 2, shoe);
+          px(9.4, 33 + la + 1.6, 6.4, .9, sh(shoe, .55)); px(16.2, 33 + lb + 1.6, 6.4, .9, sh(shoe, .55));
+          if (L.skirt) { poly([8.5, 31, 23.5, 31, 25.5, 40, 6.5, 40], lin(6, 0, 26, 0, L.skirt)); for (const x of [11, 16, 21]) line([x, 33, 16 + (x - 16) * 1.25, 39.6], sh(L.skirt, -.22), .8); }
         }
-        hairFront(K, c, L, hair, hs, hw, back);
-        headwear(K, c, L, hw, back, 0);
-      }
+        // ---- arms (behind torso edges)
+        const P = { 3: [[4.2, 30], [28.6, 31]], 4: [[3.4, 31.5], [29.6, 12.5]], 5: [[2.8, 28], [29.4, 28]], 6: [[2.6, 10.5], [29.6, 10.5]] }[fr];
+        if (P) P.forEach(([hx, hy], i) => { const ax = i ? 24 : 8; line([ax, 24.4, (ax + hx) / 2 + (i ? 1.6 : -1.6), (24.4 + hy) / 2 + 1, hx, hy], i ? sh(top, -.1) : top, 4.4); ell(hx, hy, 2.4, 2.3, i ? skinD : skin); if (i && (fr === 3 || fr === 4)) ell(hx, hy - 2, 1.7, 1.7, '#ffe39a'); });
+        else {
+          const cuff = L.trim || topD;
+          rr(4.6, 22.5 + aL, 4.4, 10, 2.2, lin(4, 0, 9, 0, top)); px(4.8, 30.6 + aL, 4, 1.1, cuff); ell(6.8, 33 + aL, 2.2, 2.1, skin);
+          rr(23, 22.5 + aR, 4.4, 10, 2.2, lin(23, 0, 28, 0, top, 0, .3)); px(23.2, 30.6 + aR, 4, 1.1, cuff); ell(25.2, 33 + aR, 2.2, 2.1, skinD);
+          const lh = L.hold === 'tray' || L.hold === 'book'; hold(lh ? 6.4 : 25.4, 33 + (lh ? aL : aR));
+        }
+        // ---- torso
+        rr(8.3, 21.3, 15.4, robe ? 14.2 : 14.2, 4.5, lin(8, 0, 24, 0, top));
+        if (L.build === 'stout') ell(16, 30.4, 8.4, 6, rad(16, 29.6, 8, top));
+        if (!robe) { px(9, 33.6, 14, 1.3, sh(bot, -.3)); if (!L.skirt && !back) px(14.8, 33.5, 2.4, 1.5, '#d9a441'); }
+        if (!back && !covered && !robe && !L.wear) { poly([13.2, 21.3, 18.8, 21.3, 16, 24.6], skin); line([13, 21.6, 16, 25, 19, 21.6], topL, .8); }
+        cloth(back);
+        if (!back) { if (L.bag) { line([10, 22.5, 22, 33], sh(L.bag, -.35), 1.4); if (L.satchel) { rr(19.4, 30, 7, 6.4, 1.2, lin(19, 0, 27, 0, L.bag)); px(19.4, 32.4, 7, .8, sh(L.bag, -.35)); ell(22.9, 33, .7, .7, '#e8b64c'); } } }
+        else if (L.bag) { rr(10, 22.5, 12, 10.5, 3, lin(10, 0, 22, 0, L.bag)); px(11, 26.5, 10, 1, sh(L.bag, -.3)); rr(13.5, 28.5, 5, 3, 1, sh(L.bag, .2)); line([11, 22.6, 11, 32], sh(L.bag, -.25), .8); line([21, 22.6, 21, 32], sh(L.bag, -.25), .8); }
+        if (L.cape) { poly([7.6, 22, 11, 21, 8.6, 43, 3.4, 42], lin(3, 0, 11, 0, L.cape)); poly([24.4, 22, 21, 21, 23.4, 43, 28.6, 42], lin(21, 0, 29, 0, L.cape)); if (back) poly([8, 21.4, 24, 21.4, 28, 43, 4, 43], lin(4, 0, 28, 0, L.cape)); }
+      });
+      // ---- head
+      head(() => {
+        if (covered) {
+          if (!back && hw !== 'niqab') { poly([7.6, 19, 24.4, 19, 22.6, 26.6, 16, 29.6, 9.4, 26.6], lin(8, 0, 25, 0, sh(scarf, -.06))); }
+          const wide = () => c.ellipse(16, 14, 11, 12, 0, 0, 7); ell(16, 14, 11.2, 12, rad(16, 14, 12, scarf));
+          inShape(() => { wide(); if (!back) c.rect(8.6, 20, 14.8, 7.6); }, () => { if (hw === 'shemagh') for (let j = 0; j < 9; j++) for (let i = 0; i < 9; i++) if ((i + j) % 2) px(4 + i * 2.8, 3 + j * 2.8, 1.5, 1.4, '#f7f1ea'); pattern(4, 3, 26, 27, scarf); });
+          if (hw === 'hood') { poly([16, .6, 20, 4, 12, 4], scarf); }
+          if (!back) {
+            ell(16, 15.4, 7.6, 8.3, sh(scarf, -.34)); ell(16, 15.6, 6.9, 7.6, rad(16, 15.4, 7.6, skin));
+            if (glow) ell(16, 15.6, 6.9, 7.6, '#120a20');
+            else { c.save(); c.beginPath(); c.ellipse(16, 15.6, 7, 7.7, 0, 0, 7); c.clip(); beardFront(); face(K, L, null, skin, shut, mood, talk); if (mc) stache(K, L, mc); c.restore(); if (bc && L.beardStyle === 'long') { poly([10.6, 21, 21.4, 21, 19.6, 27, 16, 31, 12.4, 27], rad(16, 22, 8, bc)); line([14.4, 23, 15.2, 28], sh(bc, -.2), .7); line([17.8, 23, 17, 28], sh(bc, -.2), .7); mouth(K, L, 16, 21, skin, mood, talk); } }
+            if (glow) face(K, L, glow, skin, shut);
+            if (hw === 'niqab') { rr(8.4, 17.2, 15.2, 9, 3.6, rad(16, 20, 8, scarf)); line([11, 21, 13, 25], sh(scarf, -.25), .8); line([21, 21, 19, 25], sh(scarf, -.25), .8); }
+            else { line([11, 23.4, 16, 26.6, 21.4, 22.6], sh(scarf, -.25), .8); line([12.4, 26.4, 17, 28.2], sh(scarf, .22), .7); }
+            c.strokeStyle = sh(scarf, .3); c.lineWidth = 1.1; c.beginPath(); c.ellipse(16, 15.2, 7.6, 8.3, 0, Math.PI * 1.08, Math.PI * 1.92); c.stroke();
+          } else { c.strokeStyle = sh(scarf, -.2); c.lineWidth = .9; c.beginPath(); c.moveTo(16, 4); c.quadraticCurveTo(18, 14, 15, 24); c.stroke(); line([10, 22, 8, 29], sh(scarf, -.2), .8); line([22, 22, 24, 29], sh(scarf, -.2), .8); }
+          if (hw === 'shemagh') { c.strokeStyle = '#141018'; c.lineWidth = 1.6; c.beginPath(); c.ellipse(16, 7.5, 8.9, 2.6, 0, 0, Math.PI * 2); c.stroke(); }
+          if (L.trim && hw === 'hood' && !back) { c.strokeStyle = L.trim; c.lineWidth = .9; c.beginPath(); c.ellipse(16, 15.4, 8.4, 9, 0, Math.PI * .9, Math.PI * 2.1); c.stroke(); }
+          if (L.earring && !back) { ell(8.3, 20, 1.1, 1.4, '#e8b64c'); ell(23.7, 20, 1.1, 1.4, '#e8b64c'); }
+        } else {
+          rr(13.5, 19.5, 5, 3.5, 1.2, skinD);
+          if (!back) { ell(6.6, 15, 1.7, 2.5, skin); ell(25.4, 15, 1.7, 2.5, skinD); ell(6.8, 15.2, .8, 1.4, sh(skin, -.25)); }
+          if (L.nose === 'long' || L.build === 'slim' || L.build === 'tall') { ell(16, 12.8, 9.2, 9, rad(16, 13.6, 9.6, skin)); ell(16, 16, 7.4, 7.3, rad(16, 13.6, 9.6, skin)); } else ell(16, 13.6, 9.6, 9.4, rad(16, 13.6, 9.6, skin));
+          if (L.build === 'stout') ell(16, 17.4, 8.6, 6, rad(16, 14, 9.6, skin));
+          if (!back) { beardFront(); face(K, L, null, skin, shut, mood, talk); if (mc) stache(K, L, mc); }
+          hairFront(K, c, L, hair, hs, hw, back);
+          headwear(K, c, L, hw, back, 0);
+          if (L.earring && !back) { ell(6.6, 19, 1, 1.4, '#e8b64c'); ell(25.4, 19, 1, 1.4, '#e8b64c'); }
+        }
+      });
     } else {
       // ===================== side view, facing left =====================
-      if (!covered && hs === 'long' && hw !== 'turban' && hw !== 'emma') rr(15, 10, 11, 18, 5, lin(15, 0, 26, 0, hair));
-      if (covered) poly([12, 18, 25, 18, 26, 31, 11, 31], lin(11, 0, 26, 0, scarf));
-      // back leg / arm first
-      if (robe) {
-        poly([11, 22, 21, 22, 24, 44.5, 7.5, 44.5], lin(7, 0, 24, 0, top));
-        px(8, 42.5, 16, 2, sh(top, -.28)); if (L.sash) rr(11, 30, 10, 2.2, 1, L.sash);
-        ell(A ? 11.5 - 2.5 * h : 11.5, 45.4, 4, 1.9, shoe); if (A || B) ell(B ? 18 : 19, 45.2, 3.6, 1.8, sh(shoe, -.2));
-      } else {
-        if (A || B) { // legs swing from the hip: one forward, the other back
-          const leg = (d, col, sc) => { const fx = 15.4 + (d < 0 ? -4.4 : 4.6) * h, up = d > 0 ? h : 0; poly([13, 33, 18.4, 33, fx + 2.5, 44 - up, fx - 2.5, 44 - up], col); ell(fx - .9, 44.7 - up, 3.9, 2, sc); };
-          leg(A ? 1 : -1, sh(bot, -.25), sh(shoe, -.15)); leg(A ? -1 : 1, lin(10, 0, 20, 0, bot), shoe);
-        }
-        else { rr(12.4, 33.4, 7, 11, 2.5, lin(12, 0, 19, 0, bot)); ell(13.6, 45, 4.4, 2, shoe); }
-        if (L.skirt) poly([10.5, 31, 21.5, 31, 23.5, 40, 8.5, 40], lin(8, 0, 23, 0, L.skirt));
-      }
-      rr(10.4, 21.3, 11.2, 14.2, 4.5, lin(10, 0, 22, 0, top));
-      px(11, 33.6, 10, 1.2, topD);
-      if (L.bag) { rr(19.5, 22.4, 5.2, 10.5, 2.2, lin(19, 0, 25, 0, L.bag)); }
+      head(() => {
+        if (!covered && (hs === 'long' || hs === 'wavy') && !wrap) rr(15, 10, 11, 18, 5, lin(15, 0, 26, 0, hair));
+        if (covered) poly([12, 18, 25, 18, 26, 31, 11, 31], lin(11, 0, 26, 0, scarf));
+      });
       const ax = A ? 3 * h : B ? -3 * h : 0; // arms swing against the legs
-      rr(13.6 + ax, 22.6, 4.4, 10, 2.2, lin(13 + ax, 0, 18 + ax, 0, top, .1, .3)); ell(15.8 + ax, 33, 2.2, 2.1, skin);
+      body(() => {
+        if (robe) {
+          poly([11, 22, 21, 22, 24, 44.5, 7.5, 44.5], lin(7, 0, 24, 0, top));
+          px(8, 42.5, 16, 2, sh(top, -.28));
+          ell(A ? 11.5 - 2.5 * h : 11.5, 45.4, 4, 1.9, shoe); if (A || B) ell(B ? 18 : 19, 45.2, 3.6, 1.8, sh(shoe, -.2));
+        } else {
+          if (A || B) { // legs swing from the hip: one forward, the other back
+            const leg = (d, col, sc) => { const fx = 15.4 + (d < 0 ? -4.4 : 4.6) * h, up = d > 0 ? h : 0; poly([13, 33, 18.4, 33, fx + 2.5, 44 - up, fx - 2.5, 44 - up], col); ell(fx - .9, 44.7 - up, 3.9, 2, sc); };
+            leg(A ? 1 : -1, sh(bot, -.25), sh(shoe, -.15)); leg(A ? -1 : 1, lin(10, 0, 20, 0, bot), shoe);
+          }
+          else { rr(12.4, 33.4, 7, 11, 2.5, lin(12, 0, 19, 0, bot)); ell(13.6, 45, 4.4, 2, shoe); px(9.6, 45.8, 8, .9, sh(shoe, .55)); }
+          if (L.skirt) poly([10.5, 31, 21.5, 31, 23.5, 40, 8.5, 40], lin(8, 0, 23, 0, L.skirt));
+        }
+        if (L.cape) poly([14, 21.4, 21, 21.4, 27, 43, 15, 43], lin(14, 0, 27, 0, L.cape));
+        rr(10.4, 21.3, 11.2, 14.2, 4.5, lin(10, 0, 22, 0, top)); if (L.build === 'stout') ell(13.6, 30.4, 5.6, 5.4, rad(14, 29.6, 6, top));
+        if (!robe) px(11, 33.6, 10, 1.3, sh(bot, -.3));
+        cloth(false);
+        if (L.bag) { if (L.satchel) { rr(16.6, 30, 6.6, 6.2, 1.2, L.bag); line([12, 22, 20, 31], sh(L.bag, -.35), 1.3); } else { rr(19.5, 22.4, 5.2, 10.5, 2.2, lin(19, 0, 25, 0, L.bag)); line([14, 22, 14.6, 30], sh(L.bag, -.35), 1.2); } }
+        hold(15.4 + ax - 1, 33, -1);
+        rr(13.6 + ax, 22.6, 4.4, 10, 2.2, lin(13 + ax, 0, 18 + ax, 0, top, .1, .3)); px(13.8 + ax, 30.6, 4, 1.1, L.trim || topD); ell(15.8 + ax, 33, 2.2, 2.1, skin);
+      });
       // head
-      if (covered) {
-        ell(16, 14, 10.4, 11.5, rad(16, 14, 11, scarf));
-        ell(11.6, 15.6, 5.2, 7, rad(11.6, 15.6, 6, skin));
-        if (hw === 'hood') ell(11.6, 15.6, 5.2, 7, 'rgba(18,10,32,.9)');
-        sideFace(K, L, hw === 'hood' ? '#ff5d9e' : null, skin, fr === 9);
-        if (hw === 'niqab') rr(5.5, 17, 10, 8, 3, scarf);
-        if (hw === 'shemagh') { for (let i = 0; i < 6; i++) px(13 + i * 2, 8 + (i % 2) * 3, 1, 1, '#fff'); c.strokeStyle = '#141018'; c.lineWidth = 1.6; c.beginPath(); c.ellipse(16, 7.5, 8.2, 2.4, 0, 0, Math.PI * 2); c.stroke(); }
-      } else {
-        rr(14, 19.5, 5, 3.5, 1.2, skinD);
-        ell(15.3, 13.6, 9.2, 9.4, rad(15.3, 13.6, 9.4, skin));
-        ell(6.4, 16.4, 1.5, 1.3, skin); // nose
-        ell(18.6, 15.4, 1.8, 2.5, skinD); ell(18.6, 15.4, .9, 1.4, sh(skin, -.3));
-        sideFace(K, L, null, skin, fr === 9);
-        if (L.beard) { c.save(); c.beginPath(); c.rect(0, 17, 32, 12); c.clip(); ell(12.5, 17.5, 7.5, 6.6, L.beard === true ? hair : L.beard); c.restore(); }
-        if (L.mustache) rr(6.3, 18, 4.6, 1.5, .8, L.mustache === true ? hair : L.mustache);
-        hairSide(K, c, L, hair, hs, hw);
-        headwear(K, c, L, hw, false, 1);
-      }
+      head(() => {
+        if (covered) {
+          if (hw !== 'niqab') poly([8.6, 20, 22, 20, 20, 29, 11, 28], lin(8, 0, 22, 0, sh(scarf, -.06)));
+          ell(16, 14, 10.4, 11.5, rad(16, 14, 11, scarf));
+          inShape(() => c.ellipse(16, 14, 10.4, 11.5, 0, 0, 7), () => { if (hw === 'shemagh') for (let j = 0; j < 8; j++) for (let i = 0; i < 8; i++) if ((i + j) % 2) px(6 + i * 2.8, 3 + j * 2.8, 1.5, 1.4, '#f7f1ea'); pattern(6, 3, 22, 24, scarf); });
+          ell(11.5, 15.6, 5.7, 7.6, sh(scarf, -.34)); ell(11.4, 15.6, 5.2, 7, rad(11.6, 15.6, 6, skin));
+          if (glow) ell(11.4, 15.6, 5.2, 7, '#120a20');
+          else if (bc) inShape(() => c.rect(4, 17.6, 9, 9), () => ell(11.4, 15.8, 5.4, 7.4, bc));
+          if (hw !== 'niqab' && !glow) ell(6.2, 16.4, 1.3, 1.2, skin);
+          sideFace(K, L, glow, skin, shut);
+          if (hw === 'niqab') rr(5.5, 17, 10, 8, 3, scarf);
+          line([17, 6, 21, 14, 19, 24], sh(scarf, -.2), .8);
+          if (hw === 'shemagh') { c.strokeStyle = '#141018'; c.lineWidth = 1.6; c.beginPath(); c.ellipse(16, 7.5, 8.2, 2.4, 0, 0, Math.PI * 2); c.stroke(); }
+        } else {
+          rr(14, 19.5, 5, 3.5, 1.2, skinD);
+          ell(15.3, 13.6, 9.2, 9.4, rad(15.3, 13.6, 9.4, skin));
+          if (L.nose === 'long' || L.nose === 'hook') poly([7.4, 13.4, 4, 17.2, 7.6, 18], skin); else ell(6.2, 16.4, L.nose === 'round' ? 2 : 1.5, L.nose === 'round' ? 1.7 : 1.3, skin);
+          if (bc) { const st = L.beardStyle || 'full'; if (st === 'goatee') poly([6.6, 20.4, 11, 21, 9, 26, 7, 24.6], bc); else inShape(() => { c.moveTo(4, 18); c.lineTo(12, 17.6); c.lineTo(18, 14); c.lineTo(20, 34); c.lineTo(3, 34); }, () => { const col = st === 'stubble' ? U.mix(skin, bc, .34) : bc; ell(13, 15.6, st === 'stubble' ? 7.6 : 8, 7.4, col); if (st === 'long') poly([6, 19, 16, 20, 12, 28, 8, 30], col); }); }
+          ell(18.6, 15.4, 1.8, 2.5, skinD); ell(18.6, 15.4, .9, 1.4, sh(skin, -.3));
+          sideFace(K, L, null, skin, shut);
+          if (mc) { rr(5.8, 17.9, 5, 1.6, .8, mc); }
+          hairSide(K, c, L, hair, hs, hw);
+          headwear(K, c, L, hw, false, 1);
+        }
+      });
     }
     c.restore();
   }
-  function face(K, L, cx, glow, skin, shut) {
-    const { ell, px, rr } = K;
-    if (glow) { ell(12.6, 15, 1.4, 1, glow); ell(19.4, 15, 1.4, 1, glow); return; }
-    const eye = L.eye || '#2a1a12';
-    if (shut) for (const x of [12.4, 19.6]) K.line([x - 1.9, 15.4, x, 16.1, x + 1.9, 15.4], eye, .9);
-    else for (const x of [12.4, 19.6]) { ell(x, 15, 2.1, 2.5, '#fbf7f0'); ell(x + .2, 15.4, 1.45, 2, eye); px(x + .5, 13.9, 1, 1, '#ffffff'); }
-    px(10.3, 11.6, 3.8, 1, U.shade(L.hair || '#2a1a12', -.1)); px(17.9, 11.6, 3.8, 1, U.shade(L.hair || '#2a1a12', -.1));
-    px(15.6, 17.4, 1, 1, U.shade(skin, -.22));
-    rr(14.5, 19.2, 3, 1, .5, '#a5503e');
-    if (L.blush) { ell(10.3, 18.3, 1.6, .9, U.mix(skin, '#ff7a78', .5)); ell(21.7, 18.3, 1.6, .9, U.mix(skin, '#ff7a78', .5)); }
-    if (L.glasses) { const c = K; c.line([10, 13, 14.8, 13, 14.8, 17, 10, 17, 10, 13], '#1b1028', .9); c.line([17.2, 13, 22, 13, 22, 17, 17.2, 17, 17.2, 13], '#1b1028', .9); c.line([14.8, 14.4, 17.2, 14.4], '#1b1028', .8); }
+  function stache(K, L, mc) {
+    const st = L.stache; if (st === 'thin') { K.line([13, 18.9, 16, 18.2, 19, 18.9], mc, .9); return; }
+    K.poly([16, 17.7, 19.4, 18.2, 21.2, 20, 18.6, 19.8, 16, 19.2, 13.4, 19.8, 10.8, 20, 12.6, 18.2], mc);
+    if (st === 'curl') { K.line([11.4, 19.4, 9.6, 19, 9.6, 17.4], mc, .9); K.line([20.6, 19.4, 22.4, 19, 22.4, 17.4], mc, .9); }
+  }
+  function mouth(K, L, cx, y, skin, mood, talk) {
+    const { ell, line, c } = K, lip = L.lips || U.mix(skin, '#8a2f2a', .6), dk = '#4a1620';
+    const arc = (w, d, col, lw) => { c.strokeStyle = col; c.lineWidth = lw; c.lineCap = 'round'; c.beginPath(); c.moveTo(cx - w, y); c.quadraticCurveTo(cx, y + d, cx + w, y); c.stroke(); };
+    if (mood === 'surprised') { ell(cx, y + .6, talk ? 1.9 : 1.4, talk ? 2.2 : 1.6, dk); return; }
+    if (talk || mood === 'happy') { const w = mood === 'happy' ? 2.9 : 1.9, d = (talk ? 4.4 : 3) * (mood === 'angry' || mood === 'worried' ? .8 : 1); c.fillStyle = dk; c.beginPath(); c.moveTo(cx - w, y - .4); c.quadraticCurveTo(cx, y + d * 1.2, cx + w, y - .4); c.closePath(); c.fill(); if (mood === 'happy') K.px(cx - w * .7, y - .3, w * 1.4, .9, '#fffaf0'); else ell(cx, y + 1.3, 1, .6, '#c9596b'); return; }
+    if (mood === 'angry') { line([cx - 2.2, y + .8, cx, y, cx + 2.2, y + .8], lip, 1.1); return; }
+    if (mood === 'worried' || mood === 'sad') { arc(1.9, -1.5, lip, 1.1); return; }
+    arc(L.lips ? 1.8 : 2.1, 1.9, lip, L.lips ? 1.5 : 1.1);
+  }
+  function face(K, L, glow, skin, shut, mood, talk) {
+    const { ell, px, line } = K;
+    if (glow) { for (const [x, d] of [[12.8, 1], [19.2, -1]]) { K.poly([x - 2 , 14.6 - d * .8, x + 2, 14.6 + d * .8, x + 1, 16.4, x - 1, 16.4], glow); ell(x, 15.4, .6, .6, '#ffe0ee'); } return; }
+    const eye = L.eye || '#3a2216', kid = L.age === 'kid', old = L.age === 'old', type = L.eyes || (kid ? 'big' : 'mid');
+    let [rx, ry] = { big: [2.2, 2.7], mid: [2, 2.2], narrow: [2.1, 1.55] }[type];
+    if (mood === 'surprised') ry *= 1.25; if (mood === 'angry') ry *= .86; if (mood === 'sad') ry *= .8;
+    const ink = '#241320', bw = L.brow || (kid ? .9 : 1.2), bc = L.browCol || U.shade(old && L.hair ? L.hair : L.hair || '#2a1a12', old ? 0 : -.1);
+    if (old) { for (const [x, d] of [[10.6, -1], [21.4, 1]]) { line([x - d * 1.6, 18.2, x + d * .8, 17.8], U.shade(skin, -.2), .6); line([x + d * 1.6, 14.4, x + d * 2.8, 13.8], U.shade(skin, -.2), .5); } line([13, 8.8, 16, 8.4, 19, 8.8], U.shade(skin, -.16), .6); line([12.6, 18.6, 11.8, 20.6], U.shade(skin, -.2), .6); line([19.4, 18.6, 20.2, 20.6], U.shade(skin, -.2), .6); }
+    if (L.blush || mood === 'happy') { ell(10, 18.3, 1.8, 1, U.mix(skin, '#ff7a78', .42)); ell(22, 18.3, 1.8, 1, U.mix(skin, '#ff7a78', .42)); }
+    const joy = mood === 'happy' && !talk;
+    [[12.4, -1], [19.6, 1]].forEach(([x, d]) => { // d: outward
+      if (shut || (joy && type !== 'big')) line(joy ? [x - 1.9, 15.6, x, 14.2, x + 1.9, 15.6] : [x - 1.9, 15.2, x, 16, x + 1.9, 15.2], ink, 1);
+      else {
+        ell(x, 15, rx, ry, '#fbf7f0'); const r = mood === 'surprised' ? .8 : 1; ell(x + .1, 15.2, rx * .68 * r, Math.min(ry * .84, 2.1) * r, eye); ell(x + .1, 15.4, rx * .36 * r, ry * .45 * r, '#160c12'); ell(x + .75, 14.3, .6, .6, '#ffffff');
+        line([x - rx * .95, 15 - ry * .55, x - rx * .2, 15 - ry, x + rx * .4, 15 - ry, x + rx * .95, 15 - ry * .55], ink, L.lash ? 1 : .75);
+        if (L.lash) line([x + d * rx * .9, 15 - ry * .5, x + d * (rx + 1), 15 - ry * .95], ink, .8);
+        if (joy) K.line([x - rx, 16.9, x, 16.3, x + rx, 16.9], U.shade(skin, -.06), 1.1);
+      }
+      const up = mood === 'surprised' ? -1.4 : mood === 'happy' ? -.5 : 0, inn = mood === 'angry' ? 1.5 : mood === 'worried' || mood === 'sad' ? -1.3 : 0, out = mood === 'angry' ? -.5 : mood === 'worried' || mood === 'sad' ? .7 : 0, y = 11.7 - (type === 'big' ? .3 : 0) + up;
+      line([x + d * 2.3, y + .4 + out, x + d * .2, y - .3 + (out + inn) / 2, x - d * 1.9, y + .1 + inn], bc, bw);
+    });
+    if (mood === 'angry') { line([15.2, 11.6, 15.4, 13], U.shade(skin, -.28), .6); line([16.8, 11.6, 16.6, 13], U.shade(skin, -.28), .6); }
+    const nd = U.shade(skin, -.24);
+    if (L.nose === 'long') { line([16.6, 13.8, 17, 17, 15.2, 17.6], nd, .8); } else if (L.nose === 'round') { ell(16, 17.2, 1.8, 1.3, U.shade(skin, -.1)); ell(15.6, 16.8, .8, .5, U.shade(skin, .24)); line([14.6, 18, 16, 18.4, 17.4, 18], nd, .6); } else if (L.nose === 'hook') { line([15.8, 13.4, 17.2, 16, 16.4, 18, 15, 17.4], nd, .9); } else line([15.4, 17.3, 16.4, 17.5], nd, .9);
+    mouth(K, L, 16, 20, skin, mood, talk);
+    if (L.scar) line([20.6, 11.4, 21.6, 14, 21, 18], U.mix(skin, '#c2452f', .55), .9);
+    if (L.mole) ell(19.6, 19.4, .5, .5, '#4a2418');
+    if (L.shades) { for (const x of [12.3, 19.7]) { K.rr(x - 3, 12.8, 6, 4.2, 1.6, '#17131f'); line([x - 1.8, 15.8, x + .2, 13.8], '#6f7f9a', .7); } line([14.8, 13.6, 17.2, 13.6], '#17131f', 1); }
+    else if (L.glasses) { const g = L.glasses === true ? '#2a2030' : L.glasses; const c = K.c; c.strokeStyle = g; c.lineWidth = .9; for (const x of [12.4, 19.6]) { c.beginPath(); c.ellipse(x, 15.1, 2.9, 2.8, 0, 0, 7); c.stroke(); } line([15.2, 14.6, 16.8, 14.6], g, .8); line([9.4, 14.6, 7.4, 14.2], g, .7); line([22.6, 14.6, 24.6, 14.2], g, .7); }
   }
   function sideFace(K, L, glow, skin, shut) {
-    const { ell, px, rr } = K;
-    if (glow) { ell(9.5, 15, 1.3, 1, glow); return; }
-    if (shut) K.line([8.3, 15.4, 9.8, 16.1, 11.4, 15.5], L.eye || '#2a1a12', .9);
-    else { ell(10, 15, 1.7, 2.4, '#fbf7f0'); ell(9.5, 15.4, 1.2, 1.9, L.eye || '#2a1a12'); px(9.7, 13.9, .9, .9, '#fff'); }
-    px(8, 11.6, 3.6, 1, U.shade(L.hair || '#2a1a12', -.1));
-    rr(7, 19.2, 2.4, 1, .5, '#a5503e');
-    if (L.blush) ell(11, 18.2, 1.5, .9, U.mix(skin, '#ff7a78', .5));
-    if (L.glasses) { K.line([7.5, 13, 12.5, 13, 12.5, 17, 7.5, 17, 7.5, 13], '#1b1028', .9); K.line([12.5, 14.4, 18, 14.2], '#1b1028', .8); }
+    const { ell, line } = K, type = L.eyes || (L.age === 'kid' ? 'big' : 'mid'), ry = { big: 2.6, mid: 2.1, narrow: 1.5 }[type];
+    if (glow) { K.poly([8, 14.2, 11, 15, 10, 16.4, 8.4, 16.4], glow); return; }
+    if (shut) line([8.3, 15.2, 9.8, 16, 11.4, 15.2], '#241320', .9);
+    else { ell(9.9, 15, 1.7, ry, '#fbf7f0'); ell(9.5, 15.3, 1.15, ry * .8, L.eye || '#3a2216'); ell(9.8, 14.3, .5, .5, '#fff'); line([8.2, 15 - ry * .6, 9.6, 15 - ry, 11.6, 15 - ry * .6], '#241320', .8); if (L.lash) line([11.4, 15 - ry * .5, 12.6, 14 - ry * .5], '#241320', .8); }
+    line([8, 11.7, 9.6, 11.3, 11.7, 11.8], L.browCol || U.shade(L.hair || '#2a1a12', L.age === 'old' ? 0 : -.1), L.brow || 1.2);
+    line([6.8, 20, 9, 19.8], L.lips || U.mix(skin, '#8a2f2a', .6), 1.1);
+    if (L.blush) ell(11.4, 18.2, 1.5, .9, U.mix(skin, '#ff7a78', .45));
+    if (L.age === 'old') line([12, 16.6, 13.6, 17.4], U.shade(skin, -.2), .6);
+    if (L.shades) { K.rr(7.2, 12.8, 5.4, 4.2, 1.4, '#17131f'); line([12.6, 14, 18, 14.4], '#17131f', .9); }
+    else if (L.glasses) { const c = K.c, g = L.glasses === true ? '#2a2030' : L.glasses; c.strokeStyle = g; c.lineWidth = .9; c.beginPath(); c.ellipse(9.8, 15.1, 2.5, 2.8, 0, 0, 7); c.stroke(); line([12.4, 14.4, 18, 14.2], g, .8); }
   }
   function hairFront(K, c, L, hair, hs, hw, back) {
-    const { ell, rr, lin, rad, line } = K;
-    const hl = U.shade(hair, .38);
+    const { ell, rr, lin, rad, line, poly } = K;
+    const hl = U.shade(hair, .38), hd = U.shade(hair, -.3);
     if (hw === 'turban' || hw === 'emma') { if (back) ell(16, 15, 9.6, 7, hair); else { rr(6.2, 11.5, 2.4, 6, 1, hair); rr(23.4, 11.5, 2.4, 6, 1, hair); } return; }
     if (hs === 'bald') {
-      rr(6, 13, 2.4, 5, 1, hair); rr(23.6, 13, 2.4, 5, 1, hair);
+      rr(6, 12.6, 2.5, 5.6, 1.2, hair); rr(23.5, 12.6, 2.5, 5.6, 1.2, hair);
       if (back) { c.save(); c.beginPath(); c.rect(0, 14, 32, 10); c.clip(); ell(16, 13.6, 9.7, 9.4, hair); c.restore(); }
       else ell(13, 7.5, 2.4, 1.3, U.shade(SKIN[L.skin || 'b'], .35));
       return;
     }
+    const tie = L.tieCol || '#e84a7f';
+    if (hs === 'afro') { for (let a = 0; a < 14; a++) { const t = Math.PI * (.92 + a * .083); ell(16 + Math.cos(t) * 10.4, 12.4 + Math.sin(t) * 9.6, 3.4, 3.4, a % 2 ? hair : U.shade(hair, .06)); } }
+    if (hs === 'bun') { ell(16, 2.6, 4.4, 3.2, rad(16, 2, 4.6, hair)); rr(12.6, 4.4, 6.8, 1.4, .7, tie); }
     if (back) {
       ell(16, 13.2, 10.2, 10, rad(16, 13, 10, hair));
-      if (hs === 'pony') { rr(13.8, 19, 4.4, 10, 2.2, lin(13, 0, 18, 0, hair)); rr(13.6, 18.6, 4.8, 1.6, .8, '#e84a7f'); }
-      if (hs === 'long') rr(6, 14, 20, 14, 6, lin(6, 0, 26, 0, hair));
-      line([10, 8, 13, 5.5], hl, 1.1);
+      if (hs === 'curly' || hs === 'afro') for (let i = 0; i < 16; i++) ell(9 + (i * 37 % 15), 6 + (i * 23 % 15), 2, 2, i % 3 ? hair : U.shade(hair, .14));
+      if (hs === 'pony') { rr(13.8, 19, 4.4, 10, 2.2, lin(13, 0, 18, 0, hair)); rr(13.6, 18.6, 4.8, 1.6, .8, tie); }
+      if (hs === 'braids') for (const x of [7.4, 21.2]) { for (let i = 0; i < 4; i++) ell(x + 1.6, 20 + i * 2.6, 1.9, 1.6, i % 2 ? hair : U.shade(hair, .14)); rr(x, 29, 3.2, 1.4, .6, tie); }
+      if (hs === 'long' || hs === 'wavy') { rr(6, 14, 20, 15, 6, lin(6, 0, 26, 0, hair)); for (const x of [10, 14, 18, 22]) line([x, 18, x + (hs === 'wavy' ? 1.4 : 0), 23, x, 28], hd, .7); }
+      if ((hs === 'short' || hs === 'side') && hw === 'none') { // tousled crown and a ragged nape
+        poly([8.6, 6.4, 9.4, 1.8, 13, 4], hair); poly([12, 4.2, 16.4, .4, 18.6, 3.8], hair); poly([18, 4, 22.8, 2, 23, 6.6], hair);
+        for (const x of [9.6, 12.8, 16, 19.2, 22.4]) poly([x - 1.9, 20 - Math.abs(x - 16) * .32, x + 1.9, 20 - Math.abs(x - 16) * .32, x + (x < 16 ? -.5 : .5), 24.6 - Math.abs(x - 16) * .45], hair);
+        for (const [x, y, d] of [[10, 9, -1], [13, 13, -1], [19, 12, 1], [22, 9, 1], [16, 7, 0], [11, 17, -1], [21, 17, 1], [16, 17, 0]]) { line([16 + (x - 16) * .8, y - 2.4, x, y + 1.6], hl, .7); line([16 + (x - 16) * .8 + 1.4, y - 1.6, x + 1.4 + d * .3, y + 2.6], hd, .8); }
+      }
+      if (hs === 'pony' || hs === 'bun' || hs === 'braids' || hs === 'slick') for (const x of [9.6, 12.6, 19.4, 22.4]) line([x, 7.6 + Math.abs(x - 16) * .3, 16 + (x - 16) * .45, 18.4], x < 16 ? hl : hd, .7);
+      line([10, 8, 13, 5.5], hl, 1.1); line([19, 5.6, 21, 7.4], hl, .8);
       return;
     }
-    // front: crown + jagged fringe
+    // front: crown + fringe
     c.fillStyle = rad(16, 10, 10, hair);
     c.beginPath(); c.arc(16, 13.4, 10.3, Math.PI * 1.0, Math.PI * 2.0);
-    const fringe = hs === 'curly' ? [26, 13, 23, 11, 21, 13, 18.5, 11.2, 16, 13, 13.5, 11.2, 11, 13, 9, 11, 6, 13] : [26.2, 15, 24, 11.8, 21.5, 12.8, 19.4, 10.6, 16.8, 12.6, 14, 10.4, 11.4, 12.5, 9, 11, 5.8, 15];
+    const fringe = { curly: [26, 13, 23, 11, 21, 13, 18.5, 11.2, 16, 13, 13.5, 11.2, 11, 13, 9, 11, 6, 13], afro: [26, 12, 21, 9.6, 16, 9, 11, 9.6, 6, 12], slick: [26, 14, 24.4, 10.4, 20, 7.6, 16, 9.4, 12, 7.6, 7.6, 10.4, 6, 14], side: [26.2, 15, 24.4, 11, 21, 8.8, 13, 7.4, 10, 11.4, 7.6, 11.6, 5.8, 15], wavy: [26.4, 15, 24, 10, 19, 8.8, 14, 7.2, 11.6, 11, 8.4, 12.4, 5.6, 15], bun: [26, 14, 23, 9.6, 16, 7.8, 9, 9.6, 6, 14], braids: [26, 14, 23, 9.8, 16.4, 7.4, 15.6, 7.4, 9, 9.8, 6, 14] }[hs] || [26.2, 15, 24, 11.8, 21.5, 12.8, 19.4, 10.6, 16.8, 12.6, 14, 10.4, 11.4, 12.5, 9, 11, 5.8, 15];
     for (let i = 0; i < fringe.length; i += 2) c.lineTo(fringe[i], fringe[i + 1]);
     c.closePath(); c.fill();
-    if (hs === 'curly') for (let a = 0; a < 9; a++) { const t = Math.PI * (1.02 + a * .12); ell(16 + Math.cos(t) * 9.8, 13 + Math.sin(t) * 9.6, 2.9, 2.9, hair); }
+    if (hs === 'curly') for (let a = 0; a < 11; a++) { const t = Math.PI * (1.0 + a * .1), q = a % 2; ell(16 + Math.cos(t) * 9.8, 12.8 + Math.sin(t) * 9.6, 3, 3, q ? hair : U.shade(hair, .1)); }
+    if (hs === 'short' && hw === 'none') { poly([10, 5.4, 12.4, 1.4, 15, 3.8], hair); poly([14, 4, 18, .8, 19.4, 4], hair); poly([18.6, 4.4, 23, 2.8, 22.8, 7], hair); for (const [x, y] of [[11, 7], [15, 6], [20, 6.6]]) line([x, y, x + .4, y + 3.4], hd, .7); }
+    if (hs === 'slick') for (const x of [11, 14, 18, 21]) line([x, 8.2, 16 + (x - 16) * .7, 4.4], hl, .6);
+    if (hs === 'side' || hs === 'wavy') { line([13, 7.2, 18, 5, 23.6, 9.6], hl, .8); line([14, 8, 20, 7.4], hd, .6); }
+    if (L.temples) { rr(5.8, 11.4, 2.4, 5, 1, L.temples); rr(23.8, 11.4, 2.4, 5, 1, L.temples); line([7.4, 9.6, 9, 6.4], L.temples, .9); line([24.6, 9.6, 23, 6.4], L.temples, .9); }
     if (hs === 'long') { rr(5.2, 11, 3.6, 17, 1.8, lin(5, 0, 9, 0, hair)); rr(23.2, 11, 3.6, 17, 1.8, lin(23, 0, 27, 0, hair, 0, .3)); }
+    if (hs === 'wavy') for (const [x, d] of [[6.6, 1], [25.4, -1]]) { for (let i = 0; i < 6; i++) ell(x + (i % 2) * d * 1.1, 13 + i * 3, 2.3, 2.3, i % 2 ? U.shade(hair, .1) : hair); line([x, 13, x + d, 18, x, 23, x + d, 28], hl, .6); }
     if (hs === 'pony') { rr(23.4, 12, 3, 6, 1.5, hair); }
-    if (hs === 'short' || hs === 'pony') { rr(5.6, 12.4, 2.4, 5, 1, hair); rr(24, 12.4, 2.4, 5, 1, hair); }
+    if (hs === 'braids') for (const x of [6.8, 25.2]) { for (let i = 0; i < 4; i++) ell(x, 17 + i * 2.7, 2, 1.7, i % 2 ? hair : U.shade(hair, .14)); rr(x - 1.8, 26.6, 3.6, 1.5, .6, tie); }
+    if (['short', 'pony', 'slick', 'side'].includes(hs) && !L.temples) { rr(5.6, 12.4, 2.4, 5, 1, hair); rr(24, 12.4, 2.4, 5, 1, hair); }
     c.strokeStyle = hl; c.lineWidth = 1.2; c.beginPath(); c.arc(16, 13.4, 8.2, Math.PI * 1.18, Math.PI * 1.42); c.stroke();
   }
   function hairSide(K, c, L, hair, hs, hw) {
-    const { ell, rr, lin, rad } = K;
+    const { ell, rr, lin, rad, line, poly } = K, tie = L.tieCol || '#e84a7f';
     if (hw === 'turban' || hw === 'emma') { rr(15.5, 11, 9, 8, 3, hair); return; }
     if (hs === 'bald') { rr(16, 12, 8, 6, 3, hair); return; }
+    if (hs === 'bun') { ell(22, 3.6, 4.2, 3.8, rad(22, 3, 4, hair)); rr(18.6, 4.8, 5, 1.4, .6, tie); }
+    if (hs === 'afro') for (let a = 0; a < 12; a++) { const t = Math.PI * (.96 + a * .115); ell(16 + Math.cos(t) * 10, 12.4 + Math.sin(t) * 9.6, 3.4, 3.4, a % 2 ? hair : U.shade(hair, .06)); }
     c.fillStyle = rad(17, 10, 10, hair);
     c.beginPath(); c.arc(15.6, 13.4, 10, Math.PI * 1.0, Math.PI * 2.05);
-    for (const [x, y] of [[25.5, 17], [24, 21], [20, 21], [17, 16], [14, 12], [11.5, 11], [8.5, 12.5], [6, 12.5]]) c.lineTo(x, y);
+    const flat = ['slick', 'side', 'bun', 'braids', 'wavy', 'afro'].includes(hs);
+    for (const [x, y] of flat ? [[25.5, 17], [23, 20.6], [20, 20], [17, 15], [15, 11.6], [11.5, 9], [7.4, 8.6]] : [[25.5, 17], [24, 21], [20, 21], [17, 16], [14, 12], [11.5, 11], [8.5, 12.5], [6, 12.5]]) c.lineTo(x, y);
     c.closePath(); c.fill();
-    if (hs === 'curly') for (let a = 0; a < 7; a++) { const t = Math.PI * (1.0 + a * .17); ell(15.6 + Math.cos(t) * 9.6, 13 + Math.sin(t) * 9.4, 2.8, 2.8, hair); }
+    if (hs === 'curly') for (let a = 0; a < 8; a++) { const t = Math.PI * (1.0 + a * .15); ell(15.6 + Math.cos(t) * 9.6, 13 + Math.sin(t) * 9.4, 2.9, 2.9, a % 2 ? hair : U.shade(hair, .1)); }
+    if (hs === 'short' && hw === 'none') { poly([9, 6, 9.6, 2.2, 13, 4], hair); poly([12, 4.4, 15, .8, 17.4, 3.8], hair); poly([20, 5, 24.6, 4, 24, 8], hair); }
+    if (L.temples) rr(16.4, 11.4, 2.6, 4, 1, L.temples);
     if (hs === 'long') rr(17, 12, 8.5, 17, 4, lin(17, 0, 26, 0, hair));
-    if (hs === 'pony') { rr(23, 13, 4, 10, 2, hair); rr(22.6, 13, 4.8, 1.6, .8, '#e84a7f'); }
+    if (hs === 'wavy') for (let i = 0; i < 6; i++) { ell(20.6 + (i % 2), 13 + i * 3, 4.2, 2.6, i % 2 ? U.shade(hair, .1) : hair); }
+    if (hs === 'pony') { rr(23, 13, 4, 10, 2, hair); rr(22.6, 13, 4.8, 1.6, .8, tie); }
+    if (hs === 'braids') { for (let i = 0; i < 4; i++) ell(20.6, 18 + i * 2.7, 2, 1.7, i % 2 ? hair : U.shade(hair, .14)); rr(18.8, 27.6, 3.6, 1.5, .6, tie); }
     c.strokeStyle = U.shade(hair, .38); c.lineWidth = 1.2; c.beginPath(); c.arc(15.6, 13.4, 8, Math.PI * 1.2, Math.PI * 1.5); c.stroke();
   }
   function headwear(K, c, L, hw, back, side) {
-    const { ell, rr, poly, lin, rad, line } = K;
+    const { ell, rr, poly, lin, rad, line, px } = K, x0 = side ? 15.4 : 16;
     if (hw === 'tarboush') {
       const x = side ? -1 : 0;
       poly([10.5 + x, 6.8, 21.5 + x, 6.8, 20.4 + x, -.6, 11.6 + x, -.6], lin(10, 0, 22, 0, '#b3202a'));
       ell(16 + x, -.6, 4.4, 1.2, '#8a1820'); rr(10 + x, 5.6, 12, 1.8, .8, '#7a121a');
-      line([16 + x, -.6, side ? 22 : 21, 1.5, side ? 22.6 : 21.6, 7.5], '#16101a', 1);
+      line([16 + x, -.6, side ? 22 : 21, 1.5, side ? 22.6 : 21.6, 7.5], '#16101a', 1); rr((side ? 22 : 21) - .2, 6.6, 1.8, 2.4, .6, '#16101a');
     } else if (hw === 'cap') {
       const cc = L.cap || '#c0392b';
-      c.fillStyle = rad(16, 7, 10, cc); c.beginPath(); c.arc(side ? 15.4 : 16, 12.4, 10.4, Math.PI, Math.PI * 2); c.closePath(); c.fill();
-      if (!back) { if (side) ell(6, 11.8, 6, 1.8, U.shade(cc, -.3)); else ell(16, 12, 9.5, 2.2, U.shade(cc, -.3)); }
-      ell(side ? 15.4 : 16, 2.4, 1.3, 1, U.shade(cc, .3));
-    } else if (hw === 'turban' || hw === 'emma') {
-      const tc = L.turban || '#f4f1e6';
-      ell(side ? 15.6 : 16, 7.5, 11, 5.8, rad(16, 7, 11, tc));
-      ell(side ? 15.6 : 16, 3.8, 7.5, 3.6, rad(16, 3, 7, U.shade(tc, .05)));
-      c.strokeStyle = U.shade(tc, -.16); c.lineWidth = .9;
-      for (const [y, r] of [[7.2, 10], [9.6, 9.4], [4.6, 6.6]]) { c.beginPath(); c.ellipse(side ? 15.6 : 16, y, r, 2.2, -.12, 0, Math.PI); c.stroke(); }
+      c.fillStyle = rad(16, 7, 10, cc); c.beginPath(); c.arc(x0, 12.4, 10.4, Math.PI, Math.PI * 2); c.closePath(); c.fill();
+      line([x0, 2.4, x0 - 4, 6, x0 - 5, 11], U.shade(cc, -.22), .7); line([x0, 2.4, x0 + 4, 6, x0 + 5, 11], U.shade(cc, -.22), .7);
+      if (!back) { if (side) ell(6, 11.8, 6, 1.8, U.shade(cc, -.3)); else ell(16, 12, 9.5, 2.2, U.shade(cc, -.3)); if (L.badge && !side) { ell(16, 7.8, 2, 2, L.badge); ell(16, 7.8, .9, .9, U.shade(L.badge, -.3)); } }
+      ell(x0, 2.4, 1.3, 1, U.shade(cc, .3));
+    } else if (hw === 'taqiya') { // crocheted skullcap
+      const cc = L.cap || '#f7f3ea'; c.save(); c.beginPath(); c.ellipse(x0, 9, 9.4, 6.6, 0, Math.PI, Math.PI * 2); c.closePath(); c.fillStyle = rad(16, 5, 9, cc); c.fill(); c.clip(); for (let i = 0; i < 8; i++) for (let j = 0; j < 3; j++) ell(8 + i * 2.4 + (j % 2) * 1.2, 4 + j * 2.2, .5, .5, U.shade(cc, -.24)); c.restore(); rr(x0 - 9.6, 8.2, 19.2, 1.8, .8, U.shade(cc, -.1));
+    } else if (hw === 'laurel') { for (let i = 0; i < 7; i++) { const t = Math.PI * (1.08 + i * .14); ell(x0 + Math.cos(t) * 9.6, 11.6 + Math.sin(t) * 6.6, 1.9, 1.1, i === 3 ? '#fff0b0' : '#e8b64c'); } }
+    else if (hw === 'turban' || hw === 'emma') {
+      const tc = L.turban || '#f4f1e6', d = U.shade(tc, -.2), l = U.shade(tc, .3);
+      ell(x0, 7.5, 11, 5.8, rad(16, 7, 11, tc)); ell(x0, 3.8, 7.5, 3.6, rad(16, 3, 7, U.shade(tc, .05)));
+      line([x0 - 10, 8.6, x0 - 2, 5.4, x0 + 6, 1.4], d, .9); line([x0 - 8.6, 11, x0 + 1, 8, x0 + 9, 3.8], d, .9); line([x0 - 3, 12.4, x0 + 5, 10, x0 + 10.6, 7], d, .9); line([x0 - 9, 6.4, x0 - 3, 3.6], l, .8); line([x0 - 4, 10.6, x0 + 4, 7.4], l, .7);
+      if (hw === 'turban') { if (side) poly([22, 9, 25, 10, 25.4, 19, 22.6, 18], tc); else if (!back) poly([24, 9, 26.8, 10.4, 26.6, 18, 24.4, 17], U.shade(tc, -.1)); }
     }
   }
 
   // k = render density (1 → 34×50). Vector source means any density stays crisp.
   function thicken(c, k, ink) { for (let i = 1; i < Math.round(k * .75); i++) U.outline(c, ink, 110, { shade: false, flat: true }); }
-  G.art.person = function (L, dir, fr, k = 1) {
-    const key = JSON.stringify(L) + '|' + dir + '|' + fr + '|' + k;
+  G.art.person = function (L, dir, fr, k = 1, mood, talk) {
+    const key = JSON.stringify(L) + '|' + dir + '|' + fr + '|' + k + (mood || '') + (talk ? '+' : '');
     let cv = cache.get(key);
     if (cv) return cv;
     const realDir = dir === 3 ? 2 : dir;
     const [c, x] = U.canvas(34 * k, 50 * k);
     x.imageSmoothingEnabled = true; x.scale(k, k);
-    drawPerson(x, L, realDir, fr);
+    drawPerson(x, L, realDir, fr, mood, talk);
     U.outline(c, L.outline || '#1b1028', 110, { depth: k });
     thicken(c, k, L.outline || '#1b1028');
     cv = dir === 3 ? U.flip(c) : c;
@@ -3388,13 +3523,28 @@ G.EN = {"الهجوم":"Attack",
     x.drawImage(s, 0, 0, c.width, c.height);
     return c;
   };
-  // portrait (head & shoulders) for dialog boxes
-  G.art.portrait = (() => { const m = new Map(); return (L) => {
-    const k = JSON.stringify(L); if (m.has(k)) return m.get(k);
-    const s = G.art.person(L, 0, 0); const [c, x] = U.canvas(96, 96);
-    x.imageSmoothingEnabled = false; x.drawImage(s, 1, 0, 32, 32, 0, 0, 96, 96); // k=1 source
-    const url = c.toDataURL(); m.set(k, url); return url;
+  // portrait (head & shoulders) for dialog boxes: the face shows the mood, and talks
+  G.art.portrait = (() => { const m = new Map(); return (L, mood, talk) => {
+    const k = JSON.stringify(L) + (mood || '') + (talk ? '+' : ''); if (m.has(k)) return m.get(k);
+    const [c, x] = U.canvas(34 * 5, 50 * 5), kid = L.age === 'kid', y = kid ? 6 : L.age === 'old' ? 1.6 : 0; x.scale(5, 5);
+    drawPerson(x, L, 0, 0, mood, talk); U.outline(c, L.outline || '#1b1028', 110, { depth: 3 }); thicken(c, 4, L.outline || '#1b1028');
+    const [d, z] = U.canvas(160, 160); z.drawImage(c, 5, y * 5, 160, 160, 0, 0, 160, 160);
+    const url = d.toDataURL(); m.set(k, url); return url;
   }; })();
+  // how a line of dialogue is said, read from its words (js/ui.js); names in FIERCE scowl when they shout
+  const MOOD = [
+    ['happy', /ههه|مبروك|نورت|منور|أهلاً|أهلا |الحمد|برافو|جدع|شكر|تسلم|حبيبي|عاش|فرحان|جميل|الله عليك|عفارم|صباح|مساء|يا بطل|بالهنا|أحلى|وصلت!|اتفتح!|بطل مصر|بطل حقيقي|Wow|Amazing|حلوة|haha|thank|welcome|bravo|congrat|great job|well done|good morning/i],
+    ['surprised', /؟!|!؟|\?!|!\?|إيه ده|معقول|مش ممكن|يا خبر|يا نهار|إزاي/],
+    ['worried', /خلي بالك|خد بالك|خايف|قلق|ضلمت|مصيبة|اتقبض|اختف|بتغر|غرق|الحقوني|الحقني|خطر|ممنوع|طاقة غريبة|مسكون|careful|afraid|danger|worried|vanish/i],
+    ['sad', /آسف|سامح|حزين|ندمان|وحشت|خسرت|ضاع|اتكسر|غلطانة|اتهزم|مات في|وجعي|بيكدب|زعلان|ولا مرة|sorry|forgive|lost everything/i],
+  ];
+  const FIERCE = new Set(['كمال الضبع', 'عزّام', 'عزّام الشرقاوي', 'تابع الكسوف', 'تابعة الكسوف', 'نخبة الكسوف', 'حرامي آثار']);
+  G.art.moodOf = function (who, text) {
+    const foe = FIERCE.has(who) || (who === 'سُهى' && !G.flag('sohaTurn'));
+    if (foe && /!/.test(text) && !/؟!|\?!|سامح|آسف|sorry/i.test(text)) return 'angry';
+    for (const [m, re] of MOOD) if (re.test(text)) return foe && m === 'happy' ? undefined : m;
+    return undefined;
+  };
 
   // ---------------------------------------------------------------- Meshmesh
   function drawCat(c, dir, fr, look) {
@@ -4351,6 +4501,270 @@ G.EN = {"الهجوم":"Attack",
   };
 })();
 
+// ---- js/art_spirits.js
+'use strict';
+// ============================================================
+//  The spirits, repainted: fur, scales, feathers, bandages,
+//  smoke. Same names and sizes as art_battle.js (64 units, 96
+//  for bosses), two frames (f = 0 / 1), all facing left.
+//  art_battle.js adds the key light, core shadow and outline.
+// ============================================================
+(function () {
+  const U = G.U, S = G.art.spiritPainters, sh = (c, f) => U.shade(c, f), PI = Math.PI, INK = '#1b1028';
+
+  function kit(c) {
+    const K = { c };
+    const path = (p, open) => { c.beginPath(); c.moveTo(p[0], p[1]); for (let i = 2; i < p.length; i += 2) c.lineTo(p[i], p[i + 1]); if (!open) c.closePath(); };
+    K.poly = (p, col) => { path(p); c.fillStyle = col; c.fill(); };
+    K.ell = (x, y, rx, ry, col, rot = 0) => { c.fillStyle = col; c.beginPath(); c.ellipse(x, y, Math.max(.1, rx), Math.max(.1, ry), rot, 0, 7); c.fill(); };
+    K.ball = (x, y, rx, ry, col, rot = 0) => { c.save(); c.translate(x, y); c.rotate(rot); c.scale(1, ry / rx); const g = c.createRadialGradient(-rx * .35, -rx * .45, rx * .08, 0, 0, rx * 1.08); g.addColorStop(0, sh(col, .34)); g.addColorStop(.45, col); g.addColorStop(1, sh(col, -.36)); c.fillStyle = g; c.beginPath(); c.arc(0, 0, rx, 0, 7); c.fill(); c.restore(); };
+    K.line = (p, col, w = 1) => { path(p, 1); c.strokeStyle = col; c.lineWidth = w; c.lineCap = 'round'; c.lineJoin = 'round'; c.stroke(); };
+    K.px = (x, y, w, h, col) => { c.fillStyle = col; c.fillRect(x, y, w, h); };
+    K.lin = (x0, y0, x1, y1, ...s) => { const g = c.createLinearGradient(x0, y0, x1, y1); s.forEach((v, i) => g.addColorStop(i / (s.length - 1), v)); return g; };
+    // smooth closed shape through points
+    K.blob = (p, col) => { const n = p.length / 2, X = i => p[(i + n) % n * 2], Y = i => p[(i + n) % n * 2 + 1]; c.beginPath(); c.moveTo((X(n - 1) + X(0)) / 2, (Y(n - 1) + Y(0)) / 2); for (let i = 0; i < n; i++) c.quadraticCurveTo(X(i), Y(i), (X(i) + X(i + 1)) / 2, (Y(i) + Y(i + 1)) / 2); c.closePath(); c.fillStyle = col; c.fill(); };
+    K.within = (draw, fn) => { c.save(); draw(); c.clip(); fn(); c.restore(); };
+    const at = (p, t) => { const u = 1 - t; if (p.length === 6) return [u * u * p[0] + 2 * u * t * p[2] + t * t * p[4], u * u * p[1] + 2 * u * t * p[3] + t * t * p[5]]; return [u * u * u * p[0] + 3 * u * u * t * p[2] + 3 * u * t * t * p[4] + t * t * t * p[6], u * u * u * p[1] + 3 * u * u * t * p[3] + 3 * u * t * t * p[5] + t * t * t * p[7]]; };
+    K.at = at;
+    // tapered limb along a curve (3 or 4 points), lit from the upper left
+    K.limb = (p, w0, w1, col, o = {}) => {
+      const n = o.n || 16, L = [], R = [], mid = []; for (let i = 0; i <= n; i++) { const t = i / n, a = at(p, Math.max(0, t - .02)), b = at(p, Math.min(1, t + .02)), m = at(p, t), d = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, w = (w0 + (w1 - w0) * t) / 2, nx = -(b[1] - a[1]) / d, ny = (b[0] - a[0]) / d; L.push([m[0] + nx * w, m[1] + ny * w]); R.push([m[0] - nx * w, m[1] - ny * w]); mid.push([m, nx, ny, w]); }
+      const pts = [...L, ...R.reverse()].flat(); K.poly(pts, col); K.ell(...at(p, 0), w0 / 2, w0 / 2, col); if (!o.sharp) K.ell(...at(p, 1), w1 / 2, w1 / 2, col);
+      const up = q => { const [m, nx, ny, w] = q, s = nx * -.5 + ny * -.86 > 0 ? 1 : -1; return [m, nx * s, ny * s, w]; };
+      K.line(mid.map(up).flatMap(([m, x, y, w]) => [m[0] + x * w * .45, m[1] + y * w * .45]), sh(col, .22), Math.max(.6, Math.min(w0, w1) * .22)); K.line(mid.map(up).flatMap(([m, x, y, w]) => [m[0] - x * w * .6, m[1] - y * w * .6]), sh(col, -.28), Math.max(.6, Math.min(w0, w1) * .25));
+    };
+    // hair strokes scattered in an ellipse
+    K.fur = (x, y, rx, ry, col, n, ang, len = 3, seed = 1) => { const r = U.rng(seed * 53 + 9); for (let i = 0; i < n; i++) { const a = r() * 6.3, d = Math.sqrt(r()), X = x + Math.cos(a) * rx * d, Y = y + Math.sin(a) * ry * d, q = ang + (r() - .5) * .6; K.line([X, Y, X + Math.cos(q) * len, Y + Math.sin(q) * len], r() > .5 ? sh(col, .2) : sh(col, -.22), .7); } };
+    K.tufts = (pts, col, len, ang, w = 3) => { for (let i = 0; i < pts.length; i += 2) { const a = Array.isArray(ang) ? ang[i / 2] : ang, x = pts[i], y = pts[i + 1]; K.poly([x - Math.sin(a) * w / 2, y + Math.cos(a) * w / 2, x + Math.cos(a) * len, y + Math.sin(a) * len, x + Math.sin(a) * w / 2, y - Math.cos(a) * w / 2], col); } };
+    K.scales = (draw, x, y, w, h, col, s = 3) => K.within(draw, () => { for (let j = 0; j * s * .7 < h; j++) for (let i = 0; i * s < w + s; i++) { c.strokeStyle = sh(col, -.26); c.lineWidth = .6; c.beginPath(); c.arc(x + i * s + (j % 2) * s / 2, y + j * s * .7, s / 2, .2, PI - .2); c.stroke(); } });
+    // glowing eye with a heavy lid; tilt > 0 frowns toward the nose
+    K.eye = (x, y, r, col, o = {}) => {
+      const { slit = 1, tilt = 0, lid = 0, shut } = o; if (shut) { K.line([x - r, y, x, y + r * .4, x + r, y], INK, 1); return; }
+      K.ell(x, y, r * 1.35, r * 1.25, o.sock || 'rgba(16,6,28,.75)'); K.ell(x, y, r, r * .95, col); K.ell(x - r * .1, y + r * .25, r * .7, r * .5, sh(col, .4)); if (slit) K.ell(x - r * .15, y, r * (slit === 1 ? .22 : .42), r * (slit === 1 ? .8 : .42), '#140a1c'); K.ell(x - r * .4, y - r * .4, r * .22, r * .22, '#fff');
+      if (tilt || lid) { const d = r * 1.5; K.poly([x - d, y - r * 1.5, x + d, y - r * 1.5, x + d, y - r * (.55 - lid) + tilt * r, x - d, y - r * (.55 - lid) - tilt * r], o.brow || INK); }
+    };
+    K.teeth = (x0, y0, x1, y1, n, len, col = '#fff8e6') => { for (let i = 0; i < n; i++) { const a = i / n, b = (i + 1) / n, X = t => x0 + (x1 - x0) * t, Y = t => y0 + (y1 - y0) * t; K.poly([X(a), Y(a), X(b), Y(b), (X(a) + X(b)) / 2, (Y(a) + Y(b)) / 2 + len], col); } };
+    K.claws = (x, y, d = -1, n = 3, col = '#f0e6d0', s = 1) => { for (let i = 0; i < n; i++) K.poly([x + d * i * 1.6 * s - .7 * s, y - .8 * s, x + d * i * 1.6 * s + .7 * s, y - .8 * s, x + d * (i * 1.6 + .8) * s, y + 1.8 * s], col); };
+    // smoke or flame tongue
+    K.flame = (x, y, w, h, col, lean = 0) => { c.fillStyle = col; c.beginPath(); c.moveTo(x - w, y); c.quadraticCurveTo(x - w * 1.1, y - h * .5, x + lean, y - h); c.quadraticCurveTo(x + w * .3 + lean * .3, y - h * .55, x + w, y); c.closePath(); c.fill(); };
+    K.star = (x, y, r, col = '#fff') => K.poly([x, y - r, x + r * .25, y - r * .25, x + r, y, x + r * .25, y + r * .25, x, y + r, x - r * .25, y + r * .25, x - r, y, x - r * .25, y - r * .25], col);
+    return K;
+  }
+  const spirit = (id, fn) => { S[id] = (c, f, sz) => { c.save(); c.translate(sz / 2, sz * .985); c.scale(.925, .925); c.translate(-sz / 2, -sz * .985); fn(kit(c), f, c, sz); c.restore(); }; }; // a margin, so horns and wing tips are never cut
+  const GOLD = '#e8b64c';
+
+  // =============== CAIRO ===============
+  const djinnBody = (K, f, col, lt) => { // horned smoke djinn, on a 64 grid
+    const s = f ? 1.4 : -1.4;
+    K.blob([32, 63, 25 + s * 2, 57, 22, 50, 10, 45, 8, 34, 16, 28, 32, 25, 48, 28, 56, 34, 54, 45, 42, 50, 39 + s, 57], K.lin(0, 25, 0, 63, col, sh(col, -.2), sh(col, -.6)));
+    for (const [x, y, d] of [[27, 55, 1], [35, 53, -1], [31, 59, 1]]) K.line([x, y, x + d * 4, y - 3, x + d * 2, y - 6], sh(col, .25), .9);
+    K.blob([13, 34, 19, 29, 32, 34, 45, 29, 51, 34, 44, 44, 32, 46, 20, 44], sh(col, .05)); K.line([32, 34, 32, 44], sh(col, -.35), .9); K.line([22, 39, 29, 41, 32, 38, 35, 41, 42, 39], sh(col, -.35), .9); K.line([28, 45, 36, 45], sh(col, -.35), .7); // chest
+  };
+  const djinnArm = (K, x, y, d, up, col) => { K.limb([x, y, x + d * 11, y + 3, x + d * (up ? 11 : 8), y + (up ? -9 : 13)], 9, 6, col); const hx = x + d * (up ? 11 : 8), hy = y + (up ? -10 : 14); K.ball(hx, hy, 4.4, 4, col); for (let i = -1; i < 2; i++) K.poly([hx + i * 2.8 - 1.1, hy + (up ? -2.4 : 2.4), hx + i * 2.8 + 1.1, hy + (up ? -2.4 : 2.4), hx + i * 3.6, hy + (up ? -7 : 7)], '#f0e2c0'); K.px(x + d * (up ? 11 : 9) - 3.6, y + (up ? -4.6 : 8), 7.2, 2, GOLD); };
+  const djinnHead = (K, f, col, eye) => {
+    for (const d of [-1, 1]) { K.limb([32 + d * 8, 12, 32 + d * 17, 10, 32 + d * 15, 1], 5, .6, '#d9b05a', { sharp: 1 }); K.line([32 + d * 12, 8, 32 + d * 14, 10.4], '#8a6228', .7); K.line([32 + d * 14, 5.6, 32 + d * 16, 7], '#8a6228', .7); K.poly([32 + d * 10, 18, 32 + d * 21, 12, 32 + d * 12, 24], sh(col, .1)); K.poly([32 + d * 11, 18.6, 32 + d * 17.6, 15, 32 + d * 12, 22.4], '#d98fb0'); K.ell(32 + d * 13.4, 24.6, 1.4, 1.8, GOLD); }
+    K.ball(32, 19, 12.4, 12, col); K.poly([28, 29, 36, 29, 32, 36.6], '#2b1a3c'); K.line([31, 30, 32, 35], '#5a4070', .7);
+    K.poly([20.6, 14.6, 31, 18.6, 31, 20, 21, 17.4], sh(col, -.4)); K.poly([43.4, 14.6, 33, 18.6, 33, 20, 43, 17.4], sh(col, -.4)); K.eye(26.4, 19.6, 2.8, eye, { shut: f === 2 }); K.eye(37.6, 19.6, 2.8, eye, { shut: f === 2 }); K.poly([20.6, 15, 31, 18.4, 30, 16, 22, 13], INK); K.poly([43.4, 15, 33, 18.4, 34, 16, 42, 13], INK);
+    K.blob([31, 21, 33, 21, 34.4, 24, 29.6, 24], sh(col, -.25)); K.poly([23, 25, 41, 25, 37, 30.4, 27, 30.4], '#2a0c22'); K.teeth(24, 25, 40, 25, 7, 2.4); K.poly([26, 30, 28.4, 30, 27.2, 26.6], '#fff8e6'); K.poly([35.6, 30, 38, 30, 36.8, 26.6], '#fff8e6');
+  };
+  spirit('ifrit', (K, f) => { const col = '#7c4fd0'; djinnBody(K, f, col); djinnArm(K, 14, 36, -1, f, col); djinnArm(K, 50, 36, 1, !f, col); djinnHead(K, f, sh(col, .06), '#ffd83d'); K.ell(32, 40, 2.4, 2.4, GOLD); K.ell(32, 40, 1.4, 1.4, '#3fc1b0'); });
+  spirit('zuweilaIfrit', (K, f, c) => { // the gate's ifrit, chained, burning with the green seal-fire
+    const col = '#6a43c0'; for (let i = 0; i < 9; i++) K.flame(12 + i * 9, 95, 5.4, 18 + ((i * 7 + f * 5) % 12), i % 2 ? '#2fae5a' : '#1f7f4a', f ? 2 : -2); for (let i = 0; i < 8; i++) K.flame(17 + i * 9, 95, 3, 10 + ((i * 5 + f * 4) % 8), '#a8ffb8', f ? -1 : 1);
+    c.save(); c.translate(2.4, 2); c.scale(1.42, 1.42); djinnBody(K, f, col); djinnArm(K, 14, 36, -1, 1, col); djinnArm(K, 50, 36, 1, 1, col); djinnHead(K, f, sh(col, .06), '#8dffa0'); c.restore();
+    for (const d of [-1, 1]) for (let i = 0; i < 6; i++) { const x = 48 + d * (32 + i * 1.6), y = 52 + i * 7; c.strokeStyle = i % 2 ? '#c3cad6' : '#858d9c'; c.lineWidth = 1.8; c.beginPath(); c.ellipse(x, y, i % 2 ? 1.4 : 3, 4.4, 0, 0, 7); c.stroke(); } for (const d of [-1, 1]) K.px(48 + d * 32 - 6, 44, 12, 4, '#7a8292'); K.ell(48, 59, 5.6, 5.6, '#1f7f4a'); K.ell(48, 59, 4, 4, '#5fe08a'); K.star(48, 59, 3.6); });
+  spirit('blackcat', (K, f, c) => {
+    const b = '#2d2838', r = '#8a5fe0'; K.limb([46, 48, 62, 46, 60, 24 + f * 3, 50, 12 + f * 3], 6, 3.4, b); K.tufts([57, 30, 58, 24, 55, 17], b, 5, -.6); K.ell(50, 11 + f * 3, 3, 3, r);
+    K.limb([44, 46, 50, 52, 46, 60], 8, 4.4, sh(b, -.2)); K.blob([20, 44, 24, 32, 36, 28, 48, 36, 52, 48, 46, 56, 30, 57, 20, 54], K.lin(20, 28, 50, 58, sh(b, .2), b, sh(b, -.4))); K.fur(36, 43, 14, 10, b, 40, .5, 3.4); K.tufts([28, 31, 32, 28.6, 37, 28, 42, 30, 46, 34], b, 6, [-2, -1.8, -1.5, -1.2, -1], 4); // arched back, hair on end
+    K.limb([27, 48, 23, 54, 25, 60], 7, 4.4, b); K.limb([34, 50, 33, 56, 34, 60], 6.4, 4.2, sh(b, -.15)); for (const x of [25, 34, 46]) { K.ball(x - 1, 60, 3.6, 2.2, b); K.claws(x - 2, 62, -1, 3, '#d8cfe8', .7); }
+    K.poly([10, 26, 9, 9, 20, 18], b); K.poly([22, 18, 30, 8, 32, 25], b); K.poly([12, 22, 11.6, 13, 17.6, 18.6], r); K.poly([24.6, 18.6, 28.8, 12.4, 29.6, 21], r); K.ball(20.6, 27, 12.4, 10.6, b); K.fur(21, 21, 9, 4, b, 14, 1.2, 2.6, 3); K.tufts([9, 30, 11, 34, 32, 30, 30, 34], b, 4.6, [2.8, 2.4, .3, .7], 4);
+    K.eye(15.6, 26, 3.4, '#7dff6a', { shut: false, tilt: .35, brow: b }); K.eye(26, 26, 3.4, '#7dff6a', { tilt: -.35, brow: b }); K.ell(20, 31, 1.4, 1, '#f08fa8'); K.poly([14.6, 32, 26, 32, 22.6, 37, 18, 37], '#3a0f24'); K.teeth(15, 32, 25.6, 32, 5, 2.4); K.ell(20.4, 36, 2, 1, '#e0607a'); for (const [y, q] of [[30, -1.4], [32, .4]]) { K.line([12, y, 3, y + q], '#cfc3e6', .5); K.line([29, y, 38, y + q], '#cfc3e6', .5); }
+    K.ell(20, 39, 6, 1.4, GOLD); K.ell(20, 40.6, 1.6, 1.6, '#3fc1b0'); });
+  spirit('abuRigl', (K, f) => { // Abu Rigl Maslookha, the man with the flayed leg
+    const sk = '#a89072', cl = '#55463e'; K.limb([28, 48, 25, 55, 26, 61], 6, 4.6, sk); K.ball(24.6, 61.6, 4.6, 1.8, sk); K.limb([38, 46, 42, 54, 39, 61], 7, 5, '#c23a34'); for (let i = 0; i < 4; i++) K.line([37 + i * 1.4, 48 + i, 39.6 + i * .4, 60], i % 2 ? '#f0857a' : '#7d1a1e', .8); K.px(37, 55, 5, 1.2, '#f6e6d8'); K.ball(37.6, 61.6, 4.8, 1.8, '#a82c2a');
+    K.poly([19, 26, 46, 25, 50, 50, 46, 47, 43, 53, 39, 48, 34, 54, 30, 48, 25, 53, 21, 48, 16, 51], K.lin(16, 24, 50, 54, sh(cl, .2), cl, sh(cl, -.45))); for (const p of [[25, 30, 22, 46], [32, 32, 32, 48], [40, 30, 43, 46]]) K.line(p, sh(cl, -.35), 1); K.poly([36, 36, 42, 34, 41, 41], sk); K.line([20, 40, 26, 43], '#8a7458', .8); K.line([22, 39, 21, 43], '#8a7458', .7);
+    for (const [d, up] of [[-1, f ? 3 : 0], [1, f ? 0 : 3]]) { const x = 32 + d * 12; K.limb([x, 28, x + d * 11, 30 - up, x + d * 9, 42 - up * 2], 6.4, 4.4, sk); const hx = x + d * 9, hy = 43 - up * 2; K.ball(hx, hy, 3.4, 3, sk); for (let i = -1; i < 3; i++) K.limb([hx + i * 1.8 - 1, hy + 1, hx + i * 2.6 - 1, hy + 5, hx + i * 2.2 - 1 + d, hy + 9], 1.5, .4, sh(sk, -.1), { sharp: 1, n: 6 }); }
+    K.ball(31, 17, 10, 11.4, sk); K.blob([20, 14, 21, 5, 31, 2, 42, 5, 43, 16, 40, 10, 34, 12, 30, 9, 26, 13, 22, 11], '#2a211e'); K.tufts([21, 12, 22, 18, 41, 12, 42, 18, 27, 11, 34, 11], '#2a211e', 9, [1.8, 1.7, 1.4, 1.5, 1.7, 1.4], 3.4);
+    K.ell(26, 17.4, 3.6, 3, '#2a141c'); K.ell(36, 17.4, 3.6, 3, '#2a141c'); K.eye(26, 17.4, 2.1, '#ff4d3d', { slit: 2 }); K.eye(36, 17.4, 2.1, '#ff4d3d', { slit: 2 }); K.line([22, 13.4, 29, 15], '#2a211e', 1.2); K.line([40, 13.4, 33, 15], '#2a211e', 1.2); K.poly([30, 19, 32, 19, 32.6, 22, 29.4, 22], sh(sk, -.35)); K.poly([24.6, 23.6, 37.4, 23.6, 35, 27.4, 27, 27.4], '#2a0c16'); K.teeth(25.4, 23.6, 36.6, 23.6, 6, 1.8, '#e8d9a8'); K.line([38, 20, 40, 25], '#8a4a40', .9); });
+  spirit('umGhoula', (K, f) => { // Mother Ghoul: a mountain of hair with a cooking-pot belly and iron teeth
+    const g = '#87954a', h = '#2d2a26'; K.blob([32, 4, 48, 8, 57, 24, 60, 46, 58, 62, 6, 62, 4, 46, 7, 24, 16, 8], K.lin(4, 4, 60, 62, '#4d463e', h, '#141014')); for (let i = 0; i < 17; i++) { const x = 6 + i * 3.3; K.line([32 + (x - 32) * .5, 8 + Math.abs(x - 32) * .3, x + Math.sin(i * 2) * 1.6, 34, x + Math.sin(f * 2 + i) * 1.6, 61], i % 3 ? '#5f564c' : '#17120f', 1); }
+    K.blob([18, 42, 32, 38, 46, 42, 50, 54, 46, 62, 18, 62, 14, 54], '#6d3a34'); for (let i = 0; i < 5; i++) K.poly([18 + i * 6, 56, 21 + i * 6, 52, 24 + i * 6, 56, 21 + i * 6, 60], i % 2 ? GOLD : '#3f8a7a'); K.line([18, 45, 26, 49, 38, 49, 46, 45], '#d9cfb0', 1.6); for (const x of [22, 27, 32, 37, 42]) K.poly([x - 1.2, 47.6, x + 1.2, 47.6, x, 51.6], '#f4ead0');
+    for (const d of [-1, 1]) { const y = d > 0 ? 44 - f * 3 : 41 + f * 3; K.limb([32 + d * 16, 38, 32 + d * 27, 42, 32 + d * 23, y + 8], 8, 6, g); K.ball(32 + d * 22, y + 9, 4.6, 4, g); K.claws(32 + d * 22 + 2, y + 13, -1, 3, '#e8dcc0', 1.4); }
+    K.ball(32, 26, 15, 13.6, g); for (const [x, y, q] of [[21, 31, 1.4], [43, 21, 1.6], [40, 36, 1.2]]) K.ball(x, y, q, q, '#a8b05a'); K.poly([32, 24, 35.4, 31, 28, 31.6], sh(g, .1)); K.ell(30, 30.8, 1, .7, '#3a4018'); K.ell(33.6, 30.6, 1, .7, '#3a4018'); K.eye(25, 23, 3.8, '#ffcc33', { slit: 2, tilt: .4, brow: '#4a5224' }); K.eye(39.4, 23.6, 3, '#ff8a3a', { slit: 2, tilt: -.4, brow: '#4a5224' });
+    K.blob([20, 33, 32, 34.6, 44, 33, 42, 39, 32, 41, 22, 39], '#2a0c14'); K.teeth(21.6, 33.6, 42.4, 33.6, 7, 3.4, '#b9c2cc'); K.poly([24, 39.6, 27, 40.4, 25, 35.6], '#dfe5ea'); K.poly([37, 40.4, 40, 39.6, 39, 35.6], '#dfe5ea'); for (const x of [16.6, 47.6]) K.ell(x, 32, 1.8, 2.6, GOLD); K.px(22, 11.6, 20, 2.4, '#a8392b'); for (let i = 0; i < 6; i++) K.ell(23.6 + i * 3.4, 14.6, 1.1, 1.1, GOLD); });
+  spirit('tramGhost', (K, f, c) => { // Alexandria's lost tram, its front turned to a face
+    const b = '#cfeaf6'; K.line([32, 11, 24, 3, 40, 3], '#6f7f92', 1.6); K.star(24 + f * 14, 3, 4, '#fff59a');
+    const p = [13, 14, 17, 10, 47, 10, 51, 14, 54, 44]; for (let i = 0; i <= 8; i++) p.push(54 - i * 5.4, i % 2 ? 60 + (f ? 0 : 3) : 50 + (f ? 3 : 0)); p.push(11, 44); K.poly(p, K.lin(11, 10, 54, 62, '#ffffff', b, '#5e93bd')); K.within(() => { c.beginPath(); c.moveTo(p[0], p[1]); for (let i = 2; i < p.length; i += 2) c.lineTo(p[i], p[i + 1]); }, () => { K.px(8, 33, 50, 6, '#2c5fb8'); K.px(8, 33, 50, 1.2, '#7fb0f0'); K.px(8, 38.4, 50, 1.4, '#f2c65a'); for (const x of [19, 27, 36, 45]) K.line([x, 46, x + 1.6, 52, x - 1, 60], 'rgba(60,110,160,.5)', 1); });
+    K.px(20, 11.4, 24, 5, '#1c2540'); K.line([24, 14.4, 28, 13, 31, 14.8, 35, 13, 40, 14.4], '#ffd35a', 1);
+    for (const [x, d] of [[16, 1], [35, -1]]) { K.px(x - 1, 18.6, 15, 12.6, '#8a6a3a'); K.px(x, 19.6, 13, 10.6, '#101a30'); K.ell(x + 6.5, 25, 4.4, 4, 'rgba(90,240,255,.35)'); K.eye(x + 6.5, 25, 3, '#7ffbff', { slit: 2, tilt: d * .4, brow: '#101a30' }); }
+    K.ell(32, 36, 4, 4, '#8a6a3a'); K.ell(32, 36, 3, 3, '#fff8c8'); K.blob([18, 42, 32, 44, 46, 42, 43, 49, 32, 51, 21, 49], '#101a30'); for (let i = 0; i < 6; i++) K.px(20.6 + i * 4, 43, 2.6, 3 + (i % 2), '#e6f7ff'); for (const d of [-1, 1]) { const y = 40 + (d > 0 ? f : 1 - f) * 4; K.limb([32 + d * 20, 34, 32 + d * 29, 36, 32 + d * 28, y], 5, 3, b); K.ball(32 + d * 28, y, 3, 3, b); } });
+
+  // =============== GIZA ===============
+  spirit('scorpion', (K, f) => {
+    const g = '#e2ab3c', d = '#9a641f'; const leg = (x, i, o) => K.limb([x, 46, x - 6 + i * 5, 40 - o, x - 9 + i * 7, 60], 2.6, 1, o ? d : sh(g, -.25), { sharp: 1 }); for (let i = 0; i < 4; i++) leg(28 + i * 4.4, i, 2);
+    const seg = [[46, 43, 5.6], [53, 39, 5], [57.4, 32, 4.6], [57.6, 24.4, 4.2], [53.6, 18, 3.8]]; seg.forEach(([x, y, r], i) => { K.ball(x, y - f * i * .3, r, r * .9, i % 2 ? sh(g, -.08) : g); K.line([x - r * .5, y - f * i * .3 + r * .3, x + r * .5, y - f * i * .3 + r * .3], d, .7); }); K.ball(46.6, 14 - f * 1.4, 4.6, 4, '#d9702f'); K.limb([44, 13 - f * 1.4, 37, 12 - f * 1.4, 36.6, 19 - f], 3.4, .4, '#a82a20', { sharp: 1 }); K.ell(36.6, 21.4 + f, 1.1, 1.6, '#9dff7a');
+    for (let i = 4; i >= 0; i--) { K.ball(24 + i * 4.8, 43 - Math.sin(i / 4 * PI) * 1.6, 6.4 - i * .1, 6.6 - Math.abs(i - 1.6) * .5, i % 2 ? sh(g, -.06) : g); K.line([24 + i * 4.8 + 3, 38, 24 + i * 4.8 + 4, 46], d, .8); } for (let i = 0; i < 4; i++) leg(26 + i * 4.4, i, 0);
+    for (const [y, o, q] of [[34, -8 - f * 2, -.1], [48, 2 + f * 2, 0]]) { K.limb([22, 42, 13, y + o * .2, 12, y + o * .5 - 1], 4.4, 4, sh(g, q)); const Y = y + o * .5 - 4; K.ball(9.6, Y, 6, 5, sh(g, q)); K.limb([8, Y - 3, 2, Y - 7, 1, Y - 13 + f * 2], 4.4, .5, sh(g, q), { sharp: 1 }); K.limb([12, Y - 3.4, 12, Y - 9, 6.4 + f, Y - 13], 4, .5, sh(g, q - .12), { sharp: 1 }); }
+    K.ball(20, 42.6, 7, 6.2, sh(g, .08)); K.eye(16.6, 40.4, 1.9, '#ff5d3b', { tilt: .4, brow: d }); K.eye(22.6, 40.2, 1.9, '#ff5d3b', { tilt: -.4, brow: d }); K.poly([14.6, 46, 17.6, 45, 16, 50], '#6b3a14'); K.poly([18.6, 45, 21.4, 46, 19.6, 50], '#6b3a14'); K.ell(33, 39, 3, 2.4, '#3fc1b0'); K.ell(32.4, 38.4, 1, .8, '#d9fff8'); });
+  const wrap = (K, f, o = {}) => { // a mummy, arms out
+    const w = '#ead9b4', d = '#b39a6c', c = K.c, r = U.rng(o.seed || 5); const band = (draw, x, y, W, h, tilt) => K.within(draw, () => { for (let j = -4; j * 3.4 < h + 14; j++) { const Y = y + j * 3.4, q = (r() - .5) * 2 + tilt; K.poly([x, Y, x + W, Y + q, x + W, Y + q + 2.8, x, Y + 2.8], sh(w, (r() - .5) * .16)); K.line([x, Y + 3, x + W, Y + q + 3], d, .7); } });
+    for (const [x, t] of [[27, 0], [38, f]]) { K.limb([x, 46, x - 1, 54, x, 60 - t], 8, 6, w); band(() => { c.beginPath(); c.rect(x - 4, 45, 8, 16 - t); }, x - 5, 46, 10, 14, 1.4); K.ball(x - 1.6, 60.6 - t, 5, 2.4, w); }
+    K.limb([42, 29, 52, 27, 58, 34 - f * 4], 7, 5.4, sh(w, -.12)); for (let i = 0; i < 5; i++) K.line([44 + i * 3, 25 + i * .8 - f, 45 + i * 3, 32 + i * .8 - f * 2], d, .8);
+    const torso = () => { c.beginPath(); c.moveTo(20, 26); c.quadraticCurveTo(32, 21, 45, 26); c.lineTo(42, 49); c.lineTo(23, 49); c.closePath(); }; torso(); c.fillStyle = w; c.fill(); band(torso, 18, 22, 30, 26, 3);
+    K.limb([22, 29, 12, 28, 5, 24 + f * 4], 7, 5.4, w); for (let i = 0; i < 5; i++) K.line([19 - i * 3, 25.4 - i * .5 + f * i * .5, 18 - i * 3, 32 - i * .6 + f * i * .6], d, .8); for (let i = 0; i < 3; i++) { K.limb([4, 22.4 + i * 2 + f * 4, 1, 22 + i * 2.4 + f * 4, .4, 25 + i * 2.4 + f * 4], 1.8, .8, sh('#7d6a4c', i * .06)); K.limb([58.6, 32.4 + i * 2 - f * 4, 62, 32 + i * 2.4 - f * 4, 62.6, 35 + i * 2.4 - f * 4], 1.8, .8, '#7d6a4c'); }
+    const head = () => { c.beginPath(); c.ellipse(32, 14.6, 10.4, 11.6, 0, 0, 7); }; head(); c.fillStyle = w; c.fill(); band(head, 20, 2, 25, 24, -3.4); K.blob([22.6, 12, 32, 13.4, 42, 11.4, 42, 18, 32, 19.4, 23, 18.4], '#1c0f1e'); K.eye(27.6, 15.4, 2.1, o.eye || '#7dff6a', { slit: 2 }); K.eye(37, 15.2, 2.1, o.eye || '#7dff6a', { slit: 2 }); K.poly([28, 22, 36, 21.6, 35, 24.6, 29, 24.8], '#1c0f1e'); K.teeth(28.6, 22, 35.6, 21.8, 4, 1.4, '#d9c592');
+    K.limb([41, 22, 50, 24, 48 + f * 3, 38], 2.6, 1.6, w); K.limb([23, 47, 14, 50, 13 - f * 2, 58], 2.6, 1.4, w); // loose ends
+  };
+  spirit('mummy', (K, f) => { wrap(K, f); K.ell(32, 36, 3.6, 3, '#2f8a9a'); K.ell(31.4, 35.4, 1.2, .9, '#c8fff4'); for (const d of [-1, 1]) K.poly([32 + d * 3, 34.6, 32 + d * 11, 32, 32 + d * 8, 38], GOLD); });
+  spirit('priest', (K, f, c) => { // guardian of the Great Pyramid
+    c.save(); c.translate(0, 5); c.scale(1.4, 1.42); wrap(K, f, { seed: 9, eye: '#9dff7a' }); c.restore();
+    for (const d of [-1, 1]) K.poly([45 + d * 13, 12, 45 + d * 20, 26, 45 + d * 17, 46, 45 + d * 9, 46, 45 + d * 12, 28], K.lin(0, 10, 0, 46, '#f6d27a', '#c98f2c')); for (const d of [-1, 1]) for (let i = 0; i < 6; i++) K.line([45 + d * (12.4 + i * .5), 18 + i * 4.6, 45 + d * (18.6 - Math.abs(i - 2) * .3), 18 + i * 4.6], '#24408f', 1.8);
+    K.blob([30, 14, 34, 4, 45, 1, 56, 4, 60, 14, 45, 10], '#f0c460'); K.line([34, 7, 45, 4, 56, 7], '#24408f', 1.6); K.limb([45, 8, 42, 2, 46, 0], 3, 1.6, GOLD); K.poly([25, 40, 66, 40, 61, 52, 45, 56, 30, 52], GOLD); for (const [y, col] of [[43, '#24408f'], [46.4, '#2fa08a'], [49.8, '#b5352c']]) K.line([29, y, 45, y + 3, 62, y], col, 1.9); K.poly([38, 68, 53, 68, 50, 90, 41, 90], '#24408f'); for (let i = 0; i < 4; i++) K.line([40, 72 + i * 5, 51, 72 + i * 5], GOLD, 1.4); K.px(27, 64, 38, 4.4, GOLD); K.px(42, 34, 6, 3, '#24408f');
+    K.line([83, 12, 83, 93], '#a87a2a', 3.4); K.line([82.4, 12, 82.4, 93], '#ffe39a', 1); c.strokeStyle = GOLD; c.lineWidth = 3; c.beginPath(); c.ellipse(83, 7, 4, 5, 0, 0, 7); c.stroke(); K.px(76, 12, 14, 3, GOLD); K.ell(83, 7, 2.6, 3.2, '#9dff7a'); K.star(83, 7, 5 + f * 2, '#f0ffe6'); for (let i = 0; i < 5; i++) K.star(14 + i * 14, 88 - ((i * 23 + f * 6) % 30), 1.8, '#c9ff9a'); });
+  spirit('ghostCamel', (K, f, c) => {
+    const b = '#bfe6dc', d = '#5f9f9a'; const leg = (x, o, col) => { K.limb([x, 38, x + 1.6 + o, 47, x + o, 53], 5, 3.4, col); K.poly([x - 2 + o, 52, x + 2 + o, 52, x + 3 + o * 2, 62, x + o, 58, x - 3, 61], col); }; leg(24, f, d); leg(47, -f, d);
+    K.limb([51, 32, 58, 34, 57, 45], 2.6, 1.6, d); K.tufts([57, 45], d, 5, 1.8); K.blob([18, 34, 24, 28, 34, 27, 46, 26, 54, 32, 52, 42, 40, 45, 24, 44], K.lin(18, 24, 52, 46, '#f0fff8', b, d)); K.ball(36, 25, 9, 9, b); K.fur(36, 20, 5, 3, b, 12, -1.2, 3); leg(20, -f, b); leg(43, f, b);
+    c.lineCap = 'round'; K.limb([22, 35, 9, 40, 13, 14], 9, 5.4, b); K.tufts([14, 34, 11.4, 30, 10.6, 26], d, 4.6, 2.2); K.ball(12, 12.4, 6, 5, b); K.blob([10, 9, 4, 11, 1, 15, 3, 19, 9, 18, 13, 16], sh(b, .12)); K.poly([13, 8, 16, 3, 17, 10], b); K.line([2, 16.6, 7, 16.6], '#2f6f70', .9); K.ell(2.8, 13.6, .8, .6, '#2f6f70'); K.eye(9.6, 11, 1.9, '#5ff0ff', { slit: 2, lid: .3, brow: d });
+    K.poly([26, 24, 46, 24, 49, 37, 24, 37], '#a8322c'); K.poly([28, 24, 44, 24, 40, 15, 32, 15], '#7a2430'); for (let i = 0; i < 5; i++) K.poly([26 + i * 4.6, 31, 28.3 + i * 4.6, 27, 30.6 + i * 4.6, 31, 28.3 + i * 4.6, 35], i % 2 ? GOLD : '#2f8a9a'); for (let i = 0; i < 9; i++) K.line([25 + i * 2.8, 37, 25 + i * 2.8, 40.6 + (i + f) % 2], i % 2 ? GOLD : '#f4e6c4', 1); K.line([15, 16, 24, 26], '#a8322c', 1); for (let i = 0; i < 3; i++) K.ell(13.6 + i * 1.8, 20 + i * 5, 1.1, 1.1, GOLD); K.star(58, 14 + f * 3, 2.4, '#d9fff8'); K.star(4, 44 - f * 3, 2, '#d9fff8'); });
+
+  // =============== ALEXANDRIA ===============
+  spirit('seaSpirit', (K, f, c) => {
+    const w = K.lin(6, 4, 54, 62, '#c9f4ff', '#4aa9de', '#134a86'); c.fillStyle = w; c.beginPath(); c.moveTo(3, 62); c.bezierCurveTo(6, 40, 8, 6, 36, 5); c.bezierCurveTo(56, 5, 62, 22, 55, 33); c.bezierCurveTo(52, 38, 44, 37, 43, 31); c.bezierCurveTo(48, 31, 49, 24, 43, 23); c.bezierCurveTo(33, 23, 33, 42, 46, 50); c.quadraticCurveTo(54, 55, 62, 62); c.closePath(); c.fill();
+    for (const [a, q] of [[0, .5], [5, .34], [10, .22]]) { c.strokeStyle = `rgba(230,250,255,${q + .2})`; c.lineWidth = 1.2; c.beginPath(); c.moveTo(8 + a, 58); c.bezierCurveTo(11 + a, 34, 16 + a * .8, 13 + a, 36, 10 + a * .5); c.stroke(); }
+    for (let i = 0; i < 8; i++) { const t = i / 7, x = 30 + t * 27, y = 5 + t * t * 26 + (f ? .8 : 0); K.ell(x, y, 3, 2.8, '#f4fdff'); K.ell(x + 1.4, y + 2.6, 1.8, 1.6, '#bfeaff'); } for (const [x, y] of [[47, 36], [44, 32], [52, 38 + f * 2]]) K.ell(x, y, 1.6, 1.8, '#f4fdff');
+    K.eye(17, 26, 3.6, '#e8ffff', { slit: 2, tilt: .35, brow: '#1f6eab' }); K.eye(28, 25, 3.6, '#e8ffff', { slit: 2, tilt: -.35, brow: '#1f6eab' }); K.blob([14, 34, 22, 36, 31, 33, 28, 42, 21, 44, 16, 41], '#0c2f5c'); K.teeth(15, 34.6, 30, 34, 5, 3, '#e8fbff'); K.poly([20, 43.6, 23, 43.6, 21.6, 39.6], '#e8fbff');
+    K.limb([9, 42, 1, 40, 3, 30 + f * 4], 7, 3.6, '#4aa9de'); K.ball(3.6, 28 + f * 4, 3.6, 3.4, '#8fdcf6'); for (let i = 0; i < 9; i++) K.ell(4 + i * 7, 60 + (i + f) % 2 * 1.4, 4.6, 2.8, i % 2 ? '#ffffff' : '#d4f3ff'); K.poly([36, 52, 38, 47, 41, 51, 45, 49, 43, 54, 45, 57, 40, 56, 37, 58, 37, 54], '#ff8f5a'); K.ell(12, 52, 2.4, 1.6, '#f2d9b0'); });
+  spirit('gull', (K, f) => {
+    const b = '#f6f5f0', g = '#a9b2c0'; const wing = (d, y) => { const s = 32 + d * 5, t = f ? 1 : -1, tip = [32 + d * 31, f ? 42 : 6]; for (let i = 0; i < 6; i++) { const q = i / 5; K.limb([s + d * q * 9, y - t * -2, s + d * (12 + q * 5), y + t * (4 - q * 8) - 4 * (1 - q), tip[0] - d * (5 - i) * 4.2, tip[1] + (f ? 1 : 1) * (5 - i) * (f ? 1.6 : 4.4) + (f ? 0 : 1)], 6.4, 2, i > 3 ? '#2c2a36' : i % 2 ? g : sh(g, .2)); } K.limb([s - d * 2, y, s + d * 12, y - (f ? 5 : 12), tip[0] - d * 2, tip[1] - (f ? 3 : 0)], 7, 2.4, b); };
+    wing(1, 30); K.poly([42, 38, 58, 41, 56, 46, 59, 50, 44, 46], g); K.poly([42, 38, 56, 40, 44, 44], b); K.ball(33, 38, 13, 9.6, b, .18); K.fur(34, 40, 10, 6, '#dcdfe6', 18, .3, 3); wing(-1, 31); for (const x of [29, 37]) { K.line([x, 46, x - 1, 54], '#f2a02c', 1.6); K.line([x - 5, 56, x - 1, 54, x + 2, 56], '#f2a02c', 1.4); }
+    K.ball(20, 25, 8.6, 8, b); K.poly([13, 23, 2, 26, 3, 30, 5, 29, 14, 29.6], '#f2a02c'); K.poly([13, 29, 5, 30, 8, 33, 15, 31], '#d9791c'); K.ell(6.4, 28, 1.2, .8, '#c0392b'); K.eye(18, 23, 2.5, '#c07cff', { slit: 2, tilt: .4, brow: '#5a4a72' }); K.tufts([22, 17.4, 25, 18.6, 19, 17], b, 5, [-1.1, -.7, -1.5], 3); K.line([24, 29, 29, 30, 32, 28], '#c07cff', 1); K.ell(30, 30, 1.6, 1.6, '#8a4ad0'); K.star(30, 30, 1.8, '#f0dcff'); });
+  spirit('mermaid', (K, f, c) => { // Bride of the Sea
+    const sk = '#a6dccb', t = '#1f9a8c', h = '#17405e'; c.fillStyle = K.lin(24, 4, 60, 70, '#2f6f92', h, '#0d2238'); c.beginPath(); c.moveTo(30, 14); c.bezierCurveTo(40, 0, 60, 4, 58, 24); c.bezierCurveTo(58, 40, 74, 44, 70 + f * 3, 62); c.bezierCurveTo(62, 58, 60, 66, 52, 60); c.bezierCurveTo(44, 56, 30, 50, 30, 14); c.fill(); for (const p of [[46, 10, 54, 26, 56, 40, 66, 58], [44, 14, 48, 30, 52, 44, 58, 58], [50, 8, 60, 24, 60, 36, 68, 50]]) { c.strokeStyle = '#4f9fc0'; c.lineWidth = .9; c.beginPath(); c.moveTo(p[0], p[1]); c.bezierCurveTo(p[2], p[3], p[4], p[5], p[6] + f * 2, p[7]); c.stroke(); }
+    c.fillStyle = K.lin(26, 50, 70, 94, '#4fd0b0', t, '#0e4a5c'); const tail = () => { c.beginPath(); c.moveTo(31, 48); c.bezierCurveTo(20, 66, 28, 90, 50, 91); c.bezierCurveTo(68, 91, 74, 82, 72, 72); c.lineTo(66, 72); c.bezierCurveTo(66, 80, 58, 82, 52, 78); c.bezierCurveTo(44, 72, 52, 60, 49, 48); c.closePath(); }; tail(); c.fill(); K.scales(tail, 22, 50, 52, 42, t, 4.6); K.within(tail, () => { for (let i = 0; i < 9; i++) K.ell(28 + i * 4.6, 58 + (i * 13 % 28), 1, .8, '#c8ffe8'); });
+    K.blob([68, 76, 56, 62 + f * 3, 62, 54, 71, 66, 84, 52 - f * 3, 92, 58, 80, 72], K.lin(56, 54, 92, 76, '#9ff0d8', '#2fa08a')); for (const p of [[69, 72, 61, 58 + f * 3], [70, 70, 71, 66], [71, 72, 86, 56 - f * 3]]) K.line(p, '#0e6a6c', .9); K.poly([28, 48, 52, 48, 54, 54, 48, 52, 44, 57, 40, 52, 35, 57, 32, 52, 26, 54], GOLD);
+    K.blob([32, 32, 40, 30, 49, 32, 50, 42, 48, 50, 32, 50, 31, 42], K.lin(30, 30, 50, 50, sh(sk, .25), sk, sh(sk, -.3))); for (const x of [35, 44]) { K.ball(x, 38.6, 4.6, 4, '#f08fa0'); for (let i = -1; i < 2; i++) K.line([x, 42, x + i * 2.6, 35.6], '#a8405a', .7); } K.line([33, 32, 40, 36, 48, 32], '#f4f0e8', 1.2);
+    K.limb([47, 34, 56, 40, 50, 48], 5, 3.6, sh(sk, -.12)); K.limb([33, 34, 20, 38, 17, 26 - f * 2], 5, 3.4, sk); K.line([17, 6, 17, 74], '#a87a2a', 2.6); K.line([16.4, 8, 16.4, 74], '#ffe39a', .8); K.line([9, 0, 9, 9, 17, 12, 25, 9, 25, 0], GOLD, 2.4); K.line([17, 12, 17, 0], GOLD, 2.4); for (const x of [9, 17, 25]) K.poly([x - 2.2, 3, x + 2.2, 3, x, -2], '#fff0b0'); K.ball(17, 25 - f * 2, 3.6, 3.2, sk);
+    K.ball(39, 20, 9.6, 10.6, sk); c.fillStyle = h; c.beginPath(); c.moveTo(28.6, 24); c.bezierCurveTo(26, 8, 38, 6, 44, 8); c.bezierCurveTo(54, 10, 52, 26, 49, 34); c.bezierCurveTo(48, 22, 46, 15, 40, 13); c.bezierCurveTo(34, 14, 30, 18, 28.6, 24); c.fill(); K.eye(34.4, 21, 2.3, '#eafcff', { slit: 2, sock: '#2f7f8a' }); K.eye(42.6, 21, 2.3, '#eafcff', { slit: 2, sock: '#2f7f8a' }); K.line([31.4, 17.8, 36.4, 18.4], h, 1); K.line([45.4, 17.8, 40.4, 18.4], h, 1); K.blob([35.6, 26.6, 38.4, 25.8, 41.4, 26.6, 38.4, 28.6], '#c0406a'); K.poly([47.6, 20, 55, 17, 52, 21, 55, 24, 48, 24], '#5fd0c0');
+    K.px(30, 9.4, 18, 2.6, GOLD); for (const [x, q] of [[31, 5], [35, 7], [39, 10], [43, 7], [47, 5]]) { K.poly([x - 2, 10, x + 2, 10, x, 10 - q], GOLD); K.ell(x, 10 - q, 1, 1, '#ff9ab0'); } for (let i = 0; i < 4; i++) K.ell(76 + (i * 7 % 13), 20 + i * 8 - f * 3, 1.8 - i * .2, 1.8 - i * .2, '#d4f3ff'); });
+
+  // =============== SIWA ===============
+  const soldier = (K, f, o = {}) => { // Persian infantry made of blown sand
+    const s = '#dcae68', d = '#8f5f2c', c = K.c, cl = o.cloth || '#a8552f'; K.line([49, 2, 49, 62], '#5b371d', 2.4); K.line([48.4, 6, 48.4, 62], '#a8763a', .8); K.poly([45.6, 7, 49, -1, 52.4, 7, 49, 10], '#dfe5ea'); K.poly([49, -1, 52.4, 7, 49, 10], '#9aa4b0'); K.line([46, 11, 52, 11], '#c0392b', 1.6);
+    for (const [x, t] of [[27, 0], [38, 1]]) { K.limb([x, 44, x - 1, 51, x, 58], 7, 5, sh(s, t ? -.18 : 0)); K.ball(x - 1.6, 59.4, 5, 2.6, d); K.px(x - 3, 51, 6, 5.4, sh('#c98f3a', t ? -.15 : 0)); }
+    K.poly([21, 25, 44, 25, 47, 48, 42, 46, 38, 50, 33, 46, 28, 50, 24, 46, 18, 48], K.lin(18, 24, 47, 50, sh(cl, .2), cl, sh(cl, -.4))); K.within(() => { c.beginPath(); c.rect(21, 25, 23, 15); }, () => { for (let j = 0; j < 5; j++) for (let i = 0; i < 8; i++) { K.ell(22 + i * 3.4 + (j % 2) * 1.7, 27 + j * 3.2, 2, 2.2, j % 2 ? '#c9924a' : '#e6bd78'); K.line([20.6 + i * 3.4 + (j % 2) * 1.7, 28.4 + j * 3.2, 23.4 + i * 3.4 + (j % 2) * 1.7, 28.4 + j * 3.2], d, .5); } }); K.px(20, 39.4, 25.4, 3, GOLD); K.ell(32.6, 41, 2.4, 2.2, '#3fa593');
+    K.limb([44, 28, 53, 30, 49.6, 36 - f], 6, 4.6, sh(s, -.1)); K.ball(49.4, 36 - f, 3.4, 3.2, s);
+    K.ball(32, 16.6, 8.6, 9.4, s); K.poly([24, 18, 40, 18, 38, 28, 32, 32, 26, 28], d); for (const x of [28, 31, 34, 37]) K.line([x, 22, 32 + (x - 32) * .6, 29], '#5b371d', .8); K.eye(28, 16.6, 1.9, o.eye || '#ffdf6a', { slit: 2, tilt: .4, brow: d }); K.eye(36, 16.6, 1.9, o.eye || '#ffdf6a', { slit: 2, tilt: -.4, brow: d }); K.line([29, 21.6, 35, 21.6], '#3a1c10', 1);
+    if (!o.crown) { K.blob([22, 14, 24, 5, 32, 2, 41, 5, 43, 14, 32, 11], K.lin(22, 2, 43, 14, '#f0cf8a', '#c98f3a', '#7a4d1c')); K.line([23.4, 11.4, 32, 8.6, 41.6, 11.4], '#7a4d1c', 1); K.ell(32, 5.6, 1.8, 1.8, '#c0392b'); K.poly([41, 12, 45, 14, 44, 24, 41, 20], cl); }
+    K.limb([22, 28, 15, 32, 17, 38], 6, 4.6, s); K.ball(14, 38 + f, 9.6, 12.6, '#b5722c'); c.strokeStyle = GOLD; c.lineWidth = 1.4; c.beginPath(); c.ellipse(14, 38 + f, 8.4, 11.2, 0, 0, 7); c.stroke(); K.ball(14, 38 + f, 3.6, 4.4, GOLD); for (let i = 0; i < 8; i++) { const a = i * PI / 4; K.line([14 + Math.cos(a) * 4.6, 38 + f + Math.sin(a) * 5.6, 14 + Math.cos(a) * 7, 38 + f + Math.sin(a) * 9.4], '#ffe39a', .9); }
+    if (!o.solid) { const r = U.rng(4 + f); for (let i = 0; i < 24; i++) K.ell(16 + r() * 34, 54 + r() * 8, 1.2 + r() * 1.6, .9 + r(), r() > .5 ? s : '#f0d09a'); for (let i = 0; i < 9; i++) K.ell(44 + r() * 14, 20 + r() * 30, .9, .8, s); }
+  };
+  spirit('sandSoldier', (K, f) => soldier(K, f));
+  spirit('cambyses', (K, f, c) => { // the lost army's commander
+    K.blob([30, 34, 62, 34, 80, 60, 86 + f * 3, 90, 70, 86, 58, 93, 44, 86, 26, 92, 20, 70], K.lin(20, 30, 86, 92, '#c0352c', '#8a1f24', '#3f0c1c')); for (const p of [[64, 44, 74, 84], [58, 44, 62, 88], [30, 50, 28, 86]]) K.line(p, '#5a121c', 1.4); c.save(); c.translate(0, 5); c.scale(1.44, 1.44); soldier(K, f, { crown: 1, cloth: '#5a2a5a', eye: '#ff7a3a', solid: 1 }); c.restore();
+    K.poly([30, 24, 62, 24, 64, 4, 57, 13, 52, 0, 46, 12, 40, 0, 35, 13, 28, 4], K.lin(28, 0, 64, 24, '#ffe9a0', GOLD, '#9a6a22')); K.px(30, 20, 32.6, 4, '#c98f2c'); for (let i = 0; i < 5; i++) K.ell(34 + i * 6.2, 22, 1.7, 1.7, i % 2 ? '#3fc1b0' : '#c0392b'); for (const [x, y] of [[28, 4], [40, 0], [52, 0], [64, 4]]) K.ell(x, y + 1, 1.8, 1.8, '#ff9a7a'); for (const x of [30, 63]) { K.ball(x, 41, 7, 5, GOLD); K.line([x - 5, 43, x + 5, 43], '#8a5a1c', 1); } const r = U.rng(8 + f); for (let i = 0; i < 34; i++) K.ell(12 + r() * 74, 86 + r() * 8, 2 + r() * 2.4, 1.2 + r(), r() > .5 ? '#dcae68' : '#f0d09a'); });
+  spirit('mirage', (K, f, c) => { // heat-haze: an oasis that looks back
+    const wob = y => Math.sin(y * .32 + f * 2.4) * 2.4; for (const [x, y, rx, ry, col] of [[32, 34, 27, 19, '#ffc079'], [31, 31, 22, 15, '#ff9ab4'], [33, 28, 17, 11.6, '#a8dcff']]) { const p = []; for (let i = 0; i < 22; i++) { const a = i / 22 * PI * 2, Y = y + Math.sin(a) * ry; p.push(x + Math.cos(a) * rx + wob(Y), Y); } K.blob(p, K.lin(x - rx, y - ry, x + rx, y + ry, sh(col, .5), col, sh(col, -.2))); }
+    K.blob([20, 31, 32, 29.4, 46, 31, 44, 35, 32, 36, 21, 35], '#2f9fd0'); K.line([25, 32.6, 32, 32], '#e8fbff', .8); for (const [x, h] of [[24, 13], [41, 10], [45, 7]]) { K.line([x, 31, x + 1 + f, 31 - h], '#7a4a5a', 1.4); for (let i = 0; i < 6; i++) { const a = -PI + i * PI / 5; K.line([x + 1 + f, 31 - h, x + 1 + f + Math.cos(a) * 5.4, 31 - h + Math.sin(a) * 3 + 2], '#3f8a5a', 1.3); } }
+    for (const [x, y, r] of [[13, 32, 2.8], [51, 33, 2.6], [32, 42, 4.4], [21, 45, 2.2], [44, 44.6, 2.4], [32, 21.6, 2.4]]) K.eye(x + wob(y), y, r, '#fff4c8', { slit: 2, lid: .2, brow: '#b8486a', sock: '#a0306a' }); for (let i = 0; i < 4; i++) { const y = 54 + i * 3; const p = []; for (let x = 0; x <= 10; x++) p.push(8 + i * 3 + x * (4.8 - i * .6), y + Math.sin(x * 1.2 + f * 2 + i) * .9); K.line(p, i % 2 ? '#ffe0b0' : '#ffb8a0', 1.7); } for (const [x, y] of [[8, 14], [54, 11], [59, 22]]) K.star(x, y + f * 2, 2.6, '#fff8dc'); });
+  spirit('fennec', (K, f, c) => {
+    const b = '#efc27f', w = '#fff3dc', d = '#b57a3c'; c.save(); c.translate(0, 0); K.limb([44, 50, 62, 54, 60, 36 + f * 3, 50, 32 + f * 3], 9, 7, b); K.tufts([59, 42, 58, 36 + f * 2, 53, 32 + f * 3], b, 5, [-.2, -.7, -1.4], 5); K.ball(49, 32 + f * 3, 5, 5, '#5b3a24');
+    K.ball(43, 51, 9, 9.4, b); K.blob([21, 44, 30, 38, 44, 42, 48, 54, 42, 61, 24, 61], K.lin(20, 38, 48, 62, sh(b, .2), b, sh(b, -.3))); K.fur(38, 49, 9, 8, b, 26, .7, 3); K.blob([20, 42, 28, 42, 31, 52, 25, 58, 20, 52], w); K.tufts([22, 46, 25, 48, 28, 46], w, 5, 1.6, 4); for (const [x, t] of [[22, 0], [30, 1]]) { K.limb([x, 50, x - 1, 56, x - 1, 61], 5.4, 4, sh(b, t ? -.12 : .04)); K.ball(x - 2, 61.4, 3.6, 2, w); } K.ball(41, 61, 6, 2.6, w);
+    for (const [p, q] of [[[14, 30, 2 - f, 3, 25, 21], [14, 27, 6 - f, 9, 21, 22]], [[26, 21, 47 + f, 1, 38, 30], [30, 22, 43 + f, 7.6, 36, 27]]]) { K.poly(p, K.lin(0, 0, 0, 30, sh(b, -.2), b)); K.poly(q, '#e58f8a'); } K.tufts([16, 25, 19, 23, 32, 23, 35, 26], w, 6, [-2, -1.7, -1.2, -1], 2.4); K.ball(25, 31, 12.4, 9.6, b); K.blob([13, 32, 20, 32, 25, 35, 31, 32, 38, 32, 34, 39, 25, 42, 16, 39], w); K.poly([24, 22, 27, 22, 25.6, 32], sh(b, -.18)); K.fur(25, 25, 8, 3, b, 12, 1.5, 2.4, 6);
+    K.eye(18.8, 31, 3.3, '#7a3f1c', { slit: 2, sock: '#3a1c12' }); K.eye(31.6, 31, 3.3, '#7a3f1c', { slit: 2, sock: '#3a1c12' }); K.ell(18, 29.8, 1, 1, '#fff'); K.ell(30.8, 29.8, 1, 1, '#fff'); K.poly([23.4, 35, 27, 35, 25.2, 37.6], '#2a1418'); K.line([25.2, 37.6, 23, 39.2], d, .8); K.line([25.2, 37.6, 27.4, 39.2], d, .8); K.poly([26.4, 38.4, 28.4, 38.4, 27.4, 40.6], '#fff'); K.line([24, 26, 25.2, 23, 26.6, 26], '#c0392b', .9); K.star(8, 46, 2.4, '#ffe08a'); K.star(57, 20 - f * 2, 2.4, '#ffe08a'); c.restore(); });
+
+  // =============== LUXOR ===============
+  spirit('naddaha', (K, f, c) => { // the Caller of the Nile
+    const dr = K.lin(14, 20, 50, 62, '#ffffff', '#c9d6f0', '#5f79b0'), p = [24, 26, 40, 26, 46, 42, 54 + f, 60]; for (let i = 0; i < 8; i++) p.push(50 - i * 5.6, i % 2 ? 62 : 55 + f * 2); p.push(18, 42); c.fillStyle = K.lin(10, 4, 54, 62, '#3a3450', '#14101e', '#07050d'); c.beginPath(); c.moveTo(32, 2); c.bezierCurveTo(50, 2, 52, 24, 54 + f * 2, 38); c.bezierCurveTo(56, 48, 60, 50, 62 - f * 2, 58); c.lineTo(46, 56); c.lineTo(18, 56); c.lineTo(3 + f * 2, 60); c.bezierCurveTo(8, 48, 10, 40, 12, 28); c.bezierCurveTo(13, 10, 20, 2, 32, 2); c.fill();
+    K.poly(p, dr); for (const q of [[27, 34, 23, 56], [32, 36, 33, 58], [37, 34, 43, 56]]) K.line(q, '#8ea2d0', 1); K.line([24, 27, 32, 32, 40, 27], '#8ea2d0', 1); K.limb([25, 30, 13, 34, 6, 24 - f * 3], 4.6, 2.6, '#dfe2f4'); for (let i = 0; i < 3; i++) K.limb([6 + i, 24 - f * 3, 4 + i * 1.6, 19 - f * 3, 2 + i * 2.6, 17 - f * 3], 1.4, .4, '#dfe2f4', { sharp: 1, n: 6 }); K.limb([39, 30, 45, 38, 38, 42], 4.6, 2.8, '#c3cbe6');
+    K.ball(32, 18, 8, 10, '#e6e6f4'); c.fillStyle = '#14101e'; c.beginPath(); c.moveTo(23, 22); c.bezierCurveTo(22, 8, 30, 6, 32, 7); c.bezierCurveTo(36, 5, 43, 9, 41, 23); c.bezierCurveTo(39, 14, 36, 11, 32, 9.6); c.bezierCurveTo(28, 11, 25, 14, 23, 22); c.fill(); K.eye(28.8, 18.4, 1.9, '#8ff0ff', { slit: 0, sock: '#4a4a78' }); K.eye(35.4, 18.4, 1.9, '#8ff0ff', { slit: 0, sock: '#4a4a78' }); K.line([28.6, 21, 28, 25], '#8fc8ff', .7); K.line([35.6, 21, 36, 25], '#8fc8ff', .7); K.blob([29.8, 23.4, 32, 22.8, 34.4, 23.4, 32, 25.6], '#a8284a'); for (const [x, y] of [[21, 9], [44, 12], [40, 5]]) { K.ell(x, y, 2.2, 1.6, '#f3a8c8'); K.ell(x, y, .8, .7, '#ffe08a'); } K.line([10, 14 - f, 6, 12, 8, 8 - f], '#a8e8ff', 1); K.line([15, 11 - f, 12, 7, 14, 3], '#a8e8ff', .9); for (let i = 0; i < 3; i++) K.line([10 + i * 16, 62 - (i + f) % 2, 20 + i * 16, 62 - (i + f) % 2], '#7fd0f0', 1.4); });
+  spirit('scarab', (K, f, c) => {
+    K.ell(32, 12, 12, 11.6, '#ff9a2a'); K.ball(32, 12, 10, 10, '#ffc53d'); for (let i = 0; i < 10; i++) { const a = PI + i * PI / 9; K.poly([32 + Math.cos(a - .1) * 12, 12 + Math.sin(a - .1) * 11.6, 32 + Math.cos(a) * (15.6 + f), 12 + Math.sin(a) * (15 + f), 32 + Math.cos(a + .1) * 12, 12 + Math.sin(a + .1) * 11.6], '#ffd76a'); }
+    const s = '#1f8a98'; for (const d of [-1, 1]) { K.limb([32 + d * 9, 30, 32 + d * 20, 26, 32 + d * 13, 15], 4, 2.4, '#1c4a58'); for (let i = 0; i < 3; i++) K.poly([32 + d * (17 - i * 1.4), 24 - i * 3, 32 + d * (20 - i * 1.4), 22 - i * 3, 32 + d * (16.4 - i * 1.4), 21.6 - i * 3], '#1c4a58'); for (let i = 0; i < 2; i++) { K.limb([32 + d * 13, 42 + i * 8, 32 + d * 26, 38 + i * 10 + (d > 0 ? f : -f), 32 + d * 27, 52 + i * 9], 3.4, 1.4, '#1c4a58'); } }
+    for (const d of [-1, 1]) { const y = f ? -5 : 0; for (let i = 0; i < 6; i++) K.limb([32 + d * 9, 34, 32 + d * 20, 32 + i * 2 + y, 32 + d * (31 - i * 1.4), 30 + i * 5 + y], 3.4, 2.4, ['#c0392b', GOLD, '#2c5fb8'][i % 3]); } // rainbow wings
+    c.fillStyle = K.lin(16, 30, 48, 62, '#8ff0e8', s, '#0c3a4c'); c.beginPath(); c.ellipse(32, 46, 15.4, 16, 0, 0, 7); c.fill(); K.line([32, 34, 32, 62], '#0c3a4c', 1.6); for (const d of [-1, 1]) for (let i = 1; i < 4; i++) { c.strokeStyle = '#0f5a6a'; c.lineWidth = .9; c.beginPath(); c.moveTo(32 + d * i * 3.6, 35 + i * .7); c.quadraticCurveTo(32 + d * i * 4.6, 48, 32 + d * i * 2.6, 60 - i); c.stroke(); } K.ell(24, 40, 2.4, 5, 'rgba(220,255,250,.75)', .35); K.blob([18, 36, 20, 28, 32, 25, 44, 28, 46, 36, 32, 34], K.lin(18, 26, 46, 38, '#5fd0d0', '#176a78')); K.line([20, 35.4, 32, 33.6, 44, 35.4], GOLD, 1.6);
+    K.blob([24, 28, 22, 22, 27, 19, 32, 20.4, 37, 19, 42, 22, 40, 28], '#176a78'); for (const x of [24, 28, 32, 36, 40]) K.poly([x - 1.4, 21, x + 1.4, 21, x, 17.4], '#176a78'); K.eye(26.6, 25, 2.1, '#ffe14d', { tilt: .3, brow: '#0c3a4c' }); K.eye(37.4, 25, 2.1, '#ffe14d', { tilt: -.3, brow: '#0c3a4c' }); K.ell(32, 47, 3.6, 5, GOLD); K.ell(32, 47, 2.2, 3.4, '#c0392b'); });
+  const canine = (K, f, o) => { // wolf and jackal share a skeleton, not a character
+    const { b, l, d } = o, c = K.c; const back = (x, q) => { K.limb([x, 42, x + 5, 48, x + 1 + q, 53], 7.4, 4, d); K.limb([x + 1 + q, 53, x - 1 + q, 57, x - 1 + q, 61], 3.8, 3.2, d); K.ball(x - 2.4 + q, 61.4, 3.8, 1.9, d); }; back(47, f * 2); K.limb([31, 44, 32, 52, 31 - f * 2, 61], 5.6, 3.4, d); K.ball(29.6 - f * 2, 61.4, 3.6, 1.8, d);
+    if (o.bushy) { K.limb([51, 36, 64, 34, 63, 20 + f * 4], 7, 6, b); K.tufts([60, 30, 63, 26, 62, 20 + f * 4], b, 6, [.2, -.3, -1.2], 6); K.ell(63, 17 + f * 4, 2.4, 3, l); } else K.limb([52, 37, 62, 42, 59, 56 - f * 3], 4.6, 2, b);
+    K.blob([20, 34, 28, 27, 40, 30, 52, 31, 56, 40, 48, 47, 34, 45, 24, 48], K.lin(20, 26, 54, 50, sh(b, .24), b, sh(b, -.36))); K.fur(40, 37, 13, 7, b, 40, .4, 3.6); K.blob([20, 38, 28, 40, 30, 50, 24, 54, 19, 46], l); K.tufts([22, 46, 25, 49, 28, 47], l, 5, 1.6, 4.4); if (o.mane) K.tufts([22, 23, 26, 25, 30, 26, 34, 28, 39, 30], sh(b, -.2), 8, [-.9, -.8, -.7, -.6, -.5], 6);
+    for (const [x, q] of [[45, -f * 2], [25, f * 2]]) { if (x > 40) { K.limb([x, 40, x + 5, 48, x + 1 + q, 53], 8, 4.2, b); K.limb([x + 1 + q, 53, x - 1 + q, 57, x - 1 + q, 61], 4, 3.4, b); K.ball(x - 2.4 + q, 61.4, 4, 2, l); K.claws(x - 1 + q, 62.4, -1, 3, '#2a2230', .7); } else { K.limb([x, 42, x + 1, 52, x - 1 + q, 61], 6.6, 3.8, b); K.ball(x - 2.4 + q, 61.4, 4, 2, l); K.claws(x - 1 + q, 62.4, -1, 3, '#2a2230', .7); } }
+    const e = o.ear; K.poly([17, 20, 17 - 1, 20 - e, 25, 16], sh(b, -.15)); K.poly([22, 17, 27, 17 - e, 31, 22], b); K.poly([23.6, 17.4, 26.8, 21 - e, 28.6, 20], o.inner); K.ball(22.6, 25, 9.4, 8.4, b); if (o.bushy) K.tufts([30, 26, 29, 30, 26, 33], l, 6, [.5, .9, 1.3], 5);
+    K.blob([19, 20, 8, 25, 1, 27.6, 1, 31, 9, 31.6, 20, 32], K.lin(0, 22, 20, 33, sh(b, .2), b)); K.blob([19, 31, 9, 32.4, 4, 34 + f * 1.4, 10, 36.6 + f, 20, 35], sh(b, -.25)); K.poly([5, 31.6, 18, 32, 17, 34, 7, 34], '#4a0f1c'); K.teeth(5, 31.2, 17, 31.8, 6, 2.6); K.poly([8, 35, 10, 35, 9, 32.4], '#fff8e6'); K.ell(2, 27.8, 2, 1.5, '#17101c'); K.line([9, 26.4, 13, 25.6], sh(b, -.3), .7);
+    K.eye(17.6, 23.4, 2.3, o.eye, { tilt: .5, brow: sh(b, -.35) }); };
+  spirit('jackal', (K, f) => { canine(K, f, { b: '#34303f', l: '#4d475e', d: '#1a1722', ear: 19, inner: '#8a4a6a', eye: '#ffcc33' }); K.blob([22, 32, 30, 30, 34, 36, 28, 40, 22, 38], GOLD); K.line([23, 34.4, 32, 33.4], '#24408f', 1.6); K.line([24, 37, 32, 36.4], '#2fa08a', 1.4); K.line([13, 22.6, 10, 25], GOLD, 1); K.ell(29.6, 14, 1.4, 1.8, GOLD); for (const x of [25, 46]) K.px(x - 3 + (x < 30 ? f * 1.4 : -f * 1.4), 55, 5.4, 2, GOLD); });
+  spirit('wolf', (K, f) => { canine(K, f, { b: '#8d94a3', l: '#e6e9ee', d: '#535a69', ear: 12, inner: '#d9a0a8', eye: '#ffe14d', bushy: 1, mane: 1 }); K.line([20.6, 17.6, 18.4, 28], '#b56a6a', 1); K.line([43, 33, 47, 38], '#535a69', 1); K.line([40, 34, 44, 39], '#535a69', 1); });
+  spirit('anubis', (K, f, c) => { // shadow of Anubis
+    const b = '#26222f', aura = '#6a3fc0'; for (let i = 0; i < 9; i++) K.flame(14 + i * 8.4, 94, 6, 26 + ((i * 11 + f * 7) % 18), i % 2 ? '#3a2070' : '#54329a', f ? 3 : -3);
+    K.line([79, 8, 79, 94], '#a87a2a', 3.4); K.line([78.2, 14, 78.2, 94], '#ffe39a', 1); K.poly([72, 12, 86, 6, 88, 10, 80, 14], GOLD); K.poly([72, 12, 69, 5, 76, 9], GOLD); K.line([76, 94, 79, 90, 82, 94], GOLD, 2);
+    for (const [x, q] of [[37, 0], [55, 1]]) { K.limb([x, 66, x - 2, 78, x, 90], 10, 6.6, q ? sh(b, -.2) : b); K.ball(x - 3, 91.6, 7, 2.8, b); K.px(x - 4.4, 84, 8.6, 3, GOLD); }
+    K.poly([31, 58, 62, 58, 68, 78, 57, 80, 50, 76, 40, 80, 27, 77], K.lin(27, 58, 68, 80, '#fff3d0', '#d9b25a', '#8a5a22')); for (let i = 0; i < 7; i++) K.line([34 + i * 4.4, 60, 30.6 + i * 5.6, 77], '#a87a32', .9); K.poly([42, 58, 52, 58, 50, 80, 44, 80], '#24408f'); for (let i = 0; i < 4; i++) K.line([43, 63 + i * 4.4, 51, 63 + i * 4.4], GOLD, 1.3);
+    K.blob([26, 36, 47, 31, 67, 36, 64, 50, 61, 60, 33, 60, 30, 50], K.lin(26, 32, 66, 60, '#5a5270', b, '#0e0b14')); K.line([47, 44, 47, 57], '#100c16', 1.2); K.line([37, 46, 44, 49, 47, 45, 50, 49, 57, 46], '#100c16', 1.2); K.line([41, 53, 53, 53], '#100c16', 1);
+    K.limb([64, 39, 76, 44, 78, 52 - f * 2], 8, 6, sh(b, -.1)); K.ball(78.6, 51 - f * 2, 4.4, 4, b); K.limb([29, 39, 16, 46, 14, 34 - f * 3], 8, 6, b); K.ball(13.6, 31 - f * 3, 4.4, 4, b); K.px(9.6, 36 - f * 3, 8.4, 3, GOLD); K.ell(13, 22 - f * 3, 5, 5.4, '#a07cff'); K.flame(13, 26 - f * 3, 5, 15, '#c9b0ff', f ? 2 : -2); K.ell(13, 23 - f * 3, 2, 2.6, '#fff');
+    K.blob([27, 36, 47, 30, 67, 36, 60, 45, 47, 48, 34, 45], GOLD); for (const [r, col] of [[0, '#24408f'], [3.4, '#2fa08a'], [6.6, '#b5352c']]) K.line([31 + r * .8, 37 + r * .8, 47, 41.4 + r * .7, 63 - r * .8, 37 + r * .8], col, 1.8); for (const x of [29, 65]) K.ball(x, 38, 5, 4, GOLD);
+    K.poly([40, 16, 36, -1, 48, 11], b); K.poly([50, 12, 58, -2, 59, 19], sh(b, -.1)); K.poly([51.6, 12.6, 57, 3, 57.4, 16], '#8a4a8a'); K.poly([38, 20, 58, 16, 64, 38, 54, 40, 50, 32, 40, 40, 33, 37], '#24408f'); for (let i = 0; i < 4; i++) K.line([54 + i * .8, 22 + i * 4, 60 + i, 21 + i * 4], GOLD, 1.3); K.ball(48, 20, 11, 9.4, b); K.blob([44, 15, 30, 20, 20, 24.6, 20, 28.4, 30, 29, 46, 29], K.lin(20, 16, 46, 30, '#544c68', b)); K.line([22, 27.6, 34, 26.8], '#0c0912', 1); K.teeth(23, 27.6, 32, 27, 4, 1.6); K.ell(21, 25, 2, 1.5, '#0c0912'); K.eye(41, 20, 2.6, '#ffe14d', { tilt: .3, brow: '#0c0912' }); K.line([44, 20.6, 50, 20], GOLD, 1.3); K.line([41, 23, 40, 26], GOLD, 1); });
+
+  // =============== ASWAN ===============
+  spirit('croc', (K, f, c) => {
+    const g = '#5a8a40', d = '#2f5226', b = '#e6dca8'; K.limb([42, 44, 58, 48, 63, 34 - f * 3, 58, 26 - f * 3], 12, 1.4, g, { sharp: 1 }); K.tufts([52, 41, 57, 40, 60, 36 - f * 2, 61, 31 - f * 3], d, 4, [-1.4, -.9, -.4, -.1], 4); for (const x of [30, 47]) { K.limb([x, 48, x + 4, 53, x + 1, 58], 6, 4.4, d); K.ball(x - .4, 59.6, 4.2, 2, d); }
+    const body = () => { c.beginPath(); c.moveTo(16, 42); c.bezierCurveTo(22, 30, 44, 30, 52, 40); c.bezierCurveTo(54, 50, 44, 55, 32, 54); c.bezierCurveTo(22, 54, 16, 50, 16, 42); }; body(); c.fillStyle = K.lin(16, 30, 50, 56, sh(g, .3), g, d); c.fill(); K.scales(body, 14, 34, 42, 20, g, 4.2); K.within(body, () => K.ell(32, 56, 20, 6, b)); for (let i = 0; i < 4; i++) K.line([23 + i * 6, 51, 24 + i * 6, 54], '#b8a868', .8); K.tufts([24, 34, 30, 32, 36, 31.6, 42, 32.6, 47, 35], d, 5, -1.3, 4.6);
+    for (const [x, q] of [[24, f], [42, -f]]) { K.limb([x, 48, x - 4, 54, x - 2 + q, 59], 7, 5, g); K.ball(x - 4 + q, 60.4, 5, 2.4, g); K.claws(x - 2.6 + q, 62, -1, 3, '#f4ecd0', 1); }
+    const o = f ? 8 : 3; K.blob([22, 44, 12, 45 + o * .4, 0, 44 + o, 1, 48 + o, 12, 50 + o * .5, 22, 50], sh(g, -.14)); K.blob([20, 41, 10, 42 + o * .3, 2, 44.6 + o * .8, 12, 47 + o * .4, 20, 47], '#8a2434'); K.teeth(2, 46 + o * .8, 17, 45 + o * .2, 6, -3.4); K.blob([25, 32, 18, 33, 10, 37, 1, 37 - o * .5, 0, 41 - o * .5, 10, 43, 24, 45], K.lin(0, 32, 24, 46, sh(g, .3), g)); K.teeth(1.6, 40.6 - o * .5, 18, 43, 7, 3.4); K.ball(3, 37.4 - o * .5, 2.4, 1.8, g); K.ell(2.4, 36.8 - o * .5, .7, .6, d); for (let i = 0; i < 4; i++) K.ell(8 + i * 3.4, 38.6 - i * .5, 1, .8, d); K.ball(20, 32.6, 4.4, 4.2, g); K.eye(19, 32, 2.7, '#ffcc33', { tilt: .4, brow: d }); });
+  spirit('reedSpirit', (K, f, c) => { // papyrus spirit
+    const g = '#4f9a40'; for (const [x, y, q] of [[10, 9, -1], [20, 4, -.5], [32, 1, 0], [44, 4, .5], [54, 9, 1]]) { const s = f ? 1.4 : -1.4; K.limb([32 + q * 6, 42, 32 + q * 12 + s, 24, x + s, y + 7], 3.4, 2.4, sh(g, q % 1 ? .1 : -.14)); for (let i = 0; i < 9; i++) { const a = -PI * .96 + i * PI * .115; K.line([x + s, y + 8, x + s + Math.cos(a) * 9, y + 8 + Math.sin(a) * 8], i % 2 ? '#b8e06a' : '#7fbf4a', 1.2); K.ell(x + s + Math.cos(a) * 9, y + 8 + Math.sin(a) * 8, 1, 1, '#e8d06a'); } K.poly([x + s - 2.6, y + 6, x + s + 2.6, y + 6, x + s + 1, y + 11, x + s - 1, y + 11], '#8a6a32'); }
+    for (const d of [-1, 1]) { K.limb([32 + d * 9, 42, 32 + d * 21, 40, 32 + d * 23, 30 + (d > 0 ? f : 1 - f) * 5], 4.6, 2.4, g); K.tufts([32 + d * 23, 30 + (d > 0 ? f : 1 - f) * 5], '#8fd05a', 7, d > 0 ? -.9 : -2.2, 4); K.tufts([32 + d * 23, 31 + (d > 0 ? f : 1 - f) * 5], '#6fb84a', 6, d > 0 ? -.1 : -3, 3.4); }
+    for (const [x, q] of [[22, -1], [42, 1], [28, -.4], [36, .4]]) K.limb([32 + q * 6, 54, x + q * 2, 58, x + q * 6, 62.6], 5, 1.6, '#5b3f26'); K.blob([32, 25, 42, 28, 46, 40, 44, 54, 32, 58, 20, 54, 18, 40, 22, 28], K.lin(18, 25, 46, 58, '#a8dc78', g, '#1f4f26')); for (const x of [23, 27.6, 32, 36.4, 41]) K.line([32 + (x - 32) * .5, 27, x, 42, 32 + (x - 32) * .7, 57], '#2f6a30', .9); K.eye(26, 38, 3.3, '#fff6b0', { slit: 2, tilt: .2, brow: '#1f4f26' }); K.eye(38, 38, 3.3, '#fff6b0', { slit: 2, tilt: -.2, brow: '#1f4f26' }); K.blob([26, 46, 32, 45, 38, 46, 35, 50, 29, 50], '#14300f'); K.teeth(27.4, 46, 36.6, 46, 3, 2, '#d9efb0'); K.ell(48, 47, 3.4, 2.6, '#f3a8c8'); K.poly([44, 48, 46, 42, 48, 46, 50, 41, 51, 46, 54, 43, 53, 49], '#ffc4de'); K.ell(49, 48, 1.2, 1, '#ffe08a'); });
+  spirit('sobek', (K, f, c) => { // crocodile god of Kom Ombo
+    const g = '#4f8040', d = '#294a24'; K.limb([62, 74, 86, 78, 92, 92 - f * 3], 10, 2, g, { sharp: 1 }); for (const [x, q] of [[38, 0], [57, 1]]) { K.limb([x, 68, x - 2, 80, x, 90], 11, 8, q ? sh(g, -.2) : g); K.ball(x - 3, 91.4, 8, 3, g); K.claws(x - 5, 93.4, -1, 3, '#f4ecd0', 1.2); K.px(x - 5.4, 82, 10.4, 3.4, GOLD); }
+    K.poly([31, 60, 65, 60, 71, 80, 60, 82, 48, 78, 38, 82, 26, 79], K.lin(26, 60, 70, 82, '#ffffff', '#e6dcc0', '#9a8a6a')); for (let i = 0; i < 7; i++) K.line([35 + i * 4.6, 62, 31 + i * 6, 79], '#b8a884', .9); K.poly([43, 60, 54, 60, 52, 82, 45, 82], '#1f8a80'); for (let i = 0; i < 4; i++) K.line([44, 65 + i * 4.4, 53, 65 + i * 4.4], GOLD, 1.3); K.px(30, 58, 36, 3.6, GOLD);
+    const tor = () => { c.beginPath(); c.moveTo(27, 38); c.quadraticCurveTo(48, 32, 70, 38); c.lineTo(64, 60); c.lineTo(32, 60); c.closePath(); }; tor(); c.fillStyle = K.lin(27, 34, 70, 62, sh(g, .28), g, d); c.fill(); K.scales(tor, 26, 36, 46, 26, g, 5); K.poly([38, 46, 58, 46, 55, 60, 41, 60], '#d9cf98'); for (let i = 0; i < 3; i++) K.line([40, 50 + i * 3.6, 56.6, 50 + i * 3.6], '#a89a5c', .9);
+    K.line([84, 20, 84, 93], '#a87a2a', 3); K.poly([78, 22, 90, 16, 91, 20, 85, 23], GOLD); K.limb([66, 41, 80, 46, 83, 54 - f * 2], 9, 6.6, sh(g, -.1)); K.ball(83.6, 53 - f * 2, 4.8, 4.4, g); K.limb([30, 41, 14, 48, 12, 60 + f * 3], 9, 6.6, g); K.ball(12, 62 + f * 3, 4.8, 4.4, g); K.claws(14, 66 + f * 3, -1, 3, '#f4ecd0', 1.4); K.px(7.6, 54 + f * 3, 9.4, 3.4, GOLD); K.px(73, 45.6, 7, 3.4, GOLD);
+    K.blob([27, 38, 48, 33, 70, 38, 62, 47, 48, 50, 36, 47], GOLD); K.line([32, 39.6, 48, 43.6, 65, 39.6], '#1f8a80', 2); K.line([35, 42.8, 48, 46.8, 62, 42.8], '#b5352c', 2);
+    K.poly([42, 20, 62, 20, 69, 41, 58, 42, 54, 32], '#1f6f80'); for (let i = 0; i < 4; i++) K.line([57 + i * 1.4, 25 + i * 4, 64 + i * 1.2, 24 + i * 4], GOLD, 1.3); const o = f ? 3 : 0; K.blob([48, 32, 30, 33, 8, 34 + o, 8, 37 + o, 30, 39, 48, 39], sh(g, -.16)); K.line([11, 34 + o * .7, 34, 33.6], '#7a1f30', 2); K.teeth(10, 35.4 + o, 36, 35, 8, -3); K.ball(50, 26, 11, 9.6, g); K.blob([50, 18, 36, 23, 14, 24.6, 7, 25, 6, 31, 16, 33, 48, 34], K.lin(6, 18, 48, 36, sh(g, .32), g)); K.teeth(8, 31, 38, 33, 9, 3.6); K.ball(9, 25, 3, 2.4, g); K.ell(8, 24.4, .9, .7, d); for (let i = 0; i < 6; i++) K.ell(15 + i * 4.4, 26 - i * .3, 1.2, .9, d); K.ball(44, 20.4, 4.4, 4, g); K.eye(43, 20.6, 2.9, '#ff6a3b', { tilt: .4, brow: d });
+    for (const e of [-1, 1]) { K.limb([51 + e * 4, 14, 51 + e * 14, 12, 51 + e * 13, 3], 3, .8, '#e6dcc0', { sharp: 1 }); K.blob([51 + e * 3, 15, 51 + e * 9, 6, 51 + e * 7, -2, 51 + e * 1, 2], e < 0 ? '#f4f0e0' : '#cfc4a4'); K.line([51 + e * 3, 13, 51 + e * 6, 1], '#8a9a6a', .8); } K.ball(51, 10, 6, 6, '#e85a2c'); K.ell(49.4, 8.4, 1.8, 1.6, '#ffc08a'); K.px(42, 15.4, 18, 2.6, GOLD); });
+
+  // =============== SINAI ===============
+  spirit('eagle', (K, f) => {
+    const b = '#7a5230', w = '#f4ead4', d = '#432a1c'; const wing = (s, q) => { for (let i = 0; i < 7; i++) { const t = i / 6, a = f ? -.95 + t * 1.5 : -1.25 + t * 1.75, L = 30 - t * 9; K.limb([32 + s * 6, 28 + t * 5, 32 + s * (15 + (1 - t) * 3), 26 + Math.sin(a) * 9 + t * 5, 32 + s * Math.min(31, Math.cos(a) * L + 6), 28 + Math.sin(a) * L + t * 5], 7, 2.6, i % 2 ? sh(b, q) : sh(d, .12 + q)); } for (let i = 0; i < 5; i++) { const t = i / 4, a = f ? -.7 + t * 1.2 : -1 + t * 1.4; K.limb([32 + s * 5, 27 + t * 5, 32 + s * 11, 26 + Math.sin(a) * 6 + t * 4, 32 + s * (7 + Math.cos(a) * 13), 27 + Math.sin(a) * 14 + t * 4], 6, 3, i % 2 ? '#a87a4a' : sh(b, .14)); } };
+    wing(1, -.12); wing(-1, 0); K.poly([26, 48, 38, 48, 42, 62, 36, 60, 32, 63, 28, 60, 22, 62], d); for (const x of [28, 32, 36]) K.line([x, 50, 32 + (x - 32) * 1.6, 60], '#a87a4a', 1); K.blob([32, 22, 41, 28, 42, 42, 37, 52, 27, 52, 22, 42, 23, 28], K.lin(22, 22, 42, 52, '#b58a5a', b, d)); for (let j = 0; j < 5; j++) for (let i = 0; i < 4; i++) K.poly([25.6 + i * 4 + (j % 2) * 2 - 1.8, 30 + j * 4, 25.6 + i * 4 + (j % 2) * 2 + 1.8, 30 + j * 4, 25.6 + i * 4 + (j % 2) * 2, 34.4 + j * 4], j % 2 ? '#a87a4a' : '#5b3a22');
+    for (const x of [27, 37]) { K.limb([x, 49, x, 53, x - 1, 56], 5, 3, '#e8a83a'); for (let i = -1; i < 2; i++) K.limb([x - 1, 56, x + i * 3 - 1, 57.4, x + i * 3.6 - 1.4, 61.6], 2, .4, i ? '#c9892a' : '#e8a83a', { sharp: 1, n: 6 }); }
+    K.ball(31, 18, 8.4, 8, w); K.tufts([25, 24, 28, 26, 32, 26.6, 36, 26, 39, 23], w, 6, [1.9, 1.7, 1.55, 1.4, 1.1], 4.4); K.tufts([33, 11, 36, 12, 38.4, 15], w, 5, [-.9, -.6, -.2], 3.4); K.blob([25, 15.6, 18, 16, 14.6, 20, 15, 25.6, 19, 21.6, 25, 22], K.lin(14, 15, 25, 25, '#ffd76a', '#e08f1c')); K.line([16.6, 20.6, 24, 20.4], '#9a5a10', .8); K.eye(27.6, 16.6, 2.3, '#ffc93a', { slit: 2, tilt: .5, brow: d }); });
+  spirit('reefSpirit', (K, f, c) => {
+    const p = '#f583b6'; for (let i = 0; i < 9; i++) { const x = 15 + i * 4.2, s = Math.sin(f * 3 + i * 1.3) * 4; K.limb([x, 28, x - 4 + s, 40, x + 5 - s, 50, x + s * .8, 63 - (i % 3) * 3], i % 2 ? 4.6 : 3, .8, i % 2 ? p : '#c96ad0', { sharp: 1 }); if (i % 2) for (let j = 0; j < 3; j++) K.ell(x + s * .2, 39 + j * 6, .8, .8, '#ffe0ef'); }
+    c.fillStyle = K.lin(10, 2, 54, 32, '#ffe6f2', p, '#a83a8a'); c.beginPath(); c.moveTo(9, 28); c.bezierCurveTo(5, -4, 59, -4, 55, 28); c.closePath(); c.fill(); for (let i = 0; i < 8; i++) K.ell(12 + i * 5.8, 28 + (i + f) % 2, 3.6, 3, i % 2 ? '#ff9ec7' : '#ffc4de'); for (const [x, y, r] of [[20, 9, 2.6], [31, 5, 3], [43, 9, 2.4], [50, 17, 1.8], [14, 18, 1.8]]) { K.ell(x, y, r, r * .8, '#ffd2a0'); K.ell(x - .4, y - .4, r * .5, r * .4, '#fff6e0'); } for (const [x, q] of [[23, -1], [41, 1], [32, 0]]) { K.limb([32 + (x - 32) * .8, 4, x, 0, x + q * 4, -1], 2.6, 1.8, '#ff7a5a'); }
+    K.eye(24.4, 20, 3.8, '#fff', { slit: 2, sock: '#7a1f5a' }); K.eye(39.6, 20, 3.8, '#fff', { slit: 2, sock: '#7a1f5a' }); K.line([20, 14.6, 28, 16], '#a83a8a', 1.3); K.line([44, 14.6, 36, 16], '#a83a8a', 1.3); K.blob([29, 25, 32, 24.4, 35, 25, 32, 28.6], '#5a0f3a'); K.poly([50, 44 - f * 3, 58, 40 - f * 3, 58, 48 - f * 3], '#ffb02a'); K.ell(49, 44 - f * 3, 4.4, 3, '#ffb02a'); K.px(47.4, 41.4 - f * 3, 1.8, 5.2, '#fff'); K.ell(46.4, 43.4 - f * 3, .7, .7, INK); K.ell(8, 40 + f * 3, 1.8, 1.8, '#d4f3ff'); K.ell(12, 47 + f * 3, 1.2, 1.2, '#d4f3ff'); });
+  spirit('blueDjinn', (K, f, c) => { // djinn of the Blue Hole
+    const b = '#3f9fe0', s = f ? 3 : -3; c.fillStyle = K.lin(0, 40, 0, 96, b, '#1c5fae', '#0a1f52'); c.beginPath(); c.moveTo(24, 46); c.bezierCurveTo(30, 66, 38, 68, 34 + s, 80); c.bezierCurveTo(32, 88, 40, 94, 52 - s, 95); c.bezierCurveTo(48, 90, 50, 84, 58 + s, 78); c.bezierCurveTo(66, 70, 68, 60, 72, 46); c.closePath(); c.fill(); for (const p of [[36, 60, 46, 72, 40 + s, 88], [48, 62, 56, 72, 46 + s, 90], [60, 60, 60, 72, 52 + s, 84]]) { c.strokeStyle = '#9fe4ff'; c.lineWidth = 1.2; c.beginPath(); c.moveTo(p[0], p[1]); c.quadraticCurveTo(p[2], p[3], p[4], p[5]); c.stroke(); } for (let i = 0; i < 5; i++) K.ell(20 + i * 14, 92 + (i + f) % 2 * 1.6, 7, 2.6, i % 2 ? '#7fd8ff' : '#d4f3ff');
+    K.blob([18, 38, 48, 31, 78, 38, 74, 52, 64, 62, 48, 65, 32, 62, 22, 52], K.lin(18, 32, 78, 64, '#a8e8ff', b, '#164a94')); K.line([48, 42, 48, 60], '#164a94', 1.4); K.line([30, 48, 42, 52, 48, 47, 54, 52, 66, 48], '#164a94', 1.4); K.line([40, 57, 56, 57], '#164a94', 1.1);
+    for (const d of [-1, 1]) { const y = d > 0 ? 24 + f * 4 : 28 - f * 4; K.limb([48 + d * 29, 42, 48 + d * 43, 46, 48 + d * 40, y + 6], 13, 9, b); K.ball(48 + d * 40, y + 2, 7, 6.4, b); for (let i = -1; i < 2; i++) K.poly([48 + d * 40 + i * 4 - 1.6, y - 2, 48 + d * 40 + i * 4 + 1.6, y - 2, 48 + d * 40 + i * 5, y - 9], '#e8f6ff'); K.px(48 + d * 40 - 6, y + 9, 12, 3.6, GOLD); K.poly([48 + d * 25, 36, 48 + d * 36, 28, 48 + d * 38, 44, 48 + d * 28, 46], '#ff7a5a'); for (let i = 0; i < 3; i++) K.ell(48 + d * (28 + i * 3), 34 + i * 4, 1.4, 1.4, '#ffd2a0'); }
+    for (const d of [-1, 1]) { K.poly([48 + d * 15, 20, 48 + d * 29, 13, 48 + d * 24, 21, 48 + d * 28, 28, 48 + d * 15, 30], '#2f8ad0'); K.line([48 + d * 16, 23, 48 + d * 25, 17], '#bfeaff', 1); K.line([48 + d * 16, 26, 48 + d * 24, 25], '#bfeaff', 1); } K.ball(48, 23, 17, 15.6, sh(b, .08)); K.blob([34, 32, 48, 36, 62, 32, 58, 42, 52, 49, 48, 52 + f, 44, 49, 38, 42], '#dff4ff'); for (const x of [40, 45, 51, 56]) K.line([x, 38, 48 + (x - 48) * .5, 47], '#8fbfe0', 1);
+    K.eye(40.6, 22.6, 3.8, '#f4ffff', { slit: 2, tilt: .4, brow: '#123f86' }); K.eye(55.4, 22.6, 3.8, '#f4ffff', { slit: 2, tilt: -.4, brow: '#123f86' }); K.blob([46, 24, 50, 24, 51.6, 29, 44.4, 29], '#2f86cc'); K.poly([39, 32.4, 57, 32.4, 53, 37.4, 43, 37.4], '#0b1f4a'); K.teeth(40, 32.4, 56, 32.4, 6, 2.6); K.blob([30, 14, 36, 5, 48, 2, 60, 5, 66, 14, 48, 10], GOLD); K.line([33, 12, 48, 8, 63, 12], '#a8721c', 1.2); K.poly([42, 6, 48, -3, 54, 6], GOLD); K.ball(48, 6, 4.4, 4.4, '#e0402c'); K.ell(46.8, 4.8, 1.2, 1, '#ffd0c0'); K.ell(48, 56, 4, 4, GOLD); K.ell(48, 56, 2.6, 2.6, '#3fe0d0'); });
+
+  // =============== CAPITAL ===============
+  spirit('drone', (K, f, c) => { // a security drone with a bewitched eye
+    const m = '#5b6780', d = '#262c3c'; for (const s of [-1, 1]) { K.limb([32 + s * 8, 28, 32 + s * 18, 20, 32 + s * 23, 16], 5, 3.4, m); K.px(32 + s * 23 - 2, 11, 4, 7, d); c.save(); c.translate(32 + s * 23, 10); K.ell(0, 0, 9, 2.4, 'rgba(190,230,255,.6)'); K.poly(f ? [-9, -1, 0, -.6, 0, .6, -9, 1.4] : [9, -1, 0, -.6, 0, .6, 9, 1.4], '#e6eef6'); K.poly(f ? [3, -2.4, .6, 0, -.6, 0, 4, 1] : [-3, -2.4, -.6, 0, .6, 0, -4, 1], '#aab6c6'); K.ell(0, 0, 1.4, 1.4, '#ff3b6b'); c.restore(); K.limb([32 + s * 9, 42, 32 + s * 15, 48, 32 + s * 13, 55], 4, 3, m); K.limb([32 + s * 13, 55, 32 + s * 14, 60, 32 + s * 8, 61], 3, .8, '#c9d2de', { sharp: 1 }); K.limb([32 + s * 13, 55, 32 + s * 20, 58, 32 + s * 17, 62], 2.6, .8, '#c9d2de', { sharp: 1 }); }
+    K.blob([13, 34, 18, 24, 32, 20, 46, 24, 51, 34, 46, 44, 32, 48, 18, 44], K.lin(13, 20, 51, 48, '#c3cfdf', m, d)); K.line([17, 27, 32, 23.4, 47, 27], '#e6eef6', 1); K.line([16, 40, 24, 43], d, 1); K.line([48, 40, 40, 43], d, 1); for (const [x, y] of [[18, 31], [46, 31], [21, 42], [43, 42]]) K.ell(x, y, 1, 1, d); K.px(27, 19, 10, 2.6, '#ffb02a'); for (let i = 0; i < 3; i++) K.poly([28 + i * 3.4, 21.6, 30 + i * 3.4, 19, 31 + i * 3.4, 19, 29 + i * 3.4, 21.6], INK); K.line([44, 22, 48, 13], m, 1.2); K.ell(48, 12.6, 1.4, 1.4, '#5dff9a');
+    K.ell(32, 34, 10.4, 10.4, '#141a28'); K.ell(32, 34, 9, 9, '#3a1d5a'); K.ball(32, 34, 7.6, 7.6, '#ff3b7a'); K.ell(32, 34, 4.6, 4.6, '#ffc93a'); K.ell(31.4, 34, 1.3, 4.2, '#1a0612'); K.ell(29, 31, 1.6, 1.3, '#fff'); K.poly([20, 25, 44, 25, 41, 30, 32, 28.4, 23, 30], '#3c465a'); for (let i = 0; i < 6; i++) { const a = i * PI / 3 + .5; K.line([32 + Math.cos(a) * 7.6, 34 + Math.sin(a) * 7.6, 32 + Math.cos(a) * 9.6, 34 + Math.sin(a) * 9.6], '#ff9ac0', .9); } K.poly([28, 48, 36, 48, 35, 52, 29, 52], d); K.ell(32, 52, 2, 1.3, '#ff3b7a'); K.line([32, 53, 32 - f * 6, 62], '#ff7aa8', 1.4); });
+  spirit('smokeSerpent', (K, f, c) => {
+    const b = '#5a3590', d = '#2c1650', l = '#a87ae0', s = f ? 2 : -2; for (const [x, y, r] of [[10, 58, 6], [18, 61, 5], [50, 60, 6], [40, 61, 6], [30, 60, 7], [57, 54, 4]]) K.ball(x + s * .4, y, r, r * .7, '#6a4a9a'); K.limb([10, 56, 40, 64, 66, 52 + s, 44, 40], 9, 12, d); K.limb([44, 40, 26, 30, 14 - s, 44, 28, 47], 12, 11, b); K.limb([28, 47, 48, 50, 52, 28, 34, 20], 11, 10, b);
+    for (let i = 0; i < 12; i++) { const [x, y] = K.at([28, 47, 48, 50, 52, 28, 34, 20], i / 12); K.line([x - 2, y - 2.4, x + 1, y, x - 2, y + 2.4], l, .9); } for (let i = 0; i < 8; i++) { const [x, y] = K.at([44, 40, 26, 30, 14 - s, 44, 28, 47], i / 8); K.line([x - 2, y + 2.4, x, y, x + 2, y + 2.4], l, .8); } for (const [x, y, q] of [[54, 34, 1], [50, 24, -1], [16, 38, -1], [56, 46, 1]]) K.flame(x, y, 3, 9, '#8a5fc8', q * 2 + s);
+    K.blob([44, 6, 52, 14, 48, 28, 36, 30, 28, 24, 30, 10], K.lin(28, 6, 52, 30, '#8a5fc8', b, d)); K.line([33, 12, 36, 26], l, 1); K.line([46, 11, 43, 26], l, 1); K.ell(47.4, 18, 2, 3, '#ff5d9e'); K.ell(31.6, 18, 1.4, 2.6, '#ff5d9e'); // hood
+    K.ball(27, 15, 10, 8, sh(b, .06)); K.blob([24, 10, 14, 13, 9, 17, 12, 20, 26, 21], sh(b, .12)); K.blob([26, 21, 15, 21.4, 11, 25 + f, 18, 27 + f, 28, 24], d); K.poly([12, 20, 25, 20.6, 24, 23.4, 14, 24], '#4a0f3a'); K.poly([13, 19.6, 15.6, 19.8, 14, 25.6], '#fff'); K.poly([18, 20, 20, 20, 19, 24], '#fff'); K.line([12, 23, 5, 24 + f, 2, 22 + f * 2], '#ff5d9e', 1.2); K.line([5, 24 + f, 2, 27 + f], '#ff5d9e', 1); K.eye(22, 13.4, 2.7, '#ff6aa8', { tilt: .5, brow: d }); K.ell(11.4, 16, .7, .6, d); });
+  spirit('azzam', (K, f, c) => { // the villain, crowned in eclipse
+    for (let i = 0; i < 12; i++) { const a = i * PI / 6 + f * .13; K.poly([48 + Math.cos(a - .1) * 24, 27 + Math.sin(a - .1) * 24, 48 + Math.cos(a) * 31, 27 + Math.sin(a) * 31, 48 + Math.cos(a + .1) * 24, 27 + Math.sin(a + .1) * 24], '#ffb84a'); } K.ell(48, 27, 25, 25, '#ffd978'); K.ell(48, 27, 23, 23, '#1c0c2e'); K.ell(43, 20, 15, 14, '#2f1650');
+    K.blob([26, 44, 48, 38, 70, 44, 84, 70, 90 + f * 2, 95, 6 - f * 2, 95, 12, 70], K.lin(6, 40, 90, 95, '#6a2070', '#38103f', '#14061c')); for (const [a, b] of [[24, 16], [31, 28], [66, 70], [74, 84]]) K.line([a, 54, b, 94], '#1a0822', 1.4); for (const d of [-1, 1]) K.poly([48 + d * 9, 40, 48 + d * 24, 34, 48 + d * 26, 48, 48 + d * 14, 54], '#8a2a86');
+    K.blob([32, 46, 48, 41, 64, 46, 63, 70, 65, 95, 31, 95, 33, 70], K.lin(31, 42, 65, 95, '#4a4658', '#22202c', '#0e0c14')); K.poly([41, 42, 55, 42, 48, 64], '#f6f1e6'); K.poly([46, 44, 50, 44, 49.4, 47, 51, 58, 48, 63, 45, 58, 46.6, 47], '#a81f34'); K.poly([41, 42, 36, 48, 41, 52, 39, 55, 48, 68, 43, 46], '#3a3648'); K.poly([55, 42, 60, 48, 55, 52, 57, 55, 48, 68, 53, 46], '#2c2938'); K.ell(48, 72, 1.1, 1.1, GOLD); K.ell(48, 79, 1.1, 1.1, GOLD); K.poly([56, 58, 61, 57, 60, 61], '#a81f34'); c.strokeStyle = GOLD; c.lineWidth = .9; c.beginPath(); c.moveTo(49, 73); c.quadraticCurveTo(54, 78, 58, 70); c.stroke();
+    K.limb([64, 50, 78, 56, 79, 46 - f * 3], 8, 6, '#22202c'); K.ball(79.4, 41 - f * 3, 4.4, 4.6, '#d6a077'); for (let i = -1; i < 3; i++) K.limb([78 + i * 2, 39 - f * 3, 77 + i * 2.8, 35 - f * 3, 77.6 + i * 3, 32 - f * 3], 1.9, 1.2, '#d6a077'); K.ell(80, 26 - f * 3, 6.4, 6.4, '#ff5dc0'); K.ell(80, 26 - f * 3, 5, 5, '#1a0826'); K.star(80, 26 - f * 3, 3.4 + f, '#ffb0e8'); K.px(75, 45 - f * 3, 8, 2, '#f6f1e6');
+    K.line([14, 24, 14, 95], '#8a6a2a', 2.8); K.line([13.4, 28, 13.4, 95], '#ffe39a', .8); K.ell(14, 19, 6.4, 6.4, GOLD); K.ell(15.8, 18, 5, 5, '#1a0826'); K.limb([32, 50, 20, 58, 15, 54], 8, 6, '#2c2938'); K.ball(14, 54, 4.4, 4.2, '#d6a077'); K.ell(12, 54, 1.4, 1.2, '#ffd35a');
+    K.px(44, 35, 8, 8, '#a8754f'); K.ball(48, 25, 10.4, 13, '#d6a077'); K.blob([37.4, 25, 36, 12, 44, 7, 54, 7, 60, 13, 58.6, 25, 56.6, 16, 48, 13.6, 39.6, 16], '#24212b'); for (const x of [43, 48, 53]) K.line([x, 14, 48 + (x - 48) * .8, 8.4], '#5a5668', .9); K.px(37, 17, 2.6, 8, '#d9dade'); K.px(56.6, 17, 2.6, 8, '#d9dade'); K.eye(43.6, 24.6, 2.1, '#ff5db0', { slit: 2, tilt: .5, brow: '#24212b' }); K.eye(52.6, 24.6, 2.1, '#ff5db0', { slit: 2, tilt: -.5, brow: '#24212b' }); K.poly([47.4, 23, 49, 23, 50, 29, 46.6, 29], '#b5805a'); K.line([43, 31, 48, 30.2, 53, 31], '#3a3640', 1.1); K.line([44.4, 33, 50, 33.4, 53, 32], '#7a2f34', 1.1); K.poly([45, 35, 51, 35, 48, 40.6], '#3a3640'); K.line([54.6, 27, 56, 31], '#b5805a', .8); });
+  spirit('apophis', (K, f, c) => { // the serpent of chaos, about to swallow the sun
+    const b = '#4a2478', d = '#1f0c3c', l = '#b886f0', s = f ? 2 : -2; const A = [4, 90, 50, 100, 104, 88, 74, 68], B = [74, 68, 48, 52, 14, 78, 22, 50], C = [22, 50, 28, 26, 66, 52, 58, 26]; K.limb(A, 9, 19, d, { n: 26 }); K.limb(B, 19, 19, b, { n: 26 }); K.limb(C, 19, 15, sh(b, .06), { n: 26 });
+    const belly = (P, n, w, k) => { for (let i = 1; i < n; i++) { const t = i / n, [x, y] = K.at(P, t), [x2, y2] = K.at(P, Math.min(1, t + .03)), a = Math.atan2(y2 - y, x2 - x); K.line([x - Math.sin(a) * w * k, y + Math.cos(a) * w * k, x + Math.sin(a) * w * .1, y - Math.cos(a) * w * .1], l, 1.2); } }; belly(A, 20, 7, -1); belly(B, 18, 8, 1); belly(C, 16, 7.4, 1); const spikes = (P, n, w, k) => { for (let i = 1; i < n; i++) { const t = i / n, [x, y] = K.at(P, t), [x2, y2] = K.at(P, Math.min(1, t + .03)), a = Math.atan2(y2 - y, x2 - x) - PI / 2 * k; K.poly([x + Math.cos(a) * w - Math.sin(a) * 2.4, y + Math.sin(a) * w + Math.cos(a) * 2.4, x + Math.cos(a) * (w + 6), y + Math.sin(a) * (w + 6), x + Math.cos(a) * w + Math.sin(a) * 2.4, y + Math.sin(a) * w - Math.cos(a) * 2.4], i % 2 ? '#ff5d9e' : '#c23a86'); } }; spikes(B, 9, 8.6, -1); spikes(C, 8, 8, -1); for (const P of [B, C]) for (let i = 1; i < 6; i++) { const [x, y] = K.at(P, i / 6); K.ell(x, y, 2, 2, GOLD); K.ell(x, y, 1.1, 1.1, '#ff5d9e'); }
+    K.ell(12, 16, 13, 13, '#ff8a2a'); K.ball(12, 16, 11, 11, '#ffd23f'); for (let i = 0; i < 9; i++) { const a = PI * .35 + i * PI * .16; K.line([12 + Math.cos(a) * 13, 16 + Math.sin(a) * 13, 12 + Math.cos(a) * (17 + f), 16 + Math.sin(a) * (17 + f)], '#ffb84a', 1.6); }
+    K.blob([58, 34, 76, 36, 88, 24, 84, 6, 70, 0, 56, 6, 54, 22], K.lin(54, 0, 88, 36, '#8a5fc8', b, d)); for (const p of [[62, 30, 60, 8], [70, 32, 70, 4], [78, 28, 80, 8]]) K.line(p, l, 1.2); for (const [x, y] of [[66, 12], [75, 14], [70, 24]]) { K.ell(x, y, 2.6, 3.4, '#ff5d9e'); K.ell(x, y, 1.2, 1.8, d); }
+    const o = 6 + f * 3; K.blob([62, 26, 48, 29 + o * .3, 30, 26 + o, 24, 30 + o, 34, 36 + o * .8, 52, 40, 66, 34], d); K.blob([60, 22, 40, 22, 28, 25 + o, 42, 32 + o * .4, 60, 32], '#8a1450'); K.teeth(30, 28 + o, 50, 31 + o * .3, 5, -5); K.blob([68, 6, 52, 2, 36, 5, 22, 8, 20, 14, 28, 19, 48, 23, 66, 25], K.lin(20, 0, 66, 26, '#a87ae0', b, d)); K.poly([24, 15.4, 29, 17.4, 25.6, 29], '#fff8e6'); K.poly([31, 18, 34.6, 19.4, 32.4, 26], '#fff8e6'); K.teeth(37, 20, 54, 23, 4, 4); K.line([42, 28, 28, 26 + s, 18, 32 + s], '#ff7ab8', 1.8); K.line([20, 31 + s, 14, 30 + s], '#ff7ab8', 1.3); K.line([19, 31.6 + s, 15, 36 + s], '#ff7ab8', 1.3);
+    K.ell(23.4, 10.6, 1.1, .9, d); K.eye(43, 11.4, 4.4, '#ff4a3a', { tilt: .45, brow: d }); for (const [x, y, q] of [[52, 3, -2], [58, 3, -1], [64, 4, 0]]) K.limb([x, y + 2, x + 3, y - 3, x + 9 + q, y - 5], 3.4, .5, '#e8d9a8', { sharp: 1 }); });
+  spirit('cultist', (K, f) => { const b = '#33254f'; K.blob([20, 24, 44, 24, 52, 44, 55, 62, 9, 62, 12, 44], K.lin(9, 22, 55, 62, sh(b, .22), b, '#120a22')); for (const p of [[25, 34, 19, 60], [32, 46, 32, 61], [39, 34, 45, 60]]) K.line(p, '#170d2a', 1.1); K.limb([20, 32, 9, 38, 12, 30 - f * 3], 7, 5, b); K.ball(12, 27 - f * 3, 3, 3, '#c9946a'); K.ell(12, 20 - f * 3, 3.6, 3.6, '#ff5dc0'); K.ell(12, 20 - f * 3, 2.4, 2.4, '#1a0826'); K.limb([44, 32, 54, 40, 46, 46], 7, 5, sh(b, -.12)); K.blob([32, 1, 41, 7, 46, 20, 42, 31, 32, 34, 22, 31, 18, 20, 23, 7], K.lin(18, 2, 46, 34, sh(b, .3), b, '#170d2a')); K.ell(32, 21, 8.6, 9.6, '#8a6a2a'); K.ell(32, 21.4, 7.6, 8.6, '#0c0616'); K.eye(28.4, 21, 1.7, '#ff5d9e', { slit: 0, tilt: .5, brow: '#0c0616' }); K.eye(35.6, 21, 1.7, '#ff5d9e', { slit: 0, tilt: -.5, brow: '#0c0616' }); K.ell(32, 42, 5, 5, GOLD); K.ell(33.4, 41, 4, 4, b); K.line([12, 59.6, 32, 60.4, 52, 59.6], '#8a6a2a', 1.2); });
+})();
+
 // ---- js/art_scene.js
 'use strict';
 // ============================================================
@@ -4950,39 +5364,39 @@ G.EN = {"الهجوم":"Attack",
 // ============================================================
 (function () {
   const L = G.L = { // character looks
-    jiddo: { skin: 'c', hair: '#dcdcdc', style: 'bald', top: '#5a4a7a', robe: true, beard: '#ececec', glasses: true, sash: '#e8b64c' },
-    laila: { skin: 'a', head: 'hijab', scarf: '#3f6fbf', top: '#e8dcc0', bottom: '#6b4a3a', glasses: true, bag: '#8b5a33' },
-    cult: { skin: 'b', head: 'hood', scarf: '#2b1f45', top: '#2b1f45', bottom: '#1a1428', emblem: '#e8b64c' },
-    cult2: { skin: 'c', head: 'hood', scarf: '#3a1d5a', top: '#3a1d5a', bottom: '#1a1428', emblem: '#e8b64c' },
-    kamal: { skin: 'c', hair: '#111', style: 'short', top: '#1d1a26', bottom: '#1d1a26', emblem: '#e8b64c', mustache: true, glasses: true },
-    soha: { skin: 'a', hair: '#7a1a2a', style: 'long', top: '#3a1d5a', bottom: '#1d1a26', emblem: '#e8b64c' },
-    sohaGood: { skin: 'a', hair: '#7a1a2a', style: 'long', top: '#e8dcc0', bottom: '#3a5068' },
-    azzam: { skin: 'b', hair: '#2a2a2a', style: 'short', top: '#1d1a26', bottom: '#1d1a26', beard: '#3a3a3a', emblem: '#e8b64c' },
-    cafe: { skin: 'c', hair: '#222', style: 'bald', top: '#f4f1e6', robe: true, mustache: true, sash: '#7a4a2a' },
-    vendor: { skin: 'd', head: 'turban', top: '#7a5a3a', robe: true, mustache: true },
-    tarboush: { skin: 'b', head: 'tarboush', hair: '#cccccc', top: '#3a3a4a', bottom: '#3a3a4a', mustache: '#dddddd', glasses: true },
-    kid: { skin: 'b', hair: '#2a1a12', style: 'curly', top: '#f2c230', bottom: '#3a6ea5' },
-    kid2: { skin: 'c', hair: '#1a1008', style: 'pony', top: '#e84a7f', bottom: '#5a3a7a', skirt: '#e84a7f' },
-    tourist: { skin: 'a', hair: '#f2d06b', style: 'long', head: 'cap', cap: '#ffffff', top: '#ff7eb6', bottom: '#e8dcc0', bag: '#4a8fc4' },
-    tourist2: { skin: 'a', hair: '#c96a3a', style: 'short', head: 'cap', cap: '#2fa08a', top: '#f4f4f0', bottom: '#6b8a5a', glasses: true },
-    fisher: { skin: 'd', head: 'cap', cap: '#2c4fa8', top: '#5a8ac0', bottom: '#3a3a3a', beard: '#3a3a3a' },
-    driver: { skin: 'c', hair: '#222', style: 'short', top: '#7a8a9a', bottom: '#3a3a4a', mustache: true },
-    umm: { skin: 'c', head: 'hijab', scarf: '#9b2a6a', top: '#2a4a6a', robe: true },
-    umm2: { skin: 'b', head: 'hijab', scarf: '#e8853c', top: '#3a5a3a', robe: true },
-    siwan: { skin: 'c', head: 'emma', top: '#e8e0d0', robe: true, beard: '#444444' },
-    siwanW: { skin: 'b', head: 'niqab', scarf: '#2c4fa8', top: '#2c4fa8', robe: true },
-    saidi: { skin: 'd', head: 'emma', top: '#6b5a4a', robe: true, mustache: true },
-    saidi2: { skin: 'd', head: 'emma', top: '#3a4a5a', robe: true, mustache: true },
-    nubianM: { skin: 'e', head: 'emma', top: '#f4f4f0', robe: true, mustache: true },
-    nubianW: { skin: 'e', head: 'hijab', scarf: '#f2c230', top: '#1d1a26', robe: true, earring: true },
-    bedouin: { skin: 'd', head: 'shemagh', scarf: '#c0392b', top: '#e8e0d0', robe: true, beard: '#222222' },
-    monk: { skin: 'b', head: 'hood', scarf: '#111111', top: '#111111', robe: true, beard: '#555555' },
-    diver: { skin: 'b', hair: '#222', style: 'short', top: '#2a3a5a', bottom: '#2a3a5a', glasses: true },
-    police: { skin: 'c', head: 'cap', cap: '#1d1a26', top: '#f4f4f0', bottom: '#1d1a26', mustache: true },
-    suit: { skin: 'b', hair: '#222', style: 'short', top: '#3a4a6a', bottom: '#3a4a6a', glasses: true },
-    robber: { skin: 'd', head: 'turban', turban: '#7a6a5a', top: '#5a4a3a', robe: true, beard: '#2a2a2a' },
-    hypatia: { skin: 'a', hair: '#3a2a1a', style: 'long', top: '#eef4ff', robe: true, outline: '#4a7ab0', sash: '#e8b64c' },
-    guide: { skin: 'c', hair: '#222', style: 'short', top: '#e8b64c', bottom: '#3a3a4a', bag: '#6b4226', glasses: true },
+    jiddo: { age: 'old', skin: 'c', hair: '#e6e2da', style: 'bald', head: 'taqiya', top: '#5a4a7a', stripe: '#7d6ba3', robe: true, beard: '#f2efe8', beardStyle: 'long', mustache: '#f2efe8', brow: 1.7, nose: 'round', glasses: '#8a6a2a', sash: '#e8b64c', trim: '#e8b64c', hold: 'cane' },
+    laila: { skin: 'a', head: 'hijab', scarf: '#3f6fbf', pat: 'flowers', pat2: '#dfeaff', eyes: 'big', eye: '#4a6a2f', lash: true, lips: '#c2505a', build: 'slim', top: '#e8dcc0', wear: 'coat', inner: '#3f6fbf', bottom: '#6b4a3a', glasses: '#7a3f22', bag: '#8b5a33', satchel: true, hold: 'papyrus' },
+    cult: { skin: 'b', head: 'hood', scarf: '#2b1f45', top: '#2b1f45', robe: true, trim: '#8a6a2a', emblem: '#e8b64c' },
+    cult2: { skin: 'c', head: 'hood', scarf: '#4a2270', build: 'slim', top: '#4a2270', robe: true, trim: '#c97ad0', emblem: '#e8b64c' },
+    kamal: { skin: 'c', hair: '#15121a', style: 'slick', build: 'broad', eyes: 'narrow', brow: 1.9, nose: 'hook', scar: true, shades: true, top: '#2a2530', wear: 'jacket', inner: '#8a2a2a', trim: '#e8b64c', bottom: '#1d1a26', mustache: true, beard: '#15121a', beardStyle: 'stubble' },
+    soha: { skin: 'a', hair: '#8a1f30', style: 'wavy', build: 'slim', eyes: 'big', eye: '#7a3aa0', lash: true, lips: '#a81f3a', brow: 1, top: '#3a1d5a', wear: 'coat', inner: '#e0c8f0', bottom: '#1d1a26', cape: '#2a1445', trim: '#e8b64c', emblem: '#e8b64c', earring: true },
+    sohaGood: { skin: 'a', hair: '#8a1f30', style: 'wavy', build: 'slim', eyes: 'big', eye: '#7a3aa0', lash: true, lips: '#c2505a', brow: 1, top: '#e8dcc0', wear: 'jacket', inner: '#2fa08a', bottom: '#3a5068', earring: true },
+    azzam: { skin: 'b', hair: '#23202a', style: 'slick', build: 'tall', eyes: 'narrow', eye: '#8a3a6a', brow: 1.7, nose: 'long', temples: '#c9c9cf', top: '#1d1a26', wear: 'suit', tie: '#7a1a2a', bottom: '#1d1a26', beard: '#3a3640', beardStyle: 'goatee', mustache: '#3a3640', stache: 'thin', cape: '#3a1236', trim: '#e8b64c', hold: 'staff' },
+    cafe: { skin: 'c', hair: '#222222', style: 'bald', build: 'stout', nose: 'round', brow: 1.7, top: '#f4f1e6', stripe: '#d6cbb0', robe: true, mustache: true, stache: 'curl', sash: '#7a4a2a', hold: 'tray' },
+    vendor: { skin: 'd', head: 'turban', turban: '#e9dcc0', nose: 'long', brow: 1.5, top: '#7a5a3a', stripe: '#96744e', robe: true, mustache: true, beard: '#2a2220', beardStyle: 'stubble', vest: '#4a6a5a' },
+    tarboush: { age: 'old', skin: 'b', head: 'tarboush', hair: '#cccccc', nose: 'long', top: '#3a3a4a', wear: 'suit', tie: '#a8392b', bottom: '#3a3a4a', mustache: '#e6e6e6', stache: 'curl', glasses: '#8a6a2a', hold: 'cane' },
+    kid: { age: 'kid', skin: 'b', hair: '#2a1a12', style: 'curly', blush: true, top: '#f2c230', stripe: '#d9402f', bottom: '#3a6ea5', shoes: '#f4f4f0' },
+    kid2: { age: 'kid', skin: 'c', hair: '#1a1008', style: 'braids', blush: true, lash: true, top: '#e84a7f', bottom: '#5a3a7a', skirt: '#e84a7f', tieCol: '#f2c230' },
+    tourist: { skin: 'a', hair: '#f2d06b', style: 'long', head: 'cap', cap: '#ffffff', eyes: 'big', eye: '#3a7ab0', lash: true, lips: '#e0607a', blush: true, top: '#ff7eb6', bottom: '#e8dcc0', bag: '#4a8fc4', hold: 'phone' },
+    tourist2: { skin: 'a', hair: '#c96a3a', style: 'short', head: 'cap', cap: '#2fa08a', build: 'stout', nose: 'round', eye: '#4a8a5a', blush: true, top: '#f4f4f0', wear: 'shirt', bottom: '#6b8a5a', glasses: true, camera: true },
+    fisher: { age: 'old', skin: 'd', head: 'cap', cap: '#2c4fa8', hair: '#8a8580', nose: 'round', top: '#5a8ac0', stripe: '#e8f0f8', bottom: '#3a3a3a', beard: '#a39d96', hold: 'rod' },
+    driver: { skin: 'c', hair: '#222222', style: 'side', build: 'broad', nose: 'long', brow: 1.6, top: '#7a8a9a', wear: 'shirt', bottom: '#3a3a4a', mustache: true, beard: '#222222', beardStyle: 'stubble' },
+    umm: { skin: 'c', head: 'hijab', scarf: '#9b2a6a', pat: 'dots', build: 'stout', lash: true, lips: '#a8404a', top: '#2a4a6a', robe: true, trim: '#c9a24a', hold: 'basket' },
+    umm2: { age: 'old', skin: 'b', head: 'hijab', scarf: '#e8853c', pat: 'flowers', pat2: '#fff0c8', build: 'broad', lips: '#a8504a', top: '#3a5a3a', robe: true, trim: '#e8b64c' },
+    siwan: { skin: 'c', head: 'emma', build: 'slim', nose: 'long', top: '#e8e0d0', robe: true, trim: '#a8392b', beard: '#444444', beardStyle: 'long' },
+    siwanW: { skin: 'b', head: 'niqab', scarf: '#2c4fa8', pat: 'checks', pat2: '#8fb0f0', eyes: 'big', lash: true, top: '#2c4fa8', robe: true, trim: '#e8b64c' },
+    saidi: { skin: 'd', head: 'emma', build: 'broad', nose: 'hook', brow: 1.7, top: '#6b5a4a', stripe: '#83705c', robe: true, mustache: true, stache: 'curl', hold: 'cane' },
+    saidi2: { age: 'old', skin: 'd', head: 'emma', nose: 'long', top: '#3a4a5a', robe: true, trim: '#8fa3b5', hair: '#bdb8b0', mustache: '#d9d5cd', beard: '#d9d5cd' },
+    nubianM: { skin: 'e', head: 'emma', build: 'slim', nose: 'round', top: '#f4f4f0', robe: true, trim: '#2f7fd0', mustache: true },
+    nubianW: { age: 'old', skin: 'e', head: 'hijab', scarf: '#f2c230', pat: 'checks', pat2: '#c0392b', build: 'broad', lips: '#a0404a', top: '#1d1a26', robe: true, trim: '#f2c230', earring: true },
+    bedouin: { age: 'old', skin: 'd', head: 'shemagh', scarf: '#c0392b', nose: 'hook', brow: 1.8, top: '#e8e0d0', vest: '#5a4636', robe: true, hair: '#4a4540', beard: '#5a544e', beardStyle: 'long', mustache: '#5a544e', hold: 'cane' },
+    monk: { skin: 'b', head: 'hood', open: true, scarf: '#17141c', top: '#17141c', robe: true, beard: '#6a625a', beardStyle: 'long', mustache: '#6a625a', nose: 'long', build: 'slim', hold: 'book' },
+    diver: { skin: 'c', hair: '#3a2a1a', style: 'side', build: 'broad', top: '#2a3a5a', stripe: '#3fc1b0', bottom: '#2a3a5a', beard: '#2a1e16', beardStyle: 'stubble', glasses: '#3fc1b0' },
+    police: { skin: 'c', head: 'cap', cap: '#1d1a26', badge: '#e8b64c', build: 'broad', brow: 1.6, top: '#f4f4f0', wear: 'shirt', trim: '#e8b64c', bottom: '#1d1a26', mustache: true },
+    suit: { skin: 'b', hair: '#222222', style: 'side', build: 'slim', nose: 'long', top: '#3a4a6a', wear: 'suit', tie: '#2fa08a', bottom: '#3a4a6a', glasses: true, hold: 'phone' },
+    robber: { skin: 'd', head: 'turban', turban: '#7a6a5a', build: 'slim', eyes: 'narrow', nose: 'hook', scar: true, brow: 1.7, top: '#5a4a3a', stripe: '#44372b', robe: true, beard: '#2a2a2a', beardStyle: 'stubble', mustache: '#2a2a2a', bag: '#6b4a2f', satchel: true },
+    hypatia: { skin: 'a', hair: '#4a3420', style: 'bun', head: 'laurel', build: 'slim', eyes: 'big', eye: '#3a6a9a', lash: true, lips: '#c2606a', tieCol: '#e8b64c', top: '#eef4ff', robe: true, outline: '#4a7ab0', sash: '#e8b64c', trim: '#e8b64c', earring: true, hold: 'papyrus' },
+    guide: { skin: 'c', hair: '#222222', style: 'curly', nose: 'round', top: '#e8b64c', wear: 'shirt', bottom: '#3a3a4a', bag: '#6b4226', glasses: true, camera: true },
   };
   const say = (who, ...t) => t.map(x => [who, x]);
   const M = G.maps = {};
@@ -6062,26 +6476,28 @@ G.EN = {"الهجوم":"Attack",
     'سليمان': 'kid', 'واحد طالع الجبل': 'tourist2', 'موظف': 'suit', 'أمن': 'police', 'ليلى الصغيرة': 'kid2', 'بتاع البردي': 'kid',
   };
   const catURL = {};
-  function portraitFor(who) {
+  function portraitFor(who, mood, talk) {
     if (!who) return null;
     if (who === 'مشمش') { const cs = G.catStage(); if (!catURL[cs]) { const s = G.art.cat(0, 0, G.catLook()); const [c, x] = U.canvas(96, 96); x.drawImage(s, 1, 2, 32, 30, 0, 6, 96, 90); catURL[cs] = c.toDataURL(); } return catURL[cs]; }
     let look = null;
     if (who === 'سُهى') look = G.flag('sohaTurn') ? G.L.sohaGood : G.L.soha;
     else if (SPEAKERS[who]) look = G.L[SPEAKERS[who]];
     else if (UI.ctxLook) look = UI.ctxLook;
-    return look ? G.art.portrait(look) : null;
+    return look ? G.art.portrait(look, mood, talk) : null;
   }
   UI.say = function (who, text) {
-    const rawWho = who || ''; text = fill(text); who = fill(rawWho);
+    const rawWho = who || '', mood = G.art.moodOf(rawWho, text); text = fill(text); who = fill(rawWho);
     return new Promise(res => {
       clearTimeout(dlgTimer);
       if (!dlgEl || !dlgEl.isConnected) { dlgEl = el('div', 'frame', '<div class="who"></div><div class="txt"></div><div class="more" hidden>▼</div>'); dlgEl.id = 'dialog'; root.appendChild(dlgEl); }
       const whoEl = dlgEl.querySelector('.who'), txt = dlgEl.querySelector('.txt'), more = dlgEl.querySelector('.more');
       whoEl.textContent = who; whoEl.hidden = !who;
       let pe = dlgEl.querySelector('.portrait');
-      const purl = portraitFor(rawWho);
-      if (purl) { if (!pe) { pe = el('div', 'portrait'); dlgEl.appendChild(pe); } if (pe.dataset.u !== purl) { pe.dataset.u = purl; pe.style.backgroundImage = `url(${purl}), radial-gradient(circle at 50% 38%, #fff3c4 0, #e8b64c 46%, #7a4a12 100%)`; pe.classList.remove('in'); void pe.offsetWidth; pe.classList.add('in'); } }
-      else if (pe) pe.remove();
+      const purl = portraitFor(rawWho, mood), open = purl && portraitFor(rawWho, mood, true); // lips move while the words appear
+      const HALO = ', radial-gradient(circle at 50% 38%, #fff3c4 0, #e8b64c 46%, #7a4a12 100%)';
+      const lips = u => { if (pe && pe.dataset.lips !== u) { pe.dataset.lips = u; pe.style.backgroundImage = `url(${u})` + HALO; } };
+      if (purl) { if (!pe) { pe = el('div', 'portrait'); dlgEl.appendChild(pe); } const fresh = pe.dataset.who !== rawWho; pe.dataset.who = rawWho; lips(purl); if (fresh) { pe.classList.remove('in'); void pe.offsetWidth; pe.classList.add('in'); } }
+      else if (pe) { pe.remove(); pe = null; }
       txt.textContent = ''; more.hidden = true;
       let i = 0, done = false, n = 0;
       const chars = [...text];
@@ -6091,8 +6507,8 @@ G.EN = {"الهجوم":"Attack",
             const fast = I.pressed('a') || I.pressed('b');
             i += fast ? 9999 : dt * 55;
             const k = Math.min(chars.length, Math.floor(i));
-            if (k > n) { if (Math.floor(k / 3) !== Math.floor(n / 3)) G.audio.sfx('blip'); n = k; txt.textContent = chars.slice(0, k).join(''); }
-            if (k >= chars.length) { done = true; more.hidden = false; }
+            if (k > n) { if (Math.floor(k / 3) !== Math.floor(n / 3)) G.audio.sfx('blip'); n = k; txt.textContent = chars.slice(0, k).join(''); if (purl && open !== purl) lips(Math.floor(i / 6) % 2 ? purl : open); }
+            if (k >= chars.length) { done = true; more.hidden = false; if (purl) lips(purl); }
           } else if (I.pressed('a') || I.pressed('b')) {
             G.audio.sfx('move');
             pop(w);
@@ -6586,9 +7002,9 @@ G.EN = {"الهجوم":"Attack",
   // They never block anyone: people can walk through them and they step around everyone else.
   const man = (skin, top, o) => Object.assign({ skin, hair: '#221610', style: 'short', top, bottom: '#34384a' }, o);
   const FOLK = {
-    city: [man('b', '#4f8a6b'), man('c', '#b5553c', { mustache: true }), man('a', '#5b6fae', { glasses: true, bag: '#7a4a2a' }), { skin: 'b', head: 'hijab', scarf: '#5fa8a0', top: '#d9c7a4', bottom: '#4a4f74' }, { skin: 'c', head: 'hijab', scarf: '#c9596b', top: '#454a6e', robe: true }, { skin: 'a', hair: '#3b2416', style: 'long', top: '#d98a4a', bottom: '#39506e' }, { skin: 'c', hair: '#1a1008', style: 'curly', top: '#4aa3c9', bottom: '#5a4636' }, { skin: 'd', head: 'turban', top: '#8fa3b5', robe: true, mustache: true }],
-    village: [{ skin: 'd', head: 'emma', top: '#7d93a8', robe: true, mustache: true }, { skin: 'c', head: 'emma', top: '#a58f6a', robe: true }, { skin: 'd', head: 'hijab', scarf: '#d08a3a', top: '#4a2f52', robe: true }, { skin: 'c', head: 'hijab', scarf: '#4a8f7a', top: '#2f3a5a', robe: true }, { skin: 'd', hair: '#1a1008', style: 'curly', top: '#d9b23f', bottom: '#5a4636' }, { skin: 'd', hair: '#1a1008', style: 'pony', top: '#c96a8a', bottom: '#4a3a6a', skirt: '#c96a8a' }],
-    visitor: [{ skin: 'a', hair: '#a5662f', style: 'short', head: 'cap', cap: '#e8dcc0', top: '#7fae8a', bottom: '#c9b48a', bag: '#4a6a8a' }, { skin: 'a', hair: '#e0b060', style: 'pony', head: 'cap', cap: '#d9596b', top: '#f0ead8', bottom: '#5a7a9a', bag: '#a5562f' }],
+    city: [man('b', '#4f8a6b', { wear: 'shirt', nose: 'long' }), man('c', '#b5553c', { mustache: true, build: 'stout', nose: 'round', wear: 'jacket', inner: '#e8dcc0' }), man('a', '#5b6fae', { glasses: true, bag: '#7a4a2a', style: 'side', build: 'slim', satchel: true }), { skin: 'b', head: 'hijab', scarf: '#5fa8a0', pat: 'flowers', lash: true, build: 'slim', top: '#d9c7a4', wear: 'coat', inner: '#5fa8a0', bottom: '#4a4f74' }, { skin: 'c', head: 'hijab', scarf: '#c9596b', build: 'stout', top: '#454a6e', robe: true, trim: '#c9596b', hold: 'basket' }, { skin: 'a', hair: '#3b2416', style: 'wavy', lash: true, eyes: 'big', lips: '#c2505a', top: '#d98a4a', bottom: '#39506e', hold: 'phone' }, { age: 'kid', skin: 'c', hair: '#1a1008', style: 'curly', blush: true, top: '#4aa3c9', stripe: '#f4f0e8', bottom: '#5a4636' }, { age: 'old', skin: 'd', head: 'turban', hair: '#cfcac2', top: '#8fa3b5', robe: true, mustache: '#e0dcd4', hold: 'cane' }, { age: 'kid', skin: 'b', hair: '#3a2216', style: 'braids', blush: true, lash: true, top: '#8f6fc4', bottom: '#4a3a6a', skirt: '#8f6fc4', bag: '#f2c230' }],
+    village: [{ skin: 'd', head: 'emma', build: 'broad', top: '#7d93a8', stripe: '#91a6ba', robe: true, mustache: true }, { age: 'old', skin: 'c', head: 'emma', nose: 'long', top: '#a58f6a', robe: true, hair: '#c9c4bc', beard: '#e0dcd4', hold: 'cane' }, { skin: 'd', head: 'hijab', scarf: '#d08a3a', pat: 'dots', top: '#4a2f52', robe: true, trim: '#d08a3a', hold: 'basket' }, { skin: 'c', head: 'hijab', scarf: '#4a8f7a', build: 'slim', lash: true, top: '#2f3a5a', robe: true }, { age: 'kid', skin: 'd', hair: '#1a1008', style: 'curly', blush: true, top: '#d9b23f', bottom: '#5a4636' }, { age: 'kid', skin: 'd', hair: '#1a1008', style: 'pony', blush: true, lash: true, top: '#c96a8a', bottom: '#4a3a6a', skirt: '#c96a8a' }],
+    visitor: [{ skin: 'a', hair: '#a5662f', style: 'short', head: 'cap', cap: '#e8dcc0', nose: 'round', build: 'broad', beard: '#a5662f', top: '#7fae8a', wear: 'shirt', bottom: '#c9b48a', bag: '#4a6a8a', camera: true }, { skin: 'a', hair: '#e0b060', style: 'pony', head: 'cap', cap: '#d9596b', eyes: 'big', eye: '#3a7ab0', lash: true, blush: true, top: '#f0ead8', bottom: '#5a7a9a', bag: '#a5562f' }, { skin: 'e', hair: '#1a1210', style: 'afro', eyes: 'big', lash: true, build: 'slim', earring: true, top: '#e0703a', bottom: '#4a6a8a', bag: '#3a5a4a' }],
   };
   const WHO = { cairo: ['city', 6], giza: ['visitor,village', 5], alex: ['city', 6], siwa: ['village', 4], luxor: ['village,visitor', 5], aswan: ['village,visitor', 5], sinai: ['visitor', 3] };
   const AVOID = new Set(['road', 'roadh', 'roadv', 'rail', 'papyrus', 'halfa', 'dunegrass', 'shrub', 'garden', 'flowers', 'stairs', 'mat']);
@@ -8413,9 +8829,9 @@ G.EN = {"الهجوم":"Attack",
 (function () {
   const I = G.input;
   const LOOKS = {
-    m: { skin: 'b', hair: '#2a1a12', style: 'short', top: '#e05a3a', bottom: '#2d3a5a', bag: '#e8b64c', shoes: '#f4f4f0' },
-    f: { skin: 'b', hair: '#3a2216', style: 'pony', top: '#2fa08a', bottom: '#3a3a5a', bag: '#e8b64c', shoes: '#f4f4f0' },
-    h: { skin: 'b', head: 'hijab', scarf: '#e8853c', top: '#2fa08a', bottom: '#3a3a5a', bag: '#e8b64c', shoes: '#f4f4f0' },
+    m: { skin: 'b', hair: '#2a1a12', style: 'short', eyes: 'big', build: 'slim', top: '#e05a3a', wear: 'jacket', inner: '#fbf3e2', trim: '#ffd35a', bottom: '#2d3a5a', bag: '#e8b64c', shoes: '#f4f4f0', pendant: '#2f8fe0' },
+    f: { skin: 'b', hair: '#3a2216', style: 'pony', eyes: 'big', lash: true, lips: '#c2505a', build: 'slim', top: '#2fa08a', wear: 'jacket', inner: '#fbf3e2', trim: '#ffd35a', bottom: '#3a3a5a', bag: '#e8b64c', shoes: '#f4f4f0', pendant: '#2f8fe0' },
+    h: { skin: 'b', head: 'hijab', scarf: '#e8853c', pat: 'dots', pat2: '#ffe0b0', eyes: 'big', lash: true, lips: '#c2505a', build: 'slim', top: '#2fa08a', wear: 'jacket', inner: '#fbf3e2', trim: '#ffd35a', bottom: '#3a3a5a', bag: '#e8b64c', shoes: '#f4f4f0' },
   };
   G.heroLook = () => LOOKS[(G.state && G.state.gender) || 'm'];
   G.worldScene = { update: dt => G.world.update(dt), draw: ctx => G.world.draw(ctx) };

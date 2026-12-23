@@ -5,9 +5,9 @@
 (function () {
   const I = G.input;
   const LOOKS = {
-    m: { skin: 'b', hair: '#2a1a12', style: 'short', top: '#e05a3a', bottom: '#2d3a5a', bag: '#e8b64c', shoes: '#f4f4f0' },
-    f: { skin: 'b', hair: '#3a2216', style: 'pony', top: '#2fa08a', bottom: '#3a3a5a', bag: '#e8b64c', shoes: '#f4f4f0' },
-    h: { skin: 'b', head: 'hijab', scarf: '#e8853c', top: '#2fa08a', bottom: '#3a3a5a', bag: '#e8b64c', shoes: '#f4f4f0' },
+    m: { skin: 'b', hair: '#2a1a12', style: 'short', eyes: 'big', build: 'slim', top: '#e05a3a', wear: 'jacket', inner: '#fbf3e2', trim: '#ffd35a', bottom: '#2d3a5a', bag: '#e8b64c', shoes: '#f4f4f0', pendant: '#2f8fe0' },
+    f: { skin: 'b', hair: '#3a2216', style: 'pony', eyes: 'big', lash: true, lips: '#c2505a', build: 'slim', top: '#2fa08a', wear: 'jacket', inner: '#fbf3e2', trim: '#ffd35a', bottom: '#3a3a5a', bag: '#e8b64c', shoes: '#f4f4f0', pendant: '#2f8fe0' },
+    h: { skin: 'b', head: 'hijab', scarf: '#e8853c', pat: 'dots', pat2: '#ffe0b0', eyes: 'big', lash: true, lips: '#c2505a', build: 'slim', top: '#2fa08a', wear: 'jacket', inner: '#fbf3e2', trim: '#ffd35a', bottom: '#3a3a5a', bag: '#e8b64c', shoes: '#f4f4f0' },
   };
   G.heroLook = () => LOOKS[(G.state && G.state.gender) || 'm'];
   G.worldScene = { update: dt => G.world.update(dt), draw: ctx => G.world.draw(ctx) };
