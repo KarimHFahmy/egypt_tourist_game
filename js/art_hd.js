@@ -29,10 +29,10 @@
     const skin = SKIN[L.skin || 'b'], skinD = sh(skin, -.16), hair = L.hair || '#2a1a12';
     const top = L.top || '#3a6ea5', topD = sh(top, -.22), bot = L.bottom || '#2d3047', shoe = L.shoes || '#2a1e1a';
     const hw = L.head || 'none', hs = L.style || 'short', robe = !!L.robe;
-    const A = fr === 1, B = fr === 2;
+    const A = fr === 1 || fr === 7 || fr === 10, B = fr === 2 || fr === 8 || fr === 11, h = fr === 7 || fr === 8 ? .5 : fr > 9 ? 1.45 : 1; // h: length of the stride
     const scarf = L.scarf || (hw === 'hood' ? '#2b1f45' : '#8e3b6e');
     const covered = hw === 'hijab' || hw === 'hood' || hw === 'shemagh' || hw === 'niqab';
-    c.save(); c.translate(1, 1 + (A || B ? -1 : 0));
+    c.save(); c.translate(1, 1 + (A || B ? -Math.min(1, h) : 0));
 
     if (dir === 0 || dir === 1) {
       const back = dir === 1;
@@ -46,14 +46,14 @@
         if (L.sash) rr(8.5, 30, 15, 2.2, 1, L.sash);
         ell(12, A ? 44.8 : 45.6, 3.4, 1.9, shoe); ell(20, B ? 44.8 : 45.6, 3.4, 1.9, shoe);
       } else {
-        const la = A ? 9 : 11, lb = B ? 9 : 11;
+        const la = A ? 11 - 2 * h : 11, lb = B ? 11 - 2 * h : 11;
         rr(10, 33, 5.6, la, 2, lin(10, 0, 16, 0, bot)); rr(16.4, 33, 5.6, lb, 2, lin(16, 0, 22, 0, bot, .1, .3));
         ell(12.6, 33 + la + .6, 3.6, 2, shoe); ell(19.4, 33 + lb + .6, 3.6, 2, shoe);
         px(9.4, 33 + la + 1.6, 6.4, .9, sh(shoe, .55)); px(16.2, 33 + lb + 1.6, 6.4, .9, sh(shoe, .55));
         if (L.skirt) poly([8.5, 31, 23.5, 31, 25.5, 40, 6.5, 40], lin(6, 0, 26, 0, L.skirt));
       }
       // ---- arms (behind torso edges)
-      const aL = A ? 1.5 : B ? -1 : 0, aR = A ? -1 : B ? 1.5 : 0;
+      const aL = A ? 1.5 * h : B ? -h : 0, aR = A ? -h : B ? 1.5 * h : 0;
       const P = { 3: [[4.2, 30], [28.6, 31]], 4: [[3.4, 31.5], [29.6, 12.5]], 5: [[2.8, 28], [29.4, 28]], 6: [[2.6, 10.5], [29.6, 10.5]] }[fr];
       if (P) P.forEach(([hx, hy], i) => { const sx = i ? 24 : 8; line([sx, 24.4, (sx + hx) / 2 + (i ? 1.6 : -1.6), (24.4 + hy) / 2 + 1, hx, hy], i ? sh(top, -.1) : top, 4.4); ell(hx, hy, 2.4, 2.3, i ? skinD : skin); if (i && (fr === 3 || fr === 4)) ell(hx, hy - 2, 1.7, 1.7, '#ffe39a'); });
       else {
@@ -76,7 +76,7 @@
         if (!back) {
           ell(16, 15.4, 6.9, 7.6, rad(16, 15.4, 7.6, skin));
           if (hw === 'hood') ell(16, 15.4, 6.9, 7.6, 'rgba(18,10,32,.9)');
-          face(K, L, 16, hw === 'hood' ? '#ff5d9e' : null, skin);
+          face(K, L, 16, hw === 'hood' ? '#ff5d9e' : null, skin, fr === 9);
           if (hw === 'niqab') rr(8.5, 17, 15, 8, 3, rad(16, 20, 8, scarf));
           // folded edge around the face
           c.strokeStyle = sh(scarf, .25); c.lineWidth = 1.1; c.beginPath(); c.ellipse(16, 15.2, 7.6, 8.3, 0, Math.PI * 1.08, Math.PI * 1.92); c.stroke();
@@ -88,7 +88,7 @@
         if (!back) { ell(6.6, 15, 1.6, 2.4, skin); ell(25.4, 15, 1.6, 2.4, skinD); }
         ell(16, 13.6, 9.6, 9.4, rad(16, 13.6, 9.6, skin));
         if (!back) {
-          face(K, L, 16, null, skin);
+          face(K, L, 16, null, skin, fr === 9);
           if (L.beard) { c.save(); c.beginPath(); c.rect(0, 17.2, 32, 12); c.clip(); ell(16, 16.5, 9, 7.2, rad(16, 18, 8, L.beard === true ? hair : L.beard)); c.restore(); px(14.4, 19.4, 3.2, .9, sh(skin, -.45)); }
           if (L.mustache) rr(12.6, 18, 6.8, 1.5, .8, L.mustache === true ? hair : L.mustache);
         }
@@ -103,24 +103,26 @@
       if (robe) {
         poly([11, 22, 21, 22, 24, 44.5, 7.5, 44.5], lin(7, 0, 24, 0, top));
         px(8, 42.5, 16, 2, sh(top, -.28)); if (L.sash) rr(11, 30, 10, 2.2, 1, L.sash);
-        ell(A ? 9 : 11.5, 45.4, 4, 1.9, shoe); if (A || B) ell(B ? 18 : 19, 45.2, 3.6, 1.8, sh(shoe, -.2));
+        ell(A ? 11.5 - 2.5 * h : 11.5, 45.4, 4, 1.9, shoe); if (A || B) ell(B ? 18 : 19, 45.2, 3.6, 1.8, sh(shoe, -.2));
       } else {
-        if (A) { rr(8.6, 33.4, 5.4, 10.5, 2, lin(8, 0, 14, 0, bot)); rr(17, 33.4, 5.4, 10.5, 2, sh(bot, -.25)); ell(9.6, 44.6, 4, 2, shoe); ell(19.5, 44.6, 3.6, 2, sh(shoe, -.15)); }
-        else if (B) { rr(11.4, 33.4, 5.4, 10.5, 2, lin(11, 0, 17, 0, bot)); rr(15, 33.4, 5.4, 10.5, 2, sh(bot, -.25)); ell(12, 44.6, 4, 2, shoe); ell(17.5, 44.6, 3.6, 2, sh(shoe, -.15)); }
+        if (A || B) { // legs swing from the hip: one forward, the other back
+          const leg = (d, col, sc) => { const fx = 15.4 + (d < 0 ? -4.4 : 4.6) * h, up = d > 0 ? h : 0; poly([13, 33, 18.4, 33, fx + 2.5, 44 - up, fx - 2.5, 44 - up], col); ell(fx - .9, 44.7 - up, 3.9, 2, sc); };
+          leg(A ? 1 : -1, sh(bot, -.25), sh(shoe, -.15)); leg(A ? -1 : 1, lin(10, 0, 20, 0, bot), shoe);
+        }
         else { rr(12.4, 33.4, 7, 11, 2.5, lin(12, 0, 19, 0, bot)); ell(13.6, 45, 4.4, 2, shoe); }
         if (L.skirt) poly([10.5, 31, 21.5, 31, 23.5, 40, 8.5, 40], lin(8, 0, 23, 0, L.skirt));
       }
       rr(10.4, 21.3, 11.2, 14.2, 4.5, lin(10, 0, 22, 0, top));
       px(11, 33.6, 10, 1.2, topD);
       if (L.bag) { rr(19.5, 22.4, 5.2, 10.5, 2.2, lin(19, 0, 25, 0, L.bag)); }
-      const ax = A ? -3 : B ? 3 : 0;
+      const ax = A ? 3 * h : B ? -3 * h : 0; // arms swing against the legs
       rr(13.6 + ax, 22.6, 4.4, 10, 2.2, lin(13 + ax, 0, 18 + ax, 0, top, .1, .3)); ell(15.8 + ax, 33, 2.2, 2.1, skin);
       // head
       if (covered) {
         ell(16, 14, 10.4, 11.5, rad(16, 14, 11, scarf));
         ell(11.6, 15.6, 5.2, 7, rad(11.6, 15.6, 6, skin));
         if (hw === 'hood') ell(11.6, 15.6, 5.2, 7, 'rgba(18,10,32,.9)');
-        sideFace(K, L, hw === 'hood' ? '#ff5d9e' : null, skin);
+        sideFace(K, L, hw === 'hood' ? '#ff5d9e' : null, skin, fr === 9);
         if (hw === 'niqab') rr(5.5, 17, 10, 8, 3, scarf);
         if (hw === 'shemagh') { for (let i = 0; i < 6; i++) px(13 + i * 2, 8 + (i % 2) * 3, 1, 1, '#fff'); c.strokeStyle = '#141018'; c.lineWidth = 1.6; c.beginPath(); c.ellipse(16, 7.5, 8.2, 2.4, 0, 0, Math.PI * 2); c.stroke(); }
       } else {
@@ -128,7 +130,7 @@
         ell(15.3, 13.6, 9.2, 9.4, rad(15.3, 13.6, 9.4, skin));
         ell(6.4, 16.4, 1.5, 1.3, skin); // nose
         ell(18.6, 15.4, 1.8, 2.5, skinD); ell(18.6, 15.4, .9, 1.4, sh(skin, -.3));
-        sideFace(K, L, null, skin);
+        sideFace(K, L, null, skin, fr === 9);
         if (L.beard) { c.save(); c.beginPath(); c.rect(0, 17, 32, 12); c.clip(); ell(12.5, 17.5, 7.5, 6.6, L.beard === true ? hair : L.beard); c.restore(); }
         if (L.mustache) rr(6.3, 18, 4.6, 1.5, .8, L.mustache === true ? hair : L.mustache);
         hairSide(K, c, L, hair, hs, hw);
@@ -137,21 +139,23 @@
     }
     c.restore();
   }
-  function face(K, L, cx, glow, skin) {
+  function face(K, L, cx, glow, skin, shut) {
     const { ell, px, rr } = K;
     if (glow) { ell(12.6, 15, 1.4, 1, glow); ell(19.4, 15, 1.4, 1, glow); return; }
     const eye = L.eye || '#2a1a12';
-    for (const x of [12.4, 19.6]) { ell(x, 15, 2.1, 2.5, '#fbf7f0'); ell(x + .2, 15.4, 1.45, 2, eye); px(x + .5, 13.9, 1, 1, '#ffffff'); }
+    if (shut) for (const x of [12.4, 19.6]) K.line([x - 1.9, 15.4, x, 16.1, x + 1.9, 15.4], eye, .9);
+    else for (const x of [12.4, 19.6]) { ell(x, 15, 2.1, 2.5, '#fbf7f0'); ell(x + .2, 15.4, 1.45, 2, eye); px(x + .5, 13.9, 1, 1, '#ffffff'); }
     px(10.3, 11.6, 3.8, 1, U.shade(L.hair || '#2a1a12', -.1)); px(17.9, 11.6, 3.8, 1, U.shade(L.hair || '#2a1a12', -.1));
     px(15.6, 17.4, 1, 1, U.shade(skin, -.22));
     rr(14.5, 19.2, 3, 1, .5, '#a5503e');
     if (L.blush) { ell(10.3, 18.3, 1.6, .9, U.mix(skin, '#ff7a78', .5)); ell(21.7, 18.3, 1.6, .9, U.mix(skin, '#ff7a78', .5)); }
     if (L.glasses) { const c = K; c.line([10, 13, 14.8, 13, 14.8, 17, 10, 17, 10, 13], '#1b1028', .9); c.line([17.2, 13, 22, 13, 22, 17, 17.2, 17, 17.2, 13], '#1b1028', .9); c.line([14.8, 14.4, 17.2, 14.4], '#1b1028', .8); }
   }
-  function sideFace(K, L, glow, skin) {
+  function sideFace(K, L, glow, skin, shut) {
     const { ell, px, rr } = K;
     if (glow) { ell(9.5, 15, 1.3, 1, glow); return; }
-    ell(10, 15, 1.7, 2.4, '#fbf7f0'); ell(9.5, 15.4, 1.2, 1.9, L.eye || '#2a1a12'); px(9.7, 13.9, .9, .9, '#fff');
+    if (shut) K.line([8.3, 15.4, 9.8, 16.1, 11.4, 15.5], L.eye || '#2a1a12', .9);
+    else { ell(10, 15, 1.7, 2.4, '#fbf7f0'); ell(9.5, 15.4, 1.2, 1.9, L.eye || '#2a1a12'); px(9.7, 13.9, .9, .9, '#fff'); }
     px(8, 11.6, 3.6, 1, U.shade(L.hair || '#2a1a12', -.1));
     rr(7, 19.2, 2.4, 1, .5, '#a5503e');
     if (L.blush) ell(11, 18.2, 1.5, .9, U.mix(skin, '#ff7a78', .5));

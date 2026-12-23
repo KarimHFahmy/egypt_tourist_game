@@ -64,6 +64,7 @@ The renderer uses an "HD-2D" approach: pixel art stays crisp, and lighting is la
 - **Depth.** Every building, landmark and person casts a soft shadow, and the ground gets contact shadows and painterly light patches.
 - **Post-processing.** Each region has its own colour grade, plus drifting sun rays, bloom on lamps and torches, a vignette, and tilt-shift depth-of-field. Slow devices drop the heaviest effects automatically.
 - **Battles.** High-resolution animated skies, textured platforms, glowing attack effects and impact rings.
+- **Living streets** (`js/life.js`). A day passes in about 15 minutes of walking, from dawn to a night lit by lamps, stalls and floodlit monuments; battles happen at the same hour. Passers-by stroll about (they never block the way), palms bend in the wind, water flows and glints, and feet leave prints, dust and splashes. The capital stays under the eclipse. Preview any hour with `?map=giza&time=22`.
 - **Battle animation.** Every fighter acts: wind-up and throw, lunge, recoil, dodge, cheer, and freed spirits melt into light. The camera follows the action and closes in on strong moves (`ANIM`, `pose`, `look` and `castAt` in `js/battle.js`). Camera moves, shake and hit pauses are off when the device asks for reduced motion.
 - **Dialog portraits** for the whole cast.
 
@@ -91,6 +92,6 @@ Vanilla JavaScript and HTML5 Canvas with no dependencies. **Every pixel and ever
 - `js/art_sprites.js`: chibi characters built from a "look" (galabeya, hijab, tarboush, turban, shemagh…), auto-outlined.
 - `js/art_battle.js`: folklore spirits drawn with vector paths and then pixelated, plus the battle backdrops.
 - `js/audio.js`: a Web Audio chiptune sequencer that writes songs in the Egyptian maqamat (Hijaz, Kurd, Nahawand, Bayati) over darbuka *maqsoum* and *saidi* rhythms.
-- `js/world.js`, `js/battle.js`, `js/ui.js`, `js/story.js`, `js/maps.js`: the engine, battles, the UI (DOM overlay for crisp Arabic text) and the story.
+- `js/world.js`, `js/life.js`, `js/battle.js`, `js/ui.js`, `js/story.js`, `js/maps.js`: the engine, battles, the UI (DOM overlay for crisp Arabic text) and the story.
 
 Debug shortcut: `index.html?map=luxor&lvl=20&seals=4` drops you straight into a map.

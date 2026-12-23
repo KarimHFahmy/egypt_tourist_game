@@ -580,6 +580,7 @@
       if (G.scenery.has(st.bg)) G.scenery.draw(ctx, st.bg, worldX, W, H, Math.floor(H * .52), { t });
       // squint-test dim: the backdrop recedes so the combatants stay the focal point
       { const dg = ctx.createLinearGradient(0, 0, 0, H); dg.addColorStop(0, 'rgba(25,12,40,.06)'); dg.addColorStop(.52, 'rgba(25,12,40,.14)'); dg.addColorStop(.6, 'rgba(25,12,40,0)'); ctx.fillStyle = dg; ctx.fillRect(0, 0, W, H); }
+      { const mul = G.life.battleMul(); if (mul) { ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = mul; ctx.fillRect(0, 0, W, H); ctx.globalCompositeOperation = 'source-over'; } }
       if (st.dim) { ctx.fillStyle = `rgba(16,6,34,${st.dim})`; ctx.fillRect(0, 0, W, H); }
       ctx.restore();
       if (st.rush && !G.lowFx) { // speed lines while a big move charges

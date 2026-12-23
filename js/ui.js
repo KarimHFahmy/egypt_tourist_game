@@ -199,7 +199,7 @@
     while (true) {
       const st = G.state, mx = G.data.stats(st.lvl).hp, k = U.clamp(st.hp / mx, 0, 1);
       const box = el('div', 'frame'); box.id = 'pause';
-      box.innerHTML = `<div class="me"><i class="face" style="background-image:url(${G.art.portrait(G.heroLook())})"></i><div class="who"><b>${esc(st.name)}</b><span>${tx`مستوى ${U.ar(st.lvl)}`} · ${tx`${U.ar(st.money)} جنيه`}</span><div class="bar"><i class="${k < .2 ? 'low' : k < .5 ? 'mid' : ''}" style="width:${k * 100}%"></i></div></div></div><div class="tiles menu"></div><div id="goal"><b>🎯 ${esc('هدفك دلوقتي')}:</b> ${esc(G.goal())}</div>`;
+      box.innerHTML = `<div class="me"><i class="face" style="background-image:url(${G.art.portrait(G.heroLook())})"></i><div class="who"><b>${esc(st.name)}</b><span>${tx`مستوى ${U.ar(st.lvl)}`} · ${tx`${U.ar(st.money)} جنيه`}${G.life.sky(G.world.m && G.world.m.def) ? ' · ' + esc(G.life.label()) : ''}</span><div class="bar"><i class="${k < .2 ? 'low' : k < .5 ? 'mid' : ''}" style="width:${k * 100}%"></i></div></div></div><div class="tiles menu"></div><div id="goal"><b>🎯 ${esc('هدفك دلوقتي')}:</b> ${esc(G.goal())}</div>`;
       root.appendChild(box);
       const tile = (icon, label, sub, cls) => ({ html: `<i>${icon}</i><span>${esc(label)}</span>${sub ? `<small>${esc(sub)}</small>` : ''}`, cls });
       const on = v => v ? 'شغال' : 'مقفول';

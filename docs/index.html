@@ -540,6 +540,7 @@ G.newState = function () {
     lastHeal: { map: 'home', x: 5, y: 6 },
     steps: 0, repel: 0,
     play: 0,
+    clock: 8.5,    // time of day, 0–24
   };
 };
 G.flag = (k, v) => { if (v === undefined) return !!G.state.flags[k]; G.state.flags[k] = v; };
@@ -577,7 +578,7 @@ G.saveCode = (() => {
     n.gender = ['m', 'f', 'h'].includes(s.gender) ? s.gender : 'm';
     n.map = s.map; n.x = Math.round(num(s.x, 0, 99, 5)); n.y = Math.round(num(s.y, 0, 99, 5)); n.dir = Math.round(num(s.dir, 0, 3, 0));
     n.lvl = Math.round(num(s.lvl, 1, 100, 3)); n.xp = Math.round(num(s.xp, 0, D.xpNeed(n.lvl) - 1, 0)); n.hp = Math.round(num(s.hp, 1, D.stats(n.lvl).hp, 1));
-    n.money = Math.round(num(s.money, 0, 999999, 0)); n.steps = Math.round(num(s.steps, 0, 1e9, 0)); n.repel = Math.round(num(s.repel, 0, 999, 0)); n.play = num(s.play, 0, 1e9, 0);
+    n.money = Math.round(num(s.money, 0, 999999, 0)); n.steps = Math.round(num(s.steps, 0, 1e9, 0)); n.repel = Math.round(num(s.repel, 0, 999, 0)); n.play = num(s.play, 0, 1e9, 0); n.clock = num(s.clock, 0, 24, 8.5);
     n.moves = pickList(s.moves, k => typeof k === 'string' && own(D.moves, k)).slice(0, 4); if (!n.moves.length) n.moves = ['eye_ray', 'joke'];
     n.bag = pickMap(s.bag, k => own(D.items, k), v => Math.round(num(v, 0, 999, 0)));
     n.seals = pickList(s.seals, i => Number.isInteger(i) && i >= 0 && i < 7);
@@ -1723,7 +1724,22 @@ G.EN = {"الهجوم":"Attack",
 "اهرب":"Run",
 "قوة {0}":"Power {0}",
 "دقة {0}":"Accuracy {0}",
-"يلا بينا 🚐":"Let's go 🚐"};
+"يلا بينا 🚐":"Let's go 🚐",
+"🌙 الليل":"🌙 Night",
+"🌅 الفجر":"🌅 Dawn",
+"☀️ الصبح":"☀️ Morning",
+"🌤️ بعد الضهر":"🌤️ Afternoon",
+"🌇 المغرب":"🌇 Sunset",
+"من أهل البلد":"A local",
+"نورت يا باشا!":"You light up the place, boss!",
+"ربنا يسهل طريقك.":"May your road be easy.",
+"القطة دي زي القمر!":"That cat is as pretty as the moon!",
+"خلي بالك من نفسك، فيه أرواح تايهة اليومين دول.":"Take care of yourself, there are lost spirits about these days.",
+"رايح أجيب عيش سخن. تيجي معايا؟":"Off to get some hot bread. Coming along?",
+"الجو النهارده حكاية!":"What a day it is out here!",
+"مساء الورد! الليل هنا أحلى من النهار.":"Evening of roses to you! Nights here are even better than the days.",
+"صباح الفل!":"Morning of jasmine to you!",
+"مساء النور!":"A bright evening to you!"};
 
 // ---- js/input.js
 'use strict';
@@ -3175,10 +3191,10 @@ G.EN = {"الهجوم":"Attack",
     const skin = SKIN[L.skin || 'b'], skinD = sh(skin, -.16), hair = L.hair || '#2a1a12';
     const top = L.top || '#3a6ea5', topD = sh(top, -.22), bot = L.bottom || '#2d3047', shoe = L.shoes || '#2a1e1a';
     const hw = L.head || 'none', hs = L.style || 'short', robe = !!L.robe;
-    const A = fr === 1, B = fr === 2;
+    const A = fr === 1 || fr === 7 || fr === 10, B = fr === 2 || fr === 8 || fr === 11, h = fr === 7 || fr === 8 ? .5 : fr > 9 ? 1.45 : 1; // h: length of the stride
     const scarf = L.scarf || (hw === 'hood' ? '#2b1f45' : '#8e3b6e');
     const covered = hw === 'hijab' || hw === 'hood' || hw === 'shemagh' || hw === 'niqab';
-    c.save(); c.translate(1, 1 + (A || B ? -1 : 0));
+    c.save(); c.translate(1, 1 + (A || B ? -Math.min(1, h) : 0));
 
     if (dir === 0 || dir === 1) {
       const back = dir === 1;
@@ -3192,14 +3208,14 @@ G.EN = {"الهجوم":"Attack",
         if (L.sash) rr(8.5, 30, 15, 2.2, 1, L.sash);
         ell(12, A ? 44.8 : 45.6, 3.4, 1.9, shoe); ell(20, B ? 44.8 : 45.6, 3.4, 1.9, shoe);
       } else {
-        const la = A ? 9 : 11, lb = B ? 9 : 11;
+        const la = A ? 11 - 2 * h : 11, lb = B ? 11 - 2 * h : 11;
         rr(10, 33, 5.6, la, 2, lin(10, 0, 16, 0, bot)); rr(16.4, 33, 5.6, lb, 2, lin(16, 0, 22, 0, bot, .1, .3));
         ell(12.6, 33 + la + .6, 3.6, 2, shoe); ell(19.4, 33 + lb + .6, 3.6, 2, shoe);
         px(9.4, 33 + la + 1.6, 6.4, .9, sh(shoe, .55)); px(16.2, 33 + lb + 1.6, 6.4, .9, sh(shoe, .55));
         if (L.skirt) poly([8.5, 31, 23.5, 31, 25.5, 40, 6.5, 40], lin(6, 0, 26, 0, L.skirt));
       }
       // ---- arms (behind torso edges)
-      const aL = A ? 1.5 : B ? -1 : 0, aR = A ? -1 : B ? 1.5 : 0;
+      const aL = A ? 1.5 * h : B ? -h : 0, aR = A ? -h : B ? 1.5 * h : 0;
       const P = { 3: [[4.2, 30], [28.6, 31]], 4: [[3.4, 31.5], [29.6, 12.5]], 5: [[2.8, 28], [29.4, 28]], 6: [[2.6, 10.5], [29.6, 10.5]] }[fr];
       if (P) P.forEach(([hx, hy], i) => { const sx = i ? 24 : 8; line([sx, 24.4, (sx + hx) / 2 + (i ? 1.6 : -1.6), (24.4 + hy) / 2 + 1, hx, hy], i ? sh(top, -.1) : top, 4.4); ell(hx, hy, 2.4, 2.3, i ? skinD : skin); if (i && (fr === 3 || fr === 4)) ell(hx, hy - 2, 1.7, 1.7, '#ffe39a'); });
       else {
@@ -3222,7 +3238,7 @@ G.EN = {"الهجوم":"Attack",
         if (!back) {
           ell(16, 15.4, 6.9, 7.6, rad(16, 15.4, 7.6, skin));
           if (hw === 'hood') ell(16, 15.4, 6.9, 7.6, 'rgba(18,10,32,.9)');
-          face(K, L, 16, hw === 'hood' ? '#ff5d9e' : null, skin);
+          face(K, L, 16, hw === 'hood' ? '#ff5d9e' : null, skin, fr === 9);
           if (hw === 'niqab') rr(8.5, 17, 15, 8, 3, rad(16, 20, 8, scarf));
           // folded edge around the face
           c.strokeStyle = sh(scarf, .25); c.lineWidth = 1.1; c.beginPath(); c.ellipse(16, 15.2, 7.6, 8.3, 0, Math.PI * 1.08, Math.PI * 1.92); c.stroke();
@@ -3234,7 +3250,7 @@ G.EN = {"الهجوم":"Attack",
         if (!back) { ell(6.6, 15, 1.6, 2.4, skin); ell(25.4, 15, 1.6, 2.4, skinD); }
         ell(16, 13.6, 9.6, 9.4, rad(16, 13.6, 9.6, skin));
         if (!back) {
-          face(K, L, 16, null, skin);
+          face(K, L, 16, null, skin, fr === 9);
           if (L.beard) { c.save(); c.beginPath(); c.rect(0, 17.2, 32, 12); c.clip(); ell(16, 16.5, 9, 7.2, rad(16, 18, 8, L.beard === true ? hair : L.beard)); c.restore(); px(14.4, 19.4, 3.2, .9, sh(skin, -.45)); }
           if (L.mustache) rr(12.6, 18, 6.8, 1.5, .8, L.mustache === true ? hair : L.mustache);
         }
@@ -3249,24 +3265,26 @@ G.EN = {"الهجوم":"Attack",
       if (robe) {
         poly([11, 22, 21, 22, 24, 44.5, 7.5, 44.5], lin(7, 0, 24, 0, top));
         px(8, 42.5, 16, 2, sh(top, -.28)); if (L.sash) rr(11, 30, 10, 2.2, 1, L.sash);
-        ell(A ? 9 : 11.5, 45.4, 4, 1.9, shoe); if (A || B) ell(B ? 18 : 19, 45.2, 3.6, 1.8, sh(shoe, -.2));
+        ell(A ? 11.5 - 2.5 * h : 11.5, 45.4, 4, 1.9, shoe); if (A || B) ell(B ? 18 : 19, 45.2, 3.6, 1.8, sh(shoe, -.2));
       } else {
-        if (A) { rr(8.6, 33.4, 5.4, 10.5, 2, lin(8, 0, 14, 0, bot)); rr(17, 33.4, 5.4, 10.5, 2, sh(bot, -.25)); ell(9.6, 44.6, 4, 2, shoe); ell(19.5, 44.6, 3.6, 2, sh(shoe, -.15)); }
-        else if (B) { rr(11.4, 33.4, 5.4, 10.5, 2, lin(11, 0, 17, 0, bot)); rr(15, 33.4, 5.4, 10.5, 2, sh(bot, -.25)); ell(12, 44.6, 4, 2, shoe); ell(17.5, 44.6, 3.6, 2, sh(shoe, -.15)); }
+        if (A || B) { // legs swing from the hip: one forward, the other back
+          const leg = (d, col, sc) => { const fx = 15.4 + (d < 0 ? -4.4 : 4.6) * h, up = d > 0 ? h : 0; poly([13, 33, 18.4, 33, fx + 2.5, 44 - up, fx - 2.5, 44 - up], col); ell(fx - .9, 44.7 - up, 3.9, 2, sc); };
+          leg(A ? 1 : -1, sh(bot, -.25), sh(shoe, -.15)); leg(A ? -1 : 1, lin(10, 0, 20, 0, bot), shoe);
+        }
         else { rr(12.4, 33.4, 7, 11, 2.5, lin(12, 0, 19, 0, bot)); ell(13.6, 45, 4.4, 2, shoe); }
         if (L.skirt) poly([10.5, 31, 21.5, 31, 23.5, 40, 8.5, 40], lin(8, 0, 23, 0, L.skirt));
       }
       rr(10.4, 21.3, 11.2, 14.2, 4.5, lin(10, 0, 22, 0, top));
       px(11, 33.6, 10, 1.2, topD);
       if (L.bag) { rr(19.5, 22.4, 5.2, 10.5, 2.2, lin(19, 0, 25, 0, L.bag)); }
-      const ax = A ? -3 : B ? 3 : 0;
+      const ax = A ? 3 * h : B ? -3 * h : 0; // arms swing against the legs
       rr(13.6 + ax, 22.6, 4.4, 10, 2.2, lin(13 + ax, 0, 18 + ax, 0, top, .1, .3)); ell(15.8 + ax, 33, 2.2, 2.1, skin);
       // head
       if (covered) {
         ell(16, 14, 10.4, 11.5, rad(16, 14, 11, scarf));
         ell(11.6, 15.6, 5.2, 7, rad(11.6, 15.6, 6, skin));
         if (hw === 'hood') ell(11.6, 15.6, 5.2, 7, 'rgba(18,10,32,.9)');
-        sideFace(K, L, hw === 'hood' ? '#ff5d9e' : null, skin);
+        sideFace(K, L, hw === 'hood' ? '#ff5d9e' : null, skin, fr === 9);
         if (hw === 'niqab') rr(5.5, 17, 10, 8, 3, scarf);
         if (hw === 'shemagh') { for (let i = 0; i < 6; i++) px(13 + i * 2, 8 + (i % 2) * 3, 1, 1, '#fff'); c.strokeStyle = '#141018'; c.lineWidth = 1.6; c.beginPath(); c.ellipse(16, 7.5, 8.2, 2.4, 0, 0, Math.PI * 2); c.stroke(); }
       } else {
@@ -3274,7 +3292,7 @@ G.EN = {"الهجوم":"Attack",
         ell(15.3, 13.6, 9.2, 9.4, rad(15.3, 13.6, 9.4, skin));
         ell(6.4, 16.4, 1.5, 1.3, skin); // nose
         ell(18.6, 15.4, 1.8, 2.5, skinD); ell(18.6, 15.4, .9, 1.4, sh(skin, -.3));
-        sideFace(K, L, null, skin);
+        sideFace(K, L, null, skin, fr === 9);
         if (L.beard) { c.save(); c.beginPath(); c.rect(0, 17, 32, 12); c.clip(); ell(12.5, 17.5, 7.5, 6.6, L.beard === true ? hair : L.beard); c.restore(); }
         if (L.mustache) rr(6.3, 18, 4.6, 1.5, .8, L.mustache === true ? hair : L.mustache);
         hairSide(K, c, L, hair, hs, hw);
@@ -3283,21 +3301,23 @@ G.EN = {"الهجوم":"Attack",
     }
     c.restore();
   }
-  function face(K, L, cx, glow, skin) {
+  function face(K, L, cx, glow, skin, shut) {
     const { ell, px, rr } = K;
     if (glow) { ell(12.6, 15, 1.4, 1, glow); ell(19.4, 15, 1.4, 1, glow); return; }
     const eye = L.eye || '#2a1a12';
-    for (const x of [12.4, 19.6]) { ell(x, 15, 2.1, 2.5, '#fbf7f0'); ell(x + .2, 15.4, 1.45, 2, eye); px(x + .5, 13.9, 1, 1, '#ffffff'); }
+    if (shut) for (const x of [12.4, 19.6]) K.line([x - 1.9, 15.4, x, 16.1, x + 1.9, 15.4], eye, .9);
+    else for (const x of [12.4, 19.6]) { ell(x, 15, 2.1, 2.5, '#fbf7f0'); ell(x + .2, 15.4, 1.45, 2, eye); px(x + .5, 13.9, 1, 1, '#ffffff'); }
     px(10.3, 11.6, 3.8, 1, U.shade(L.hair || '#2a1a12', -.1)); px(17.9, 11.6, 3.8, 1, U.shade(L.hair || '#2a1a12', -.1));
     px(15.6, 17.4, 1, 1, U.shade(skin, -.22));
     rr(14.5, 19.2, 3, 1, .5, '#a5503e');
     if (L.blush) { ell(10.3, 18.3, 1.6, .9, U.mix(skin, '#ff7a78', .5)); ell(21.7, 18.3, 1.6, .9, U.mix(skin, '#ff7a78', .5)); }
     if (L.glasses) { const c = K; c.line([10, 13, 14.8, 13, 14.8, 17, 10, 17, 10, 13], '#1b1028', .9); c.line([17.2, 13, 22, 13, 22, 17, 17.2, 17, 17.2, 13], '#1b1028', .9); c.line([14.8, 14.4, 17.2, 14.4], '#1b1028', .8); }
   }
-  function sideFace(K, L, glow, skin) {
+  function sideFace(K, L, glow, skin, shut) {
     const { ell, px, rr } = K;
     if (glow) { ell(9.5, 15, 1.3, 1, glow); return; }
-    ell(10, 15, 1.7, 2.4, '#fbf7f0'); ell(9.5, 15.4, 1.2, 1.9, L.eye || '#2a1a12'); px(9.7, 13.9, .9, .9, '#fff');
+    if (shut) K.line([8.3, 15.4, 9.8, 16.1, 11.4, 15.5], L.eye || '#2a1a12', .9);
+    else { ell(10, 15, 1.7, 2.4, '#fbf7f0'); ell(9.5, 15.4, 1.2, 1.9, L.eye || '#2a1a12'); px(9.7, 13.9, .9, .9, '#fff'); }
     px(8, 11.6, 3.6, 1, U.shade(L.hair || '#2a1a12', -.1));
     rr(7, 19.2, 2.4, 1, .5, '#a5503e');
     if (L.blush) ell(11, 18.2, 1.5, .9, U.mix(skin, '#ff7a78', .5));
@@ -5787,7 +5807,7 @@ G.EN = {"الهجوم":"Attack",
     while (true) {
       const st = G.state, mx = G.data.stats(st.lvl).hp, k = U.clamp(st.hp / mx, 0, 1);
       const box = el('div', 'frame'); box.id = 'pause';
-      box.innerHTML = `<div class="me"><i class="face" style="background-image:url(${G.art.portrait(G.heroLook())})"></i><div class="who"><b>${esc(st.name)}</b><span>${tx`مستوى ${U.ar(st.lvl)}`} · ${tx`${U.ar(st.money)} جنيه`}</span><div class="bar"><i class="${k < .2 ? 'low' : k < .5 ? 'mid' : ''}" style="width:${k * 100}%"></i></div></div></div><div class="tiles menu"></div><div id="goal"><b>🎯 ${esc('هدفك دلوقتي')}:</b> ${esc(G.goal())}</div>`;
+      box.innerHTML = `<div class="me"><i class="face" style="background-image:url(${G.art.portrait(G.heroLook())})"></i><div class="who"><b>${esc(st.name)}</b><span>${tx`مستوى ${U.ar(st.lvl)}`} · ${tx`${U.ar(st.money)} جنيه`}${G.life.sky(G.world.m && G.world.m.def) ? ' · ' + esc(G.life.label()) : ''}</span><div class="bar"><i class="${k < .2 ? 'low' : k < .5 ? 'mid' : ''}" style="width:${k * 100}%"></i></div></div></div><div class="tiles menu"></div><div id="goal"><b>🎯 ${esc('هدفك دلوقتي')}:</b> ${esc(G.goal())}</div>`;
       root.appendChild(box);
       const tile = (icon, label, sub, cls) => ({ html: `<i>${icon}</i><span>${esc(label)}</span>${sub ? `<small>${esc(sub)}</small>` : ''}`, cls });
       const on = v => v ? 'شغال' : 'مقفول';
@@ -6028,6 +6048,198 @@ G.EN = {"الهجوم":"Attack",
   };
 })();
 
+// ---- js/life.js
+'use strict';
+// ============================================================
+//  Life — what makes the streets feel lived in: the time of day,
+//  passers-by, footprints and splashes, wind and moving water
+// ============================================================
+(function () {
+  const T = G.T, DIRS = [[0, 1], [0, -1], [-1, 0], [1, 0]];
+  const Lf = G.life = {};
+  const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+  // ---------------------------------------------------------- the clock
+  const HOUR = 42; // seconds of walking around per game hour (nights pass faster)
+  // the capital and the tower roof stay under the eclipse; rooms and tombs have no sky
+  Lf.sky = def => !!def && !def.dark && def.birds === true;
+  const hour = () => { const h = G.state && G.state.clock; return Number.isFinite(h) ? ((h % 24) + 24) % 24 : 8.5; };
+  Lf.hour = hour;
+  Lf.tick = dt => { const h = hour(); G.state.clock = (h + dt / HOUR * (h > 20.5 || h < 4.5 ? 1.7 : 1)) % 24; };
+  Lf.label = () => { const h = hour(); return h < 4.5 || h >= 19.5 ? '🌙 الليل' : h < 7 ? '🌅 الفجر' : h < 12 ? '☀️ الصبح' : h < 17 ? '🌤️ بعد الضهر' : '🌇 المغرب'; };
+
+  // mul: colour everything is multiplied by · dark: how brightly lamps glow
+  // day: how much of the place's own daylight is left · sk: lean of the shadows (the sun crosses the sky)
+  const KEYS = [
+    [0, { mul: [72, 88, 178], day: 0, dark: 1, sh: .13, sk: .35, top: [90, 120, 235, .08], bot: [10, 12, 70, .12], vig: .5 }],
+    [4.4, { mul: [72, 88, 178], day: 0, dark: 1, sh: .13, sk: .35, top: [90, 120, 235, .08], bot: [10, 12, 70, .12], vig: .5 }],
+    [5.6, { mul: [226, 186, 206], day: .2, dark: .6, sh: .08, sk: .7, top: [255, 170, 150, .24], bot: [70, 60, 140, .22], vig: .42 }],
+    [7.4, { mul: [255, 246, 234], day: .9, dark: .15, sh: .28, sk: .62, top: [255, 214, 160, .2], bot: [80, 90, 170, .12], vig: .33 }],
+    [9, { mul: [255, 255, 255], day: 1, dark: 0, sh: .31, sk: .45, top: [255, 235, 195, .16], bot: [70, 80, 160, .12], vig: .31 }],
+    [15.5, { mul: [255, 255, 255], day: 1, dark: 0, sh: .31, sk: -.3, top: [255, 235, 195, .16], bot: [70, 80, 160, .12], vig: .31 }],
+    [17.6, { mul: [255, 206, 158], day: .5, dark: .35, sh: .26, sk: -.75, top: [255, 150, 80, .28], bot: [110, 40, 110, .2], vig: .4 }],
+    [19, { mul: [190, 150, 206], day: .1, dark: .85, sh: .07, sk: -.8, top: [250, 110, 120, .2], bot: [50, 25, 110, .26], vig: .47 }],
+    [20.4, { mul: [72, 88, 178], day: 0, dark: 1, sh: .13, sk: .35, top: [90, 120, 235, .08], bot: [10, 12, 70, .12], vig: .5 }],
+    [24, { mul: [72, 88, 178], day: 0, dark: 1, sh: .13, sk: .35, top: [90, 120, 235, .08], bot: [10, 12, 70, .12], vig: .5 }],
+  ];
+  const mix = (a, b, k) => Array.isArray(a) ? a.map((v, i) => U.lerp(v, b[i], k)) : U.lerp(a, b, k);
+  const rgba = s => s.match(/[\d.]+/g).map(Number), css = a => `rgba(${a.slice(0, 3).map(Math.round)},${a[3].toFixed(3)})`;
+  Lf.now = function () {
+    const h = hour(); let i = 0; while (i < KEYS.length - 2 && h >= KEYS[i + 1][0]) i++;
+    const [h0, a] = KEYS[i], [h1, b] = KEYS[i + 1], k = U.clamp((h - h0) / (h1 - h0), 0, 1), o = {};
+    for (const p in a) o[p] = mix(a[p], b[p], k);
+    return o;
+  };
+  // blend a place's own daylight with the hour
+  let memo = { k: '' };
+  Lf.grade = function (def, base) {
+    if (!Lf.sky(def)) return base;
+    const key = def.name + Math.round(hour() * 60); if (memo.k === key) return memo.g;
+    const n = Lf.now(), d = n.day;
+    memo = { k: key, g: { top: css(mix(n.top, rgba(base.top), d)), bot: css(mix(n.bot, rgba(base.bot), d)), vig: U.lerp(n.vig, base.vig, d), rays: (base.rays || .07) * d, shadow: n.sh, sk: n.sk, dark: n.dark, mul: n.mul.some(v => v < 254) ? `rgb(${n.mul.map(Math.round)})` : null } };
+    return memo.g;
+  };
+  // colour for battle backdrops: the fight happens at the same hour, the fighters stay bright
+  Lf.battleMul = () => { const m = G.world.m; return m && Lf.sky(m.def) ? Lf.grade(m.def, { top: 'rgba(0,0,0,0)', bot: 'rgba(0,0,0,0)', vig: 0 }).mul : null; };
+
+  // the hour's colour over the whole scene, with pools of light where lamps, doorways and the amulet shine
+  const NIGHT = new Set(['house', 'tower_block', 'microbus', 'kiosk', 'tuktuk', 'nubian', 'cart', 'cruise', 'tram']);
+  const FLOOD = new Set(['pyramid', 'pyramidL', 'pyramidM', 'pyramidS', 'sphinx', 'gem', 'biblio', 'pylon', 'obelisk', 'colossus', 'philae', 'abusimbel', 'mosque', 'minaret', 'babzuweila', 'shali', 'oracle', 'monastery']); // lit from below, as at the sound-and-light shows
+  Lf.night = function (ctx, cx, cy, gr, b) {
+    const x = b.x, W = G.world, m = W.m, dk = U.clamp((gr.dark - .25) / .5, 0, 1);
+    x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = 'source-over'; x.fillStyle = gr.mul; x.fillRect(0, 0, b.c.width, b.c.height);
+    if (dk > 0) {
+      x.setTransform(b.c.width / G.W, 0, 0, b.c.height / G.H, 0, 0); x.globalCompositeOperation = 'lighter';
+      const pool = (X, Y, r, col, a) => { if (X < -r || Y < -r || X > G.W + r || Y > G.H + r) return; const g = x.createRadialGradient(X, Y, 0, X, Y, r); g.addColorStop(0, `rgba(${col},${a * dk})`); g.addColorStop(.45, `rgba(${col},${a * dk * .55})`); g.addColorStop(1, `rgba(${col},0)`); x.fillStyle = g; x.fillRect(X - r, Y - r, r * 2, r * 2); };
+      for (const p of m.props) if (p.vis && p.p) {
+        const l = p.p.light, X = p.x * T - cx, Y = p.y * T - cy;
+        if (l) pool(X + l.x, Y + l.y + 6, l.r * 1.25, l.col, .75);
+        else if (FLOOD.has(p.type)) pool(X + p.p.w * 8, Y + p.p.h * T * .72, Math.min(110, Math.max(p.p.w, p.p.h) * 9 + 14), '255,190,105', .72);
+        else if (NIGHT.has(p.type)) pool(X + p.p.w * 8, Y + p.p.h * T - 6, p.p.w * 8 + 16, '255,196,110', .62);
+      }
+      for (const e of m.ents) if (!e.hidden && e.def && e.def.trainer) pool(e.px - cx + 8, e.py - cy + 4, 26, '190,150,255', .4);
+      const P = W.player; pool(P.px - cx + 8, P.py - cy + 4, 62, '255,214,160', .85);
+    }
+    ctx.save(); ctx.globalCompositeOperation = 'multiply'; ctx.imageSmoothingEnabled = true; ctx.drawImage(b.c, 0, 0, G.W, G.H); ctx.restore();
+  };
+
+  // ---------------------------------------------------------- wind
+  const SWAY = { palm: [3.4, 1], tree: [1.3, 0] }; // [push at the top in px, still frame]
+  const wind = x => Math.sin(G.world.t * .9 + x * .55) * .65 + Math.sin(G.world.t * 2.3 + x * 1.7) * .25 + .15;
+  // draws a prop bending in the wind, more the higher up; false if this prop stands still
+  Lf.sway = function (ctx, pr, X, Y) {
+    const s = SWAY[pr.type]; if (!s || G.quality === 0) return false;
+    const im = pr.frames[s[1]], h = im.height, w = im.width, a = wind(pr.x) * s[0], n = 4;
+    for (let y = 0; y < h; y += n) { const up = 1 - y / h; ctx.drawImage(im, 0, y, w, n, X + a * up * up, Y + y, w, n); }
+    return true;
+  };
+
+  // ---------------------------------------------------------- water
+  const hash = (x, y) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); };
+  Lf.water = function (ctx, m, cx, cy, g) {
+    if (!m.water) { m.water = []; for (let i = 0; i < m.tiles.length; i++) if (G.isWater(m.tiles[i]) && m.tiles[i] !== 'bridge') m.water.push([i % m.w, Math.floor(i / m.w)]); }
+    if (!m.water.length || G.quality === 0) return;
+    const t = G.world.t, dk = g && g.dark || 0;
+    ctx.save();
+    for (const [tx, ty] of m.water) {
+      const X = tx * T - cx, Y = ty * T - cy; if (X < -T || Y < -T || X > G.W || Y > G.H) continue;
+      const r = hash(tx, ty);
+      // slow swell
+      ctx.globalAlpha = .10 + .07 * Math.sin(t * .8 + ty * .9 + r * 2); ctx.fillStyle = '#eafcff';
+      ctx.fillRect(X + 3 + Math.sin(t * .55 + ty * 1.1 + tx * .3) * 4, Y + 3 + r * 9, 8 + r * 5, .75);
+      // sun (or moon) glints
+      const s = Math.sin(t * (1 + r) + r * 40);
+      if (r > .45 && s > .8) { const k = (s - .8) * 5, gx = X + 3 + hash(ty, tx) * 10, gy = Y + 3 + hash(tx + 9, ty) * 10; ctx.globalAlpha = k * .9; ctx.fillStyle = dk > .8 ? '#cfdcff' : dk > .2 ? '#ffd9a0' : '#ffffff'; ctx.fillRect(gx - 1.5 * k, gy, 3 * k + .5, .5); ctx.fillRect(gx, gy - 1.5 * k, .5, 3 * k + .5); }
+    }
+    ctx.restore();
+  };
+
+  // ---------------------------------------------------------- feet: prints, dust, splashes
+  const SOFT = new Set(['sand', 'dune', 'beach', 'dunegrass', 'mud', 'salt']), HARD = new Set(['wood', 'carpet', 'floor', 'mat']);
+  let prints = [];
+  Lf.reset = () => { prints = []; };
+  // called as someone leaves a tile
+  Lf.step = function (e, run) {
+    const W = G.world, k = W.tileAt(e.x, e.y); if (!k || e.sprite) return;
+    const x = e.x * T + 8, y = e.y * T + 14;
+    const seen = x > W.cam.x - T && y > W.cam.y - T && x < W.cam.x + G.W + T && y < W.cam.y + G.H + T; if (!seen) return;
+    if (SOFT.has(k)) { prints.push({ x, y, d: e.dir, s: e.step % 2, t: W.t, cat: e.isCat }); if (prints.length > 90) prints.shift(); }
+    if (e.isCat) return;
+    const wet = (k === 'mud' || k === 'beach') && DIRS.some(([a, b]) => { const n = W.tileAt(e.x + a, e.y + b); return n && G.isWater(n) && n !== 'bridge'; });
+    if (wet) { for (let i = 0; i < 6; i++) W.particles.push({ x: x + U.rnd(-3, 3), y, vx: U.rnd(-22, 22), vy: U.rnd(-42, -18), life: .42, max: .42, kind: 'drop' }); W.particles.push({ x, y, vx: 0, vy: 0, life: .5, max: .5, kind: 'ripple' }); }
+    else if (e.isPlayer && !HARD.has(k) && (run || SOFT.has(k))) W.puff(x - DIRS[e.dir][0] * 4, y + 1, run ? 'dust' : 'dustS');
+  };
+  Lf.ground = function (ctx, cx, cy) {
+    const t = G.world.t; prints = prints.filter(p => t - p.t < 9);
+    ctx.save(); ctx.fillStyle = '#5a3418';
+    for (const p of prints) {
+      ctx.globalAlpha = .26 * Math.min(1, (9 - (t - p.t)) / 4);
+      const v = p.d < 2, r = p.cat ? .8 : 1.5;
+      for (const s of [-1, 1]) { const al = s * (p.s ? 3 : -3), sd = s * (p.cat ? 1.6 : 2.6); ctx.beginPath(); ctx.ellipse(p.x - cx + (v ? sd : al), p.y - cy + (v ? al : sd * .6), v ? r * .75 : r * 1.2, v ? r * 1.2 : r * .7, 0, 0, 7); ctx.fill(); }
+    }
+    ctx.restore();
+  };
+
+  // ---------------------------------------------------------- passers-by
+  // They never block anyone: people can walk through them and they step around everyone else.
+  const man = (skin, top, o) => Object.assign({ skin, hair: '#221610', style: 'short', top, bottom: '#34384a' }, o);
+  const FOLK = {
+    city: [man('b', '#4f8a6b'), man('c', '#b5553c', { mustache: true }), man('a', '#5b6fae', { glasses: true, bag: '#7a4a2a' }), { skin: 'b', head: 'hijab', scarf: '#5fa8a0', top: '#d9c7a4', bottom: '#4a4f74' }, { skin: 'c', head: 'hijab', scarf: '#c9596b', top: '#454a6e', robe: true }, { skin: 'a', hair: '#3b2416', style: 'long', top: '#d98a4a', bottom: '#39506e' }, { skin: 'c', hair: '#1a1008', style: 'curly', top: '#4aa3c9', bottom: '#5a4636' }, { skin: 'd', head: 'turban', top: '#8fa3b5', robe: true, mustache: true }],
+    village: [{ skin: 'd', head: 'emma', top: '#7d93a8', robe: true, mustache: true }, { skin: 'c', head: 'emma', top: '#a58f6a', robe: true }, { skin: 'd', head: 'hijab', scarf: '#d08a3a', top: '#4a2f52', robe: true }, { skin: 'c', head: 'hijab', scarf: '#4a8f7a', top: '#2f3a5a', robe: true }, { skin: 'd', hair: '#1a1008', style: 'curly', top: '#d9b23f', bottom: '#5a4636' }, { skin: 'd', hair: '#1a1008', style: 'pony', top: '#c96a8a', bottom: '#4a3a6a', skirt: '#c96a8a' }],
+    visitor: [{ skin: 'a', hair: '#a5662f', style: 'short', head: 'cap', cap: '#e8dcc0', top: '#7fae8a', bottom: '#c9b48a', bag: '#4a6a8a' }, { skin: 'a', hair: '#e0b060', style: 'pony', head: 'cap', cap: '#d9596b', top: '#f0ead8', bottom: '#5a7a9a', bag: '#a5562f' }],
+  };
+  const WHO = { cairo: ['city', 6], giza: ['visitor,village', 5], alex: ['city', 6], siwa: ['village', 4], luxor: ['village,visitor', 5], aswan: ['village,visitor', 5], sinai: ['visitor', 3] };
+  const AVOID = new Set(['road', 'roadh', 'roadv', 'rail', 'papyrus', 'halfa', 'dunegrass', 'shrub', 'garden', 'flowers', 'stairs', 'mat']);
+  const HELLO = ['نورت يا باشا!', 'ربنا يسهل طريقك.', 'القطة دي زي القمر!', 'خلي بالك من نفسك، فيه أرواح تايهة اليومين دول.', 'رايح أجيب عيش سخن. تيجي معايا؟', 'الجو النهارده حكاية!'];
+  const greet = () => { const h = hour(); return h < 4.5 || h >= 19.5 ? 'مساء الورد! الليل هنا أحلى من النهار.' : h < 12 ? 'صباح الفل!' : 'مساء النور!'; };
+
+  Lf.populate = function (m, makeEnt) {
+    prints = []; m.walkers = [];
+    const w = WHO[m.id]; if (!w || !Lf.sky(m.def)) return;
+    const P = G.world.player, off = new Set();
+    for (const o of [...m.warps, ...m.hots]) off.add(o.y * m.w + o.x);
+    for (const t of m.trigs) for (let j = 0; j < t.h; j++) for (let i = 0; i < t.w; i++) off.add((t.y + j) * m.w + t.x + i);
+    // only streets the hero can reach too
+    const seen = new Set([P.y * m.w + P.x]), q = [[P.x, P.y]];
+    for (let i = 0; i < q.length; i++) for (const [dx, dy] of DIRS) { const x = q[i][0] + dx, y = q[i][1] + dy, k = y * m.w + x; if (x < 0 || y < 0 || x >= m.w || y >= m.h || seen.has(k) || m.solid[k]) continue; seen.add(k); q.push([x, y]); }
+    m.street = new Set([...seen].filter(k => !off.has(k) && !AVOID.has(m.tiles[k])));
+    const spots = [...m.street].filter(k => Math.abs(k % m.w - P.x) + Math.abs(Math.floor(k / m.w) - P.y) > 3);
+    if (spots.length < 60) return;
+    const looks = shuffle(w[0].split(',').flatMap(k => FOLK[k]));
+    for (let i = 0; i < Math.min(w[1], looks.length); i++) {
+      const k = U.pick(spots), x = k % m.w, y = Math.floor(k / m.w);
+      const e = makeEnt({ id: 'walker' + i, def: { stroll: true, talk: () => G.S.lines([['من أهل البلد', Math.random() < .5 ? greet() : U.pick(HELLO)]]) }, look: looks[i], dir: U.irnd(0, 3), solid: false, walker: true, home: [x, y], timer: U.rnd(0, 3), speed: U.rnd(.3, .42), path: [], range: 0 });
+      G.world.place(e, x, y); m.ents.push(e); m.walkers.push(e);
+    }
+  };
+  function route(m, e) { // a stroll of 6–18 tiles along the street
+    const from = new Map([[e.y * m.w + e.x, null]]), q = [[e.x, e.y, 0]], far = U.irnd(6, 18), order = shuffle([0, 1, 2, 3]); let ends = [];
+    for (let i = 0; i < q.length; i++) {
+      const [x, y, n] = q[i]; if (n === far) { ends.push(q[i]); continue; }
+      for (const d of order) { const X = x + DIRS[d][0], Y = y + DIRS[d][1], k = Y * m.w + X; if (X < 0 || Y < 0 || X >= m.w || Y >= m.h || from.has(k) || !m.street.has(k) || m.solid[k]) continue; from.set(k, [y * m.w + x, d]); q.push([X, Y, n + 1]); }
+    }
+    if (!ends.length) ends = [q[q.length - 1]];
+    const path = []; let k = (([x, y]) => y * m.w + x)(U.pick(ends));
+    while (from.get(k)) { const [p, d] = from.get(k); path.unshift(d); k = p; }
+    return path;
+  }
+  Lf.walker = function (e, dt, startMove) {
+    const W = G.world, m = W.m, P = W.player;
+    e.timer -= dt; if (e.timer > 0) return;
+    if (!e.path.length) { if (Math.random() < .35) e.dir = U.irnd(0, 3); e.path = route(m, e); e.timer = e.path.length ? U.rnd(1, 4) : 5; return; }
+    const d = e.path[0], x = e.x + DIRS[d][0], y = e.y + DIRS[d][1];
+    const taken = W.blocked(x, y, e) || (P.moving && P.tx === x && P.ty === y) || m.walkers.some(o => o !== e && ((o.x === x && o.y === y) || (o.moving && o.tx === x && o.ty === y)));
+    if (taken) { e.wait = (e.wait || 0) + 1; e.timer = .4; if (e.wait > 3) { e.wait = 0; e.path = []; } return; }
+    e.wait = 0; e.path.shift(); startMove(e, d);
+  };
+  // the hero walks into a passer-by: they swap places
+  Lf.giveWay = function (P, x, y, startMove) {
+    const e = G.world.m.walkers && G.world.m.walkers.find(o => !o.moving && o.x === x && o.y === y); if (!e) return;
+    const d = DIRS.findIndex(([a, b]) => x + a === P.x && y + b === P.y); if (d < 0) return;
+    e.path = []; e.timer = U.rnd(.6, 1.5); startMove(e, d); e.dur = P.dur;
+  };
+})();
+
 // ---- js/world.js
 'use strict';
 // ============================================================
@@ -6204,12 +6416,14 @@ G.EN = {"الهجوم":"Attack",
     const P = W.player = makeEnt({ id: 'player', isPlayer: true, look: G.heroLook() });
     W.place(P, x, y); P.dir = dir;
     m.ents.push(P);
+    G.life.reset();
     for (const n of m.npcs) {
       const e = makeEnt({ id: n.id, def: n, look: n.look, sprite: n.sprite, dir: n.dir || 0, home: [n.x, n.y], move: n.move || 'static', timer: U.rnd(1, 3), range: n.range || 4 });
       if (n.solid === false) e.solid = false;
       W.place(e, n.x, n.y); m.ents.push(e);
     }
     W.refresh();
+    G.life.populate(m, makeEnt);
     // follower cat
     W.cat = null;
     if (!m.def.noCat) W.spawnCat();
@@ -6243,22 +6457,25 @@ G.EN = {"الهجوم":"Attack",
 
   // ---------------------------------------------------------- movement
   function startMove(e, dir, run) {
-    e.dir = dir;
+    e.dir = dir; e.run = !!run;
+    if (!e.sprite) G.life.step(e, run);
     const [dx, dy] = DIRS[dir];
     e.fx = e.x; e.fy = e.y; e.tx = e.x + dx; e.ty = e.y + dy;
-    e.moving = true; e.mt = 0; e.dur = run ? W.runT : (e.speed || W.walkT);
+    e.moving = true; e.mt = e.over || 0; e.over = 0; e.dur = run ? W.runT : (e.speed || W.walkT);
     e.step = (e.step + 1) % 4;
   }
   function finishMove(e) {
     e.x = e.tx; e.y = e.ty; e.px = e.x * T; e.py = e.y * T; e.moving = false;
   }
   function updateEnt(e, dt) {
+    e.over = 0;
     if (!e.moving) return false;
     e.mt += dt;
     const k = Math.min(1, e.mt / e.dur);
     e.px = (e.fx + (e.tx - e.fx) * k) * T; e.py = (e.fy + (e.ty - e.fy) * k) * T;
-    e.frame = k < .5 ? (e.step % 2 ? 1 : 2) : 0;
-    if (k >= 1) { finishMove(e); e.frame = 0; return true; }
+    const o = e.step % 2; // half step, full stride, half step, feet together
+    e.frame = k > .72 ? 0 : k < .16 || k > .54 ? (o ? 7 : 8) : e.run ? (o ? 10 : 11) : (o ? 1 : 2);
+    if (k >= 1) { e.over = Math.min(.03, e.mt - e.dur); finishMove(e); return true; } // time left over goes into the next step: no hitch between tiles
     return false;
   }
   // scripted walk: path like 'uuurr' or array of dirs; returns promise
@@ -6316,7 +6533,11 @@ G.EN = {"الهجوم":"Attack",
   async function interact() {
     const P = W.player, [dx, dy] = DIRS[P.dir];
     const tx = P.x + dx, ty = P.y + dy;
-    const e = W.m.ents.find(n => !n.hidden && !n.isPlayer && n.x === tx && n.y === ty && !n.moving);
+    const e = W.m.ents.find(n => !n.hidden && !n.isPlayer && n.x === tx && n.y === ty && !n.moving && !n.walker);
+    if (!e || e.isCat) { // a passer-by on the move stops for a word
+      const w = (m => m.walkers && m.walkers.find(n => (n.x === tx && n.y === ty) || (n.moving && n.tx === tx && n.ty === ty)))(W.m);
+      if (w) { await G.run(async () => { while (w.moving) await U.wait(30); W.faceTo(P, w); W.faceTo(w, P); await w.def.talk(); w.timer = 1.2; }); return; }
+    }
     if (e && e.isCat) { await G.run('catTalk'); return; }
     if (e && e.def) {
       const d = e.def;
@@ -6414,6 +6635,7 @@ G.EN = {"الهجوم":"Attack",
   W.update = function (dt) {
     W.t += dt;
     const m = W.m; if (!m) return;
+    if (!G.busy) G.life.tick(dt);
     const P = W.player, I = G.input;
     bumpT -= dt;
     // player
@@ -6438,10 +6660,9 @@ G.EN = {"الهجوم":"Attack",
             if (wp && W.m.solid[ty * m.w + tx]) { P.dir = d; doWarp(wp); }
             else if (!W.blocked(tx, ty, P)) {
               moveCatBehind();
-              startMove(P, d, I.held('b'));
+              startMove(P, d, I.held('b')); G.life.giveWay(P, tx, ty, startMove);
               if (W.cat) W.cat.dur = P.dur;
               if (m.tallTiles.has(ty * m.w + tx)) { G.audio.sfx('grass'); W.puff(tx * T + 8, ty * T + 14, 'leaf'); }
-              else if (I.held('b') && Math.random() < .5) W.puff(P.x * T + 8, P.y * T + 15, 'dust');
             } else {
               P.dir = d;
               if (bumpT <= 0) { G.audio.sfx('bump'); bumpT = 0.35; }
@@ -6455,6 +6676,7 @@ G.EN = {"الهجوم":"Attack",
       if (e === P) continue;
       if (updateEnt(e, dt) && e.onArrive) e.onArrive();
       if (e.isCat || e.hidden || e.moving || G.busy) continue;
+      if (e.walker) { G.life.walker(e, dt, startMove); continue; }
       e.timer -= dt;
       if (e.timer <= 0) {
         e.timer = U.rnd(1.5, 4);
@@ -6489,7 +6711,8 @@ G.EN = {"الهجوم":"Attack",
   };
   function updateFx(dt) {
     const m = W.m, def = m.def, cam = W.cam;
-    const amb = def.ambient;
+    const dark = G.life.sky(def) ? G.life.grade(def, GRADE[def.light]).dark : 0;
+    const amb = def.ambient === 'fireflies' && dark < .6 ? 'dust' : def.ambient;
     if (amb && W.particles.length < 70 && Math.random() < dt * (amb === 'sand' ? 40 : 14)) {
       const x = cam.x + U.rnd(-20, G.W + 20), y = cam.y + U.rnd(-10, G.H + 10);
       if (amb === 'dust') W.particles.push({ x, y, vx: U.rnd(-3, 3), vy: U.rnd(-4, -1), life: 4, max: 4, kind: 'mote' });
@@ -6502,13 +6725,14 @@ G.EN = {"الهجوم":"Attack",
     }
     for (const p of W.particles) {
       p.life -= dt; p.x += p.vx * dt; p.y += p.vy * dt;
-      if (p.kind === 'leaf' || p.kind === 'dust') p.vy += 50 * dt;
+      if (p.kind === 'leaf' || p.kind === 'dust' || p.kind === 'dustS') p.vy += 50 * dt;
+      if (p.kind === 'drop') p.vy += 210 * dt;
       if (p.kind === 'orb') { p.vx += (p.tx - p.x) * dt * 6; p.vy += (p.ty - p.y) * dt * 6; p.vx *= .96; p.vy *= .96; }
       if (p.kind === 'fly') { p.vx += Math.sin(W.t * 2 + p.ph) * 10 * dt; p.vy += Math.cos(W.t * 1.7 + p.ph) * 10 * dt; }
     }
     W.particles = W.particles.filter(p => p.life > 0);
     for (const c of W.clouds) { c.x += c.s * dt; if (c.x - c.r > m.w * T) { c.x = -c.r; c.y = U.rnd(0, m.h * T); } }
-    if (def.birds && Math.random() < dt * .05 && W.birds.length < 2) {
+    if (def.birds && dark < .7 && Math.random() < dt * .05 && W.birds.length < 2) {
       const y = cam.y + U.rnd(10, G.H * .6), n = U.irnd(3, 6), list = [];
       for (let i = 0; i < n; i++) list.push({ dx: -i * 7, dy: (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 4 });
       W.birds.push({ x: cam.x - 20, y, vx: U.rnd(28, 40), list, ph: 0 });
@@ -6541,7 +6765,7 @@ G.EN = {"الهجوم":"Attack",
     x.drawImage(src, 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = '#1a0c2a'; x.fillRect(0, 0, c.width, c.height);
     silCache.set(src, c); return c;
   };
-  const SK = .42, SY = .2; // shadow shear: sun top-left (STYLE.md) → shadows fall down-right
+  let SK = .42; const SY = .2; // SK follows the sun through the day · shadow shear: sun top-left (STYLE.md) → shadows fall down-right
   function castShadow(sx, img, x0, baseY, hPx, R, w) {
     sx.setTransform(R, 0, -SK * R, -SY * R, (x0 + SK * hPx) * R, (baseY + SY * hPx) * R);
     sx.drawImage(img, 0, 0, w || img.width, hPx);
@@ -6551,17 +6775,21 @@ G.EN = {"الهجوم":"Attack",
     const m = W.m; if (!m) return;
     const R = G.R, cam = W.cam;
     const cx = Math.round(cam.x * R) / R, cy = Math.round(cam.y * R) / R;
-    const def = m.def, gr = def.dark ? null : (GRADE[def.light] || GRADE.day);
+    const def = m.def, gr = def.dark ? null : G.life.grade(def, GRADE[def.light] || GRADE.day);
+    SK = gr && gr.sk !== undefined ? gr.sk : .42;
     ctx.fillStyle = def.bg || '#07040d'; ctx.fillRect(0, 0, G.W, G.H);
-    const layer = m.layers[Math.floor(W.t * 3) % m.layers.length];
-    ctx.drawImage(layer, -cx, -cy);
+    const lt = W.t * 2.4, li = Math.floor(lt);
+    ctx.drawImage(m.layers[li % m.layers.length], -cx, -cy);
+    if (m.layers.length > 1 && G.quality > 0) { ctx.globalAlpha = lt - li; ctx.drawImage(m.layers[(li + 1) % m.layers.length], -cx, -cy); ctx.globalAlpha = 1; } // water flows from one frame into the next
+    G.life.water(ctx, m, cx, cy, gr);
+    G.life.ground(ctx, cx, cy);
     const t = W.t;
     // gather drawables
     const list = [];
     for (const pr of m.props) {
       if (!pr.vis || !pr.frames) continue;
       const p = pr.p, X = pr.x * T - cx, Y = pr.y * T - cy, hp = p.h * T;
-      if (X > G.W || Y > G.H + hp * SY || X + p.w * T + hp * SK < 0 || Y + hp < 0) continue;
+      if (X > G.W + hp * Math.max(0, -SK) || Y > G.H + hp * SY || X + p.w * T + hp * Math.max(0, SK) < 0 || X + hp * Math.min(0, SK) > G.W || Y + hp < 0) continue;
       list.push({ y: p.sky ? 1e9 : (pr.y + p.h) * T - 1 + (pr.o.z || 0), kind: 'prop', pr, X, Y });
     }
     for (const e of m.ents) if (!e.hidden) list.push({ y: e.py + T - (e.isCat ? .5 : 0), kind: 'ent', e });
@@ -6595,7 +6823,7 @@ G.EN = {"الهجوم":"Attack",
         const fr = d.pr.frames, i = fr.length > 1 ? Math.floor(t * (d.pr.p.fps || 3) + d.pr.x * .7) % fr.length : 0;
         let y = d.Y;
         if (d.pr.p.sky) y += Math.sin(t * .6 + d.pr.x) * 3;
-        ctx.drawImage(fr[i], d.X, y);
+        if (!G.life.sway(ctx, d.pr, d.X, y)) ctx.drawImage(fr[i], d.X, y);
       } else drawEnt(ctx, d.e, cx, cy);
     }
     // tall-grass overlays above standing entities
@@ -6610,6 +6838,9 @@ G.EN = {"الهجوم":"Attack",
       ctx.globalAlpha = a;
       if (p.kind === 'leaf') { ctx.fillStyle = '#7cc35a'; ctx.fillRect(X, Y, 2, 1); }
       else if (p.kind === 'dust') { ctx.fillStyle = 'rgba(230,210,170,.7)'; ctx.beginPath(); ctx.arc(X, Y, 1.3, 0, 7); ctx.fill(); }
+      else if (p.kind === 'dustS') { ctx.fillStyle = 'rgba(230,210,170,.5)'; ctx.beginPath(); ctx.arc(X, Y, .8, 0, 7); ctx.fill(); }
+      else if (p.kind === 'drop') { ctx.fillStyle = '#d8f3ff'; ctx.fillRect(X, Y, 1.2, 1.6); }
+      else if (p.kind === 'ripple') { const q = 1 - p.life / p.max; ctx.strokeStyle = `rgba(225,247,255,${.8 * (1 - q)})`; ctx.lineWidth = .7; ctx.beginPath(); ctx.ellipse(X, Y, 2 + q * 7, 1 + q * 3, 0, 0, 7); ctx.stroke(); }
       else if (p.kind === 'mote') { glowDot(ctx, X, Y, .8, '255,241,196', a * .7); }
       else if (p.kind === 'sand') { ctx.fillStyle = 'rgba(240,205,150,.55)'; ctx.fillRect(X, Y, 5, .6); }
       else if (p.kind === 'spark') { glowDot(ctx, X, Y, .9 + Math.sin(t * 9 + p.x) * .5, '255,255,255', a); }
@@ -6663,17 +6894,29 @@ G.EN = {"الهجوم":"Attack",
     ctx.save(); ctx.translate(X + 8, Y + 14.5); ctx.scale(1, .45); ctx.translate(-(X + 8), -(Y + 14.5)); ctx.fillStyle = g; ctx.fillRect(X, Y + 7, 16, 15); ctx.restore();
     if (e.isCat) {
       if (G.catStage() === 2) glowDot(ctx, X + 8, Y + 8, 15, '255,212,110', .42 + Math.sin(W.t * 2.4) * .08);
-      const s = G.art.cat(e.dir, e.moving ? (e.frame ? 1 : 0) : (Math.floor(W.t * 1.5) % 4 === 0 ? 1 : 0), G.catLook(), KW()); ctx.drawImage(s, X - .5, Y - 1.5, 17, 17); return; }
+      const s = G.art.cat(e.dir, e.moving ? (e.frame ? 1 : 0) : (Math.floor(W.t * 1.5) % 4 === 0 ? 1 : 0), G.catLook(), KW()); ctx.drawImage(s, X - .5, Y - 1.5 - (e.moving ? Math.sin(Math.min(1, e.mt / e.dur) * Math.PI) * (e.dur < .15 ? 2.2 : 1) : 0), 17, 17); return; }
     if (e.sprite) { const sp = G.entSprites[e.sprite]; if (sp) sp(ctx, X, Y, e, W.t); return; }
     if (!e.look) return;
     // idle "breathing": 1px bob every couple of seconds for standing characters
-    const idle = !e.moving && Math.floor(W.t * 1.3 + (e.home ? e.home[0] : 0)) % 3 === 0 ? -.5 : 0;
-    ctx.drawImage(G.art.person(e.look, e.dir, e.frame, KW()), X - .5, Y - 10 + idle, 17, 25);
+    const ph = e.home ? e.home[0] * 1.7 + e.home[1] : 0;
+    if (e.shown === undefined) e.shown = e.dir;
+    if (e.shown !== e.dir) { e.turn = W.t; e.from = e.shown; e.shown = e.dir; }
+    const tq = (W.t - (e.turn === undefined ? -9 : e.turn)) / .13, turning = tq < 1; // turning round passes through the side view
+    const about = turning && tq < .5 && (e.from ^ 1) === e.dir, dir = about ? (e.dir < 2 ? 3 : 0) : e.dir;
+    const blink = !e.moving && (W.t + ph) % 3.7 < .12, img = G.art.person(e.look, dir, e.moving ? e.frame : blink ? 9 : 0, KW());
+    ctx.save(); ctx.translate(X + 8, Y + 15);
+    if (e.moving && e.run) { if (dir > 1) ctx.rotate(dir === 2 ? -.09 : .09); ctx.translate(0, -Math.abs(Math.sin(e.mt / e.dur * Math.PI)) * 1.1); }
+    if (turning) ctx.scale(.88 + .12 * tq, 1);
+    ctx.drawImage(img, -8.5, -25, 17, 25);
+    // breathing: head and shoulders rise and settle, the feet stay put
+    if (!e.moving) { const b = Math.round((.5 + .5 * Math.sin(W.t * 2.1 + ph)) * .75 * G.R) / G.R, hh = img.height * .68; if (b) ctx.drawImage(img, 0, 0, img.width, hh, -8.5, -25 - b, 17, 25 * .68); }
+    ctx.restore();
   }
 
   function drawLighting(ctx, cx, cy, gr) {
     const def = W.m.def, W2 = G.W, H2 = G.H, R = G.R, t = W.t;
     if (gr) {
+      if (gr.mul) G.life.night(ctx, cx, cy, gr, getBuf('sky', Math.ceil(W2 / 2), Math.ceil(H2 / 2)));
       if (gr.tint) { ctx.fillStyle = gr.tint; ctx.fillRect(0, 0, W2, H2); }
       // key light from above, cool fill from below
       const lg = ctx.createLinearGradient(0, 0, 0, H2);
@@ -6690,7 +6933,7 @@ G.EN = {"الهجوم":"Attack",
         }
         ctx.globalCompositeOperation = 'source-over';
       }
-      glowLights(ctx, cx, cy, def.light === 'dusk' || def.light === 'eclipse' || def.light === 'night' ? .9 : .25);
+      glowLights(ctx, cx, cy, gr.dark !== undefined ? .25 + gr.dark * .85 : def.light === 'dusk' || def.light === 'eclipse' || def.light === 'night' ? .9 : .25);
     }
     if (def.dark) {
       const lb = getBuf('light', W2 * R, H2 * R), L = lb.x;
@@ -7346,6 +7589,7 @@ G.EN = {"الهجوم":"Attack",
       if (G.scenery.has(st.bg)) G.scenery.draw(ctx, st.bg, worldX, W, H, Math.floor(H * .52), { t });
       // squint-test dim: the backdrop recedes so the combatants stay the focal point
       { const dg = ctx.createLinearGradient(0, 0, 0, H); dg.addColorStop(0, 'rgba(25,12,40,.06)'); dg.addColorStop(.52, 'rgba(25,12,40,.14)'); dg.addColorStop(.6, 'rgba(25,12,40,0)'); ctx.fillStyle = dg; ctx.fillRect(0, 0, W, H); }
+      { const mul = G.life.battleMul(); if (mul) { ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = mul; ctx.fillRect(0, 0, W, H); ctx.globalCompositeOperation = 'source-over'; } }
       if (st.dim) { ctx.fillStyle = `rgba(16,6,34,${st.dim})`; ctx.fillRect(0, 0, W, H); }
       ctx.restore();
       if (st.rush && !G.lowFx) { // speed lines while a big move charges
@@ -7899,6 +8143,7 @@ G.EN = {"الهجوم":"Attack",
       if (q.get('lvl')) { G.state.lvl = +q.get('lvl'); G.state.hp = G.data.stats(G.state.lvl).hp; }
       if (q.get('seals')) for (let i = 0; i < +q.get('seals'); i++) G.state.seals.push(i);
       if (q.get('cat') !== '0') { G.flag('temple', G.state.seals.length >= 3); G.flag('bastet', G.state.seals.length >= 7); } // &cat=0 plays the transformation
+      if (q.get('time')) G.state.clock = +q.get('time');
       G.state.unlocked = Object.keys(G.maps).filter(k => G.maps[k].arrive);
       G.scene = G.worldScene;
       const a = G.maps[q.get('map')].arrive || { x: 5, y: 5, dir: 0 };

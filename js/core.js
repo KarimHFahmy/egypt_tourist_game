@@ -164,6 +164,7 @@ G.newState = function () {
     lastHeal: { map: 'home', x: 5, y: 6 },
     steps: 0, repel: 0,
     play: 0,
+    clock: 8.5,    // time of day, 0–24
   };
 };
 G.flag = (k, v) => { if (v === undefined) return !!G.state.flags[k]; G.state.flags[k] = v; };
@@ -201,7 +202,7 @@ G.saveCode = (() => {
     n.gender = ['m', 'f', 'h'].includes(s.gender) ? s.gender : 'm';
     n.map = s.map; n.x = Math.round(num(s.x, 0, 99, 5)); n.y = Math.round(num(s.y, 0, 99, 5)); n.dir = Math.round(num(s.dir, 0, 3, 0));
     n.lvl = Math.round(num(s.lvl, 1, 100, 3)); n.xp = Math.round(num(s.xp, 0, D.xpNeed(n.lvl) - 1, 0)); n.hp = Math.round(num(s.hp, 1, D.stats(n.lvl).hp, 1));
-    n.money = Math.round(num(s.money, 0, 999999, 0)); n.steps = Math.round(num(s.steps, 0, 1e9, 0)); n.repel = Math.round(num(s.repel, 0, 999, 0)); n.play = num(s.play, 0, 1e9, 0);
+    n.money = Math.round(num(s.money, 0, 999999, 0)); n.steps = Math.round(num(s.steps, 0, 1e9, 0)); n.repel = Math.round(num(s.repel, 0, 999, 0)); n.play = num(s.play, 0, 1e9, 0); n.clock = num(s.clock, 0, 24, 8.5);
     n.moves = pickList(s.moves, k => typeof k === 'string' && own(D.moves, k)).slice(0, 4); if (!n.moves.length) n.moves = ['eye_ray', 'joke'];
     n.bag = pickMap(s.bag, k => own(D.items, k), v => Math.round(num(v, 0, 999, 0)));
     n.seals = pickList(s.seals, i => Number.isInteger(i) && i >= 0 && i < 7);

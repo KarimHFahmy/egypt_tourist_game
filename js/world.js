@@ -173,12 +173,14 @@
     const P = W.player = makeEnt({ id: 'player', isPlayer: true, look: G.heroLook() });
     W.place(P, x, y); P.dir = dir;
     m.ents.push(P);
+    G.life.reset();
     for (const n of m.npcs) {
       const e = makeEnt({ id: n.id, def: n, look: n.look, sprite: n.sprite, dir: n.dir || 0, home: [n.x, n.y], move: n.move || 'static', timer: U.rnd(1, 3), range: n.range || 4 });
       if (n.solid === false) e.solid = false;
       W.place(e, n.x, n.y); m.ents.push(e);
     }
     W.refresh();
+    G.life.populate(m, makeEnt);
     // follower cat
     W.cat = null;
     if (!m.def.noCat) W.spawnCat();
@@ -212,22 +214,25 @@
 
   // ---------------------------------------------------------- movement
   function startMove(e, dir, run) {
-    e.dir = dir;
+    e.dir = dir; e.run = !!run;
+    if (!e.sprite) G.life.step(e, run);
     const [dx, dy] = DIRS[dir];
     e.fx = e.x; e.fy = e.y; e.tx = e.x + dx; e.ty = e.y + dy;
-    e.moving = true; e.mt = 0; e.dur = run ? W.runT : (e.speed || W.walkT);
+    e.moving = true; e.mt = e.over || 0; e.over = 0; e.dur = run ? W.runT : (e.speed || W.walkT);
     e.step = (e.step + 1) % 4;
   }
   function finishMove(e) {
     e.x = e.tx; e.y = e.ty; e.px = e.x * T; e.py = e.y * T; e.moving = false;
   }
   function updateEnt(e, dt) {
+    e.over = 0;
     if (!e.moving) return false;
     e.mt += dt;
     const k = Math.min(1, e.mt / e.dur);
     e.px = (e.fx + (e.tx - e.fx) * k) * T; e.py = (e.fy + (e.ty - e.fy) * k) * T;
-    e.frame = k < .5 ? (e.step % 2 ? 1 : 2) : 0;
-    if (k >= 1) { finishMove(e); e.frame = 0; return true; }
+    const o = e.step % 2; // half step, full stride, half step, feet together
+    e.frame = k > .72 ? 0 : k < .16 || k > .54 ? (o ? 7 : 8) : e.run ? (o ? 10 : 11) : (o ? 1 : 2);
+    if (k >= 1) { e.over = Math.min(.03, e.mt - e.dur); finishMove(e); return true; } // time left over goes into the next step: no hitch between tiles
     return false;
   }
   // scripted walk: path like 'uuurr' or array of dirs; returns promise
@@ -285,7 +290,11 @@
   async function interact() {
     const P = W.player, [dx, dy] = DIRS[P.dir];
     const tx = P.x + dx, ty = P.y + dy;
-    const e = W.m.ents.find(n => !n.hidden && !n.isPlayer && n.x === tx && n.y === ty && !n.moving);
+    const e = W.m.ents.find(n => !n.hidden && !n.isPlayer && n.x === tx && n.y === ty && !n.moving && !n.walker);
+    if (!e || e.isCat) { // a passer-by on the move stops for a word
+      const w = (m => m.walkers && m.walkers.find(n => (n.x === tx && n.y === ty) || (n.moving && n.tx === tx && n.ty === ty)))(W.m);
+      if (w) { await G.run(async () => { while (w.moving) await U.wait(30); W.faceTo(P, w); W.faceTo(w, P); await w.def.talk(); w.timer = 1.2; }); return; }
+    }
     if (e && e.isCat) { await G.run('catTalk'); return; }
     if (e && e.def) {
       const d = e.def;
@@ -383,6 +392,7 @@
   W.update = function (dt) {
     W.t += dt;
     const m = W.m; if (!m) return;
+    if (!G.busy) G.life.tick(dt);
     const P = W.player, I = G.input;
     bumpT -= dt;
     // player
@@ -407,10 +417,9 @@
             if (wp && W.m.solid[ty * m.w + tx]) { P.dir = d; doWarp(wp); }
             else if (!W.blocked(tx, ty, P)) {
               moveCatBehind();
-              startMove(P, d, I.held('b'));
+              startMove(P, d, I.held('b')); G.life.giveWay(P, tx, ty, startMove);
               if (W.cat) W.cat.dur = P.dur;
               if (m.tallTiles.has(ty * m.w + tx)) { G.audio.sfx('grass'); W.puff(tx * T + 8, ty * T + 14, 'leaf'); }
-              else if (I.held('b') && Math.random() < .5) W.puff(P.x * T + 8, P.y * T + 15, 'dust');
             } else {
               P.dir = d;
               if (bumpT <= 0) { G.audio.sfx('bump'); bumpT = 0.35; }
@@ -424,6 +433,7 @@
       if (e === P) continue;
       if (updateEnt(e, dt) && e.onArrive) e.onArrive();
       if (e.isCat || e.hidden || e.moving || G.busy) continue;
+      if (e.walker) { G.life.walker(e, dt, startMove); continue; }
       e.timer -= dt;
       if (e.timer <= 0) {
         e.timer = U.rnd(1.5, 4);
@@ -458,7 +468,8 @@
   };
   function updateFx(dt) {
     const m = W.m, def = m.def, cam = W.cam;
-    const amb = def.ambient;
+    const dark = G.life.sky(def) ? G.life.grade(def, GRADE[def.light]).dark : 0;
+    const amb = def.ambient === 'fireflies' && dark < .6 ? 'dust' : def.ambient;
     if (amb && W.particles.length < 70 && Math.random() < dt * (amb === 'sand' ? 40 : 14)) {
       const x = cam.x + U.rnd(-20, G.W + 20), y = cam.y + U.rnd(-10, G.H + 10);
       if (amb === 'dust') W.particles.push({ x, y, vx: U.rnd(-3, 3), vy: U.rnd(-4, -1), life: 4, max: 4, kind: 'mote' });
@@ -471,13 +482,14 @@
     }
     for (const p of W.particles) {
       p.life -= dt; p.x += p.vx * dt; p.y += p.vy * dt;
-      if (p.kind === 'leaf' || p.kind === 'dust') p.vy += 50 * dt;
+      if (p.kind === 'leaf' || p.kind === 'dust' || p.kind === 'dustS') p.vy += 50 * dt;
+      if (p.kind === 'drop') p.vy += 210 * dt;
       if (p.kind === 'orb') { p.vx += (p.tx - p.x) * dt * 6; p.vy += (p.ty - p.y) * dt * 6; p.vx *= .96; p.vy *= .96; }
       if (p.kind === 'fly') { p.vx += Math.sin(W.t * 2 + p.ph) * 10 * dt; p.vy += Math.cos(W.t * 1.7 + p.ph) * 10 * dt; }
     }
     W.particles = W.particles.filter(p => p.life > 0);
     for (const c of W.clouds) { c.x += c.s * dt; if (c.x - c.r > m.w * T) { c.x = -c.r; c.y = U.rnd(0, m.h * T); } }
-    if (def.birds && Math.random() < dt * .05 && W.birds.length < 2) {
+    if (def.birds && dark < .7 && Math.random() < dt * .05 && W.birds.length < 2) {
       const y = cam.y + U.rnd(10, G.H * .6), n = U.irnd(3, 6), list = [];
       for (let i = 0; i < n; i++) list.push({ dx: -i * 7, dy: (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 4 });
       W.birds.push({ x: cam.x - 20, y, vx: U.rnd(28, 40), list, ph: 0 });
@@ -510,7 +522,7 @@
     x.drawImage(src, 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = '#1a0c2a'; x.fillRect(0, 0, c.width, c.height);
     silCache.set(src, c); return c;
   };
-  const SK = .42, SY = .2; // shadow shear: sun top-left (STYLE.md) → shadows fall down-right
+  let SK = .42; const SY = .2; // SK follows the sun through the day · shadow shear: sun top-left (STYLE.md) → shadows fall down-right
   function castShadow(sx, img, x0, baseY, hPx, R, w) {
     sx.setTransform(R, 0, -SK * R, -SY * R, (x0 + SK * hPx) * R, (baseY + SY * hPx) * R);
     sx.drawImage(img, 0, 0, w || img.width, hPx);
@@ -520,17 +532,21 @@
     const m = W.m; if (!m) return;
     const R = G.R, cam = W.cam;
     const cx = Math.round(cam.x * R) / R, cy = Math.round(cam.y * R) / R;
-    const def = m.def, gr = def.dark ? null : (GRADE[def.light] || GRADE.day);
+    const def = m.def, gr = def.dark ? null : G.life.grade(def, GRADE[def.light] || GRADE.day);
+    SK = gr && gr.sk !== undefined ? gr.sk : .42;
     ctx.fillStyle = def.bg || '#07040d'; ctx.fillRect(0, 0, G.W, G.H);
-    const layer = m.layers[Math.floor(W.t * 3) % m.layers.length];
-    ctx.drawImage(layer, -cx, -cy);
+    const lt = W.t * 2.4, li = Math.floor(lt);
+    ctx.drawImage(m.layers[li % m.layers.length], -cx, -cy);
+    if (m.layers.length > 1 && G.quality > 0) { ctx.globalAlpha = lt - li; ctx.drawImage(m.layers[(li + 1) % m.layers.length], -cx, -cy); ctx.globalAlpha = 1; } // water flows from one frame into the next
+    G.life.water(ctx, m, cx, cy, gr);
+    G.life.ground(ctx, cx, cy);
     const t = W.t;
     // gather drawables
     const list = [];
     for (const pr of m.props) {
       if (!pr.vis || !pr.frames) continue;
       const p = pr.p, X = pr.x * T - cx, Y = pr.y * T - cy, hp = p.h * T;
-      if (X > G.W || Y > G.H + hp * SY || X + p.w * T + hp * SK < 0 || Y + hp < 0) continue;
+      if (X > G.W + hp * Math.max(0, -SK) || Y > G.H + hp * SY || X + p.w * T + hp * Math.max(0, SK) < 0 || X + hp * Math.min(0, SK) > G.W || Y + hp < 0) continue;
       list.push({ y: p.sky ? 1e9 : (pr.y + p.h) * T - 1 + (pr.o.z || 0), kind: 'prop', pr, X, Y });
     }
     for (const e of m.ents) if (!e.hidden) list.push({ y: e.py + T - (e.isCat ? .5 : 0), kind: 'ent', e });
@@ -564,7 +580,7 @@
         const fr = d.pr.frames, i = fr.length > 1 ? Math.floor(t * (d.pr.p.fps || 3) + d.pr.x * .7) % fr.length : 0;
         let y = d.Y;
         if (d.pr.p.sky) y += Math.sin(t * .6 + d.pr.x) * 3;
-        ctx.drawImage(fr[i], d.X, y);
+        if (!G.life.sway(ctx, d.pr, d.X, y)) ctx.drawImage(fr[i], d.X, y);
       } else drawEnt(ctx, d.e, cx, cy);
     }
     // tall-grass overlays above standing entities
@@ -579,6 +595,9 @@
       ctx.globalAlpha = a;
       if (p.kind === 'leaf') { ctx.fillStyle = '#7cc35a'; ctx.fillRect(X, Y, 2, 1); }
       else if (p.kind === 'dust') { ctx.fillStyle = 'rgba(230,210,170,.7)'; ctx.beginPath(); ctx.arc(X, Y, 1.3, 0, 7); ctx.fill(); }
+      else if (p.kind === 'dustS') { ctx.fillStyle = 'rgba(230,210,170,.5)'; ctx.beginPath(); ctx.arc(X, Y, .8, 0, 7); ctx.fill(); }
+      else if (p.kind === 'drop') { ctx.fillStyle = '#d8f3ff'; ctx.fillRect(X, Y, 1.2, 1.6); }
+      else if (p.kind === 'ripple') { const q = 1 - p.life / p.max; ctx.strokeStyle = `rgba(225,247,255,${.8 * (1 - q)})`; ctx.lineWidth = .7; ctx.beginPath(); ctx.ellipse(X, Y, 2 + q * 7, 1 + q * 3, 0, 0, 7); ctx.stroke(); }
       else if (p.kind === 'mote') { glowDot(ctx, X, Y, .8, '255,241,196', a * .7); }
       else if (p.kind === 'sand') { ctx.fillStyle = 'rgba(240,205,150,.55)'; ctx.fillRect(X, Y, 5, .6); }
       else if (p.kind === 'spark') { glowDot(ctx, X, Y, .9 + Math.sin(t * 9 + p.x) * .5, '255,255,255', a); }
@@ -632,17 +651,29 @@
     ctx.save(); ctx.translate(X + 8, Y + 14.5); ctx.scale(1, .45); ctx.translate(-(X + 8), -(Y + 14.5)); ctx.fillStyle = g; ctx.fillRect(X, Y + 7, 16, 15); ctx.restore();
     if (e.isCat) {
       if (G.catStage() === 2) glowDot(ctx, X + 8, Y + 8, 15, '255,212,110', .42 + Math.sin(W.t * 2.4) * .08);
-      const s = G.art.cat(e.dir, e.moving ? (e.frame ? 1 : 0) : (Math.floor(W.t * 1.5) % 4 === 0 ? 1 : 0), G.catLook(), KW()); ctx.drawImage(s, X - .5, Y - 1.5, 17, 17); return; }
+      const s = G.art.cat(e.dir, e.moving ? (e.frame ? 1 : 0) : (Math.floor(W.t * 1.5) % 4 === 0 ? 1 : 0), G.catLook(), KW()); ctx.drawImage(s, X - .5, Y - 1.5 - (e.moving ? Math.sin(Math.min(1, e.mt / e.dur) * Math.PI) * (e.dur < .15 ? 2.2 : 1) : 0), 17, 17); return; }
     if (e.sprite) { const sp = G.entSprites[e.sprite]; if (sp) sp(ctx, X, Y, e, W.t); return; }
     if (!e.look) return;
     // idle "breathing": 1px bob every couple of seconds for standing characters
-    const idle = !e.moving && Math.floor(W.t * 1.3 + (e.home ? e.home[0] : 0)) % 3 === 0 ? -.5 : 0;
-    ctx.drawImage(G.art.person(e.look, e.dir, e.frame, KW()), X - .5, Y - 10 + idle, 17, 25);
+    const ph = e.home ? e.home[0] * 1.7 + e.home[1] : 0;
+    if (e.shown === undefined) e.shown = e.dir;
+    if (e.shown !== e.dir) { e.turn = W.t; e.from = e.shown; e.shown = e.dir; }
+    const tq = (W.t - (e.turn === undefined ? -9 : e.turn)) / .13, turning = tq < 1; // turning round passes through the side view
+    const about = turning && tq < .5 && (e.from ^ 1) === e.dir, dir = about ? (e.dir < 2 ? 3 : 0) : e.dir;
+    const blink = !e.moving && (W.t + ph) % 3.7 < .12, img = G.art.person(e.look, dir, e.moving ? e.frame : blink ? 9 : 0, KW());
+    ctx.save(); ctx.translate(X + 8, Y + 15);
+    if (e.moving && e.run) { if (dir > 1) ctx.rotate(dir === 2 ? -.09 : .09); ctx.translate(0, -Math.abs(Math.sin(e.mt / e.dur * Math.PI)) * 1.1); }
+    if (turning) ctx.scale(.88 + .12 * tq, 1);
+    ctx.drawImage(img, -8.5, -25, 17, 25);
+    // breathing: head and shoulders rise and settle, the feet stay put
+    if (!e.moving) { const b = Math.round((.5 + .5 * Math.sin(W.t * 2.1 + ph)) * .75 * G.R) / G.R, hh = img.height * .68; if (b) ctx.drawImage(img, 0, 0, img.width, hh, -8.5, -25 - b, 17, 25 * .68); }
+    ctx.restore();
   }
 
   function drawLighting(ctx, cx, cy, gr) {
     const def = W.m.def, W2 = G.W, H2 = G.H, R = G.R, t = W.t;
     if (gr) {
+      if (gr.mul) G.life.night(ctx, cx, cy, gr, getBuf('sky', Math.ceil(W2 / 2), Math.ceil(H2 / 2)));
       if (gr.tint) { ctx.fillStyle = gr.tint; ctx.fillRect(0, 0, W2, H2); }
       // key light from above, cool fill from below
       const lg = ctx.createLinearGradient(0, 0, 0, H2);
@@ -659,7 +690,7 @@
         }
         ctx.globalCompositeOperation = 'source-over';
       }
-      glowLights(ctx, cx, cy, def.light === 'dusk' || def.light === 'eclipse' || def.light === 'night' ? .9 : .25);
+      glowLights(ctx, cx, cy, gr.dark !== undefined ? .25 + gr.dark * .85 : def.light === 'dusk' || def.light === 'eclipse' || def.light === 'night' ? .9 : .25);
     }
     if (def.dark) {
       const lb = getBuf('light', W2 * R, H2 * R), L = lb.x;
