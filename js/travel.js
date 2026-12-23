@@ -22,10 +22,10 @@
   let st = null;
   function proj(ll) {
     const W = G.W, H = G.H;
-    const top = 16, bottom = H * .74, h = bottom - top;
-    const sc = h / (31.8 - 21.8), w = (37.2 - 24.6) * sc;
-    const ox = (W - w) / 2;
-    return [Math.round(ox + (ll[0] - 24.6) * sc), Math.round(top + (31.8 - ll[1]) * sc)];
+    const top = G.tall ? H * .16 : 16, bottom = H * .74;
+    const sc = Math.min((bottom - top) / (31.8 - 21.8), (W - 6) / (37.2 - 24.6)), w = (37.2 - 24.6) * sc;
+    const ox = (W - w) / 2, oy = top + (bottom - top - sc * (31.8 - 21.8)) / 2;
+    return [Math.round(ox + (ll[0] - 24.6) * sc), Math.round(oy + (31.8 - ll[1]) * sc)];
   }
   const scene = {
     update(dt) { if (st) st.t += dt; },
@@ -58,7 +58,7 @@
         ctx.beginPath(); ctx.moveTo(ax, ay); ctx.quadraticCurveTo((ax + bx) / 2, Math.min(ay, by) - 20, bx, by); ctx.stroke(); ctx.setLineDash([]);
       }
       // places
-      for (const p of PLACES) {
+      for (const p of [...PLACES].sort((a, b) => (sel && a.id === sel.id) - (sel && b.id === sel.id))) { // the chosen one last, its label on top
         const [x, y] = proj(p.ll), open = G.state.unlocked.includes(p.id);
         const isSel = sel && sel.id === p.id;
         if (isSel) { ctx.fillStyle = `rgba(255,227,154,${.35 + Math.sin(t * 6) * .15})`; ctx.beginPath(); ctx.arc(x, y, 8, 0, 7); ctx.fill(); }
@@ -80,19 +80,25 @@
       const prev = G.scene;
       await G.fadeTo(1, 250);
       G.scene = scene;
-      const box = document.createElement('div'); box.className = 'frame'; box.id = 'bmenu'; box.style.minHeight = '20%';
+      const box = document.createElement('div'); box.className = 'frame'; box.id = 'bmenu'; box.classList.add('trip');
       G.uiRoot.appendChild(box);
-      const paint = () => { const p = st.list[st.sel]; box.innerHTML = tx`<div class="msg"><b style="color:var(--gold-hi);font-family:var(--f-head);font-size:1.2em">${p.name}</b> — ${G.maps[p.id].sub}<br><small style="color:var(--dim)">▲▼ اختار · أ: يلا بينا · ب: رجوع</small></div>`; };
-      paint();
-      await G.fadeTo(0, 250);
+      const paint = () => { const p = st.list[st.sel]; box.innerHTML = tx`<div class="msg"><b style="color:var(--gold-hi);font-family:var(--f-head);font-size:1.2em">${p.name}</b> — ${G.maps[p.id].sub}<br><small style="color:var(--dim)">▲▼ اختار · أ: يلا بينا · ب: رجوع</small></div>`; const row = document.createElement('div'); row.className = 'go'; for (const [t, fn] of [['يلا بينا 🚐', () => end(st.list[st.sel])], ['رجوع', () => end(null)]]) { const b = document.createElement('button'); b.className = 'click'; b.textContent = G.tr(t); b.addEventListener('click', () => { if (G.ui.live(w)) fn(); }); row.appendChild(b); } box.appendChild(row); };
+      const end = p => { G.ui.pop(w); finish(p); };
       const w = {
+        onTap(e) { // tap a city on the map to choose it
+          const [x, y] = G.toGame(e); let b = -1, bd = 26;
+          st.list.forEach((p, i) => { const [px, py] = proj(p.ll), d = Math.hypot(px - x, py - y); if (d < bd) { bd = d; b = i; } });
+          if (b >= 0 && b !== st.sel) { st.sel = b; G.audio.sfx('move'); paint(); }
+        },
         update() {
           if (I.repeat('down') || I.repeat('left')) { st.sel = (st.sel + 1) % st.list.length; G.audio.sfx('move'); paint(); }
           else if (I.repeat('up') || I.repeat('right')) { st.sel = (st.sel - 1 + st.list.length) % st.list.length; G.audio.sfx('move'); paint(); }
-          else if (I.pressed('a')) { G.ui.pop(w); finish(st.list[st.sel]); }
-          else if (I.pressed('b')) { G.ui.pop(w); finish(null); }
+          else if (I.pressed('a')) end(st.list[st.sel]);
+          else if (I.pressed('b')) end(null);
         },
       };
+      paint();
+      await G.fadeTo(0, 250);
       G.ui.push(w);
       const finish = async (p) => {
         G.audio.sfx(p ? 'select' : 'back');

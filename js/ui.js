@@ -11,10 +11,34 @@
   const esc = s => String(G.tr(s)).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
   const fill = t => String(G.tr(t)).replace(/\{P\}/g, G.state ? G.state.name : '');
   UI.active = () => stack.length > 0;
+  UI.top = () => stack[stack.length - 1];
   UI.update = function (dt) { const w = stack[stack.length - 1]; if (w) w.update(dt); };
-  function push(w) { stack.push(w); if (w.el && !w.el.parentNode) root.appendChild(w.el); return w; }
+  function push(w) { w.born = performance.now(); stack.push(w); if (w.el && !w.el.parentNode) root.appendChild(w.el); return w; }
   function pop(w) { const i = stack.indexOf(w); if (i >= 0) stack.splice(i, 1); }
   UI.push = push; UI.pop = pop;
+  // a tap counts only on the top widget, and not in the instant it appears (so tapping through talk never picks by accident)
+  const live = UI.live = w => stack[stack.length - 1] === w && performance.now() - w.born > 220;
+  // from item `sel`, the nearest item in direction `d` as drawn on screen (works for any grid, in both reading directions)
+  UI.near = function (rows, sel, d) {
+    const c = rows.map(r => { const b = r.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; });
+    const [x, y] = c[sel], h = d === 'left' || d === 'right', sg = d === 'left' || d === 'up' ? -1 : 1;
+    let best = sel, bd = Infinity;
+    c.forEach(([cx, cy], k) => { const along = (h ? cx - x : cy - y) * sg, off = Math.abs(h ? cy - y : cx - x); if (k === sel || along < 6 || (h && off > along)) return; const v = along + off * .4; if (v < bd) { bd = v; best = k; } });
+    return best;
+  };
+  UI.gridKey = function (rows, sel) { for (const d of ['up', 'down', 'left', 'right']) if (I.repeat(d)) { const n = UI.near(rows, sel, d); if (n !== sel) G.audio.sfx('move'); return n; } return sel; };
+  // round ✕ in the corner of a panel: does the same as the back button
+  const closer = UI.closer = function (box, fn) { const x = el('button', 'x click', '✕'); x.setAttribute('aria-label', G.tr('رجوع')); x.addEventListener('click', e => { e.stopPropagation(); G.audio.sfx('back'); fn(); }); box.appendChild(x); return x; };
+  // a page you only read: any tap, A or B closes it
+  function readPage(s, res, delay = 0) {
+    s.classList.add('click');
+    const done = () => { if (stack[stack.length - 1] !== w) return; G.audio.sfx('back'); pop(w); s.remove(); res(); };
+    let t = 0;
+    const w = { update(dt) { t += dt; if (t > delay && (I.pressed('a') || I.pressed('b'))) done(); }, onTap() { if (live(w)) done(); } };
+    s.addEventListener('click', () => { if (live(w)) done(); });
+    if (s.classList.contains('sheet')) closer(s, done);
+    push(w);
+  }
   UI.clearAll = function () { while (stack.length) { const w = stack.pop(); if (w.el) w.el.remove(); } };
 
   // ---------------------------------------------------------- dialog
@@ -79,26 +103,31 @@
     // items: [{label, off, html}] ; returns promise index (-1 cancel)
     return new Promise(res => {
       let sel = opts.start || 0;
-      const rows = items.map((it, k) => { const r = el('div', 'opt' + (it.off ? ' off' : ''), (it.html ? G.tr(it.html) : esc(it.label))); box.appendChild(r); return r; });
+      const rows = items.map((it, k) => { const r = el('div', 'opt' + (it.off ? ' off' : '') + (it.cls ? ' ' + it.cls : ''), (it.html ? G.tr(it.html) : esc(it.label))); box.appendChild(r); return r; });
       const paint = () => { rows.forEach((r, k) => r.classList.toggle('sel', k === sel)); if (opts.onMove) opts.onMove(sel); };
       paint();
       const w = {
         el: opts.own ? box : null,
         update() {
-          if (I.repeat('down')) { sel = (sel + 1) % items.length; G.audio.sfx('move'); paint(); }
+          if (opts.grid) { const n = UI.gridKey(rows, sel); if (n !== sel) { sel = n; paint(); } }
+          else if (I.repeat('down')) { sel = (sel + 1) % items.length; G.audio.sfx('move'); paint(); }
           else if (I.repeat('up')) { sel = (sel - 1 + items.length) % items.length; G.audio.sfx('move'); paint(); }
-          else if (opts.lr && (I.pressed('left') || I.pressed('right'))) { pop(w); res({ tab: I.held('left') ? 1 : -1 }); }
-          else if (I.pressed('a')) { if (items[sel].off) { G.audio.sfx('bump'); return; } G.audio.sfx('select'); pop(w); res(sel); }
-          else if (I.pressed('b') && opts.cancel !== false) { G.audio.sfx('back'); pop(w); res(-1); }
+          if (I.pressed('a')) pick(sel);
+          else if (I.pressed('b')) back();
         },
+        onTap() { if (live(w)) back(); }, // tapping outside the menu closes it
       };
+      const pick = k => { if (items[k].off) { G.audio.sfx('bump'); return; } G.audio.sfx('select'); pop(w); res(k); };
+      const back = () => { if (opts.cancel === false) return; G.audio.sfx('back'); pop(w); res(-1); };
       push(w);
-      // mouse / touch support
-      rows.forEach((r, k) => { r.classList.add('click'); r.addEventListener('pointerdown', ev => { ev.stopPropagation(); if (stack[stack.length - 1] !== w) return; if (sel === k && !items[k].off) { G.audio.sfx('select'); pop(w); res(k); } else { sel = k; paint(); } }); });
+      (opts.panel || box).classList.add('click');
+      rows.forEach((r, k) => { r.classList.add('click'); r.addEventListener('click', () => { if (!live(w)) return; sel = k; paint(); pick(k); }); });
+      if (opts.panel) closer(opts.panel, () => { if (stack[stack.length - 1] === w) { pop(w); res(-1); } });
     });
   }
   UI.choose = async function (opts, o = {}) {
     const box = el('div', 'frame menu'); box.id = 'choice';
+    box.classList.toggle('talk', !!(dlgEl && dlgEl.isConnected));
     if (o.title) box.appendChild(el('div', 'title-sm', esc(fill(o.title))));
     root.appendChild(box);
     const r = await listWidget(box, opts.map(l => ({ label: fill(l) })), { cancel: o.cancel });
@@ -119,42 +148,48 @@
 
   // ---------------------------------------------------------- generic sheet with list + detail
   function sheet(title, hint) {
-    const s = el('div', 'frame sheet', `<h2>${G.tr(title)}</h2><div class="cols"><div class="list menu"></div><div class="detail"></div></div><div class="hint">${G.tr(hint || '')}</div>`);
+    const s = el('div', 'frame sheet click', `<h2>${G.tr(title)}</h2><div class="cols"><div class="list menu"></div><div class="side"><div class="detail"></div><button class="act click" hidden></button></div></div><div class="hint">${G.tr(hint || '')}</div>`);
     root.appendChild(s);
-    return { s, list: s.querySelector('.list'), detail: s.querySelector('.detail'), close: () => s.remove() };
+    return { s, list: s.querySelector('.list'), detail: s.querySelector('.detail'), act: s.querySelector('.act'), close: () => s.remove() };
   }
-  function windowed(items, sel, max = 7) { // keep list short on small screens
-    const start = U.clamp(sel - Math.floor(max / 2), 0, Math.max(0, items.length - max));
-    return [start, items.slice(start, start + max)];
-  }
+  // opts.act(item, i) → label of the action button (falsy: nothing to do with this item)
+  // opts.tabs [labels], opts.tab: tabs over the list; ◀ ▶ or a tap switches → resolves 'tab'
   async function scrollList(sh, items, render, opts = {}) {
-    // re-render list window around the selection
     let sel = opts.start || 0;
     return new Promise(res => {
+      const rows = items.map((it, k) => { const r = el('div', 'opt click' + (it.off ? ' off' : ''), it.html ? G.tr(it.html) : esc(it.label)); r.addEventListener('click', () => { if (!live(w)) return; if (sel !== k) { sel = k; G.audio.sfx('move'); draw(); } }); sh.list.appendChild(r); return r; });
+      let idle = 0; // text longer than the panel drifts up by itself after a pause (until someone scrolls it)
       const draw = () => {
-        sh.list.innerHTML = '';
-        const [st, vis] = windowed(items, sel, opts.max || 7);
-        vis.forEach((it, k) => { const r = el('div', 'opt' + (st + k === sel ? ' sel' : '') + (it.off ? ' off' : ''), (it.html ? G.tr(it.html) : esc(it.label))); r.classList.add('click'); r.addEventListener('pointerdown', ev => { ev.stopPropagation(); if (sel === st + k) { if (!opts.noPick) pick(); } else { sel = st + k; draw(); } }); sh.list.appendChild(r); });
-        if (st > 0) sh.list.insertAdjacentHTML('afterbegin', '<div class="hint">▲</div>');
-        if (st + (opts.max || 7) < items.length) sh.list.insertAdjacentHTML('beforeend', '<div class="hint">▼</div>');
-        render(items[sel], sel);
+        rows.forEach((r, k) => r.classList.toggle('sel', k === sel));
+        const r = rows[sel], L = sh.list; // keep the selection in view with a line to spare
+        if (r) { const top = r.offsetTop - L.offsetTop, h = r.offsetHeight; if (top - h < L.scrollTop) L.scrollTop = top - h; else if (top + h * 2 > L.scrollTop + L.clientHeight) L.scrollTop = top + h * 2 - L.clientHeight; }
+        render(items[sel] || null, sel);
+        const label = items.length && opts.act ? opts.act(items[sel], sel) : '';
+        sh.act.hidden = !label; sh.act.innerHTML = label ? esc(label) : '';
         sh.detail.scrollTop = 0; idle = 0;
       };
-      let idle = 0; // text longer than the panel drifts up by itself after a pause
-      const pick = () => { G.audio.sfx('select'); pop(w); res(sel); };
+      const end = (v, snd) => { if (stack[stack.length - 1] !== w) return; G.audio.sfx(snd); pop(w); res(v); };
       const w = {
         update(dt) {
           idle += dt; if (idle > 3) sh.detail.scrollTop = (idle - 3) * 14;
-          if (!items.length) { if (I.pressed('b') || I.pressed('a')) { G.audio.sfx('back'); pop(w); res(-1); } if (opts.lr && (I.pressed('left') || I.pressed('right'))) { pop(w); res('tab'); } return; }
+          if (opts.tabs && (I.pressed('left') || I.pressed('right'))) { end('tab', 'move'); return; }
+          if (I.pressed('b')) { end(-1, 'back'); return; }
+          if (!items.length) { if (I.pressed('a')) end(-1, 'back'); return; }
           if (I.repeat('down')) { sel = (sel + 1) % items.length; G.audio.sfx('move'); draw(); }
           else if (I.repeat('up')) { sel = (sel - 1 + items.length) % items.length; G.audio.sfx('move'); draw(); }
-          else if (opts.lr && (I.pressed('left') || I.pressed('right'))) { G.audio.sfx('move'); pop(w); res('tab'); }
-          else if (I.pressed('a')) { if (opts.noPick) return; pick(); }
-          else if (I.pressed('b')) { G.audio.sfx('back'); pop(w); res(-1); }
+          else if (I.pressed('a') && opts.act) end(sel, 'select');
         },
+        onTap() { if (live(w)) end(-1, 'back'); },
       };
-      push(w);
-      if (!items.length) render(null, -1); else draw();
+      sh.detail.addEventListener('pointerdown', () => { idle = -1e9; });
+      sh.act.addEventListener('click', () => { if (live(w)) end(sel, 'select'); });
+      closer(sh.s, () => { if (stack[stack.length - 1] === w) { pop(w); res(-1); } });
+      if (opts.tabs) {
+        const bar = el('div', 'tabs');
+        opts.tabs.forEach((t, k) => { const b = el('button', 'click' + (k === opts.tab ? ' on' : ''), esc(t)); b.addEventListener('click', () => { if (k !== opts.tab && live(w)) end('tab', 'move'); }); bar.appendChild(b); });
+        sh.s.querySelector('h2').after(bar);
+      }
+      push(w); draw();
     });
   }
 
@@ -162,26 +197,30 @@
   UI.pause = async function () {
     let start = 0;
     while (true) {
-      const box = el('div', 'frame menu'); box.id = 'pause';
-      box.appendChild(el('div', 'title-sm', esc(G.state.name) + tx` <small style="color:var(--dim)">· ${U.ar(G.state.money)} جنيه</small>`));
+      const st = G.state, mx = G.data.stats(st.lvl).hp, k = U.clamp(st.hp / mx, 0, 1);
+      const box = el('div', 'frame'); box.id = 'pause';
+      box.innerHTML = `<div class="me"><i class="face" style="background-image:url(${G.art.portrait(G.heroLook())})"></i><div class="who"><b>${esc(st.name)}</b><span>${tx`مستوى ${U.ar(st.lvl)}`} · ${tx`${U.ar(st.money)} جنيه`}</span><div class="bar"><i class="${k < .2 ? 'low' : k < .5 ? 'mid' : ''}" style="width:${k * 100}%"></i></div></div></div><div class="tiles menu"></div><div id="goal"><b>🎯 ${esc('هدفك دلوقتي')}:</b> ${esc(G.goal())}</div>`;
       root.appendChild(box);
+      const tile = (icon, label, sub, cls) => ({ html: `<i>${icon}</i><span>${esc(label)}</span>${sub ? `<small>${esc(sub)}</small>` : ''}`, cls });
+      const on = v => v ? 'شغال' : 'مقفول';
       const items = [
-        { label: '📖  دفتر الحكايات' }, { label: '🏅  الأختام' }, { label: '🎒  الشنطة' }, { label: '🧑  ' + G.state.name },
-        { label: '💾  احفظ' }, { label: (G.settings.sound ? '🔊' : '🔇') + '  ' + G.tr('الصوت') + ': ' + G.tr(G.settings.sound ? 'شغال' : 'مقفول') }, { label: '🌐  ' + (G.isEn() ? 'Language: English' : 'اللغة: العربية') }, { label: '📱  كود الحفظ' }, { label: '↩  رجوع' },
+        tile('📖', 'دفتر الحكايات'), tile('🎒', 'الشنطة'), tile('🏅', 'الأختام'),
+        tile('🧑', 'بطاقتك'), tile('💾', 'احفظ'), tile('📱', 'كود الحفظ'),
+        tile(G.settings.sound ? '🔊' : '🔇', 'الصوت', on(G.settings.sound), 'set'), tile('🌐', G.isEn() ? 'Language' : 'اللغة', G.isEn() ? 'English' : 'العربية', 'set'), tile('✨', 'الرسومات', G.settings.lite ? 'خفيفة' : 'كاملة', 'set'),
       ];
-      const goal = el('div', 'frame', `<b>🎯 ${esc('هدفك دلوقتي')}:</b> ${esc(G.goal())}`); goal.id = 'goal'; root.appendChild(goal);
-      const r = await listWidget(box, items, { start });
-      box.remove(); goal.remove();
-      if (r < 0 || r === 8) return;
-      if (r === 6) { G.setLang(G.isEn() ? 'ar' : 'en'); continue; }
+      const r = await listWidget(box.querySelector('.tiles'), items, { start, grid: true, panel: box });
+      box.remove();
+      if (r < 0) return;
       start = r;
       if (r === 0) await UI.book();
-      if (r === 1) await UI.seals();
-      if (r === 2) await UI.bag(false);
+      if (r === 1) await UI.bag(false);
+      if (r === 2) await UI.seals();
       if (r === 3) await UI.hero();
       if (r === 4) { G.save(); G.audio.sfx('select'); UI.toast('💾  اتحفظت!'); }
-      if (r === 5) { G.audio.setOn(!G.settings.sound); }
-      if (r === 7) await UI.saveCode();
+      if (r === 5) await UI.saveCode();
+      if (r === 6) G.audio.setOn(!G.settings.sound);
+      if (r === 7) G.setLang(G.isEn() ? 'ar' : 'en');
+      if (r === 8) { G.settings.lite = !G.settings.lite; G.saveSettings(); G.setQuality(G.settings.lite ? 0 : 2); }
     }
   };
 
@@ -233,7 +272,7 @@
       const keys = Object.keys(G.state.bag).filter(k => G.state.bag[k] > 0 && G.data.items[k]);
       const sh = sheet('🎒 الشنطة', tx`صحتك: ${U.ar(Math.ceil(G.state.hp))} / ${U.ar(G.data.stats(G.state.lvl).hp)} · أ: استخدم · ب: رجوع`);
       const items = keys.map(k => ({ k, html: `<img src="${G.art.iconURL(G.data.items[k].icon)}" width="18" style="image-rendering:pixelated;vertical-align:middle;margin-left:.4em">${esc(G.data.items[k].name)} <small>× ${U.ar(G.state.bag[k])}</small>` }));
-      const r = await scrollList(sh, items, it => { sh.detail.innerHTML = it ? `<h3>${esc(G.data.items[it.k].name)}</h3>${esc(G.data.items[it.k].desc)}` : '<h3>الشنطة فاضية</h3>اشتري أكل من أي كشك أو عربية فول.'; });
+      const r = await scrollList(sh, items, it => { sh.detail.innerHTML = it ? `<h3>${esc(G.data.items[it.k].name)}</h3>${esc(G.data.items[it.k].desc)}` : G.tr('<h3>الشنطة فاضية</h3>اشتري أكل من أي كشك أو عربية فول.'); }, { act: () => 'استخدم' });
       sh.close();
       if (r < 0 || r === undefined) return null;
       const k = keys[r], it = G.data.items[k];
@@ -278,7 +317,7 @@
           sh.detail.innerHTML = `<h3>${esc(l.title)}</h3><span class="tag">${esc(l.region)}</span><p style="margin:.3em 0">${esc(l.hist)}</p>${l.myth ? `<p style="margin:0;color:var(--gold-hi)">✦ ${esc(l.myth)}</p>` : ''}`;
         };
       }
-      const r = await scrollList(sh, items, render, { lr: true, noPick: tab === 1, start });
+      const r = await scrollList(sh, items, render, { tabs: ['الأرواح', 'المعالم'], tab, start, act: tab ? null : it => G.state.friends.includes(it.k) ? 'سيبه يرتاح' : G.state.book[it.k] === 2 && D.calls[it.k] ? '🤝 خده معاك' : '' });
       sh.close();
       if (r === 'tab') { tab = 1 - tab; start = 0; continue; }
       if (r < 0) return;
@@ -300,8 +339,7 @@
       for (let i = 0; i < 7; i++) { const got = G.state.seals.includes(i); g.appendChild(el('div', 'seal' + (got ? ' got' : ''), `<img src="${G.art.sealURL(i)}" alt=""><div>${esc(got ? G.data.sealNames[i] : '؟؟؟')}</div><div style="font-size:.85em;opacity:.8">${got ? esc(G.data.sealPlaces[i]) : ''}</div>`)); }
       s.appendChild(g); s.appendChild(el('div', 'hint', G.tr('أ / ب: رجوع')));
       root.appendChild(s);
-      const w = { update() { if (I.pressed('a') || I.pressed('b')) { G.audio.sfx('back'); pop(w); s.remove(); res(); } } };
-      push(w);
+      readPage(s, res);
     });
   };
   UI.sealGet = function (i) {
@@ -330,8 +368,7 @@
         <div class="statrow"><span>خبرة للمستوى الجاي</span><b>${U.ar(D.xpNeed(st.lvl) - st.xp)}</b></div><div class="statrow"><span>الفلوس</span><b>${U.ar(st.money)} ج</b></div><div class="statrow"><span>وقت اللعب</span><b>${U.ar(mins)} دقيقة</b></div></div>
         <div class="detail"><h3>الحركات</h3>${mv}<p class="hint">التميمة: عين حورس · الرفيقة: مشمش 🐈</p></div></div><div class="hint">أ / ب: رجوع</div>`;
       root.appendChild(s);
-      const w = { update() { if (I.pressed('a') || I.pressed('b')) { G.audio.sfx('back'); pop(w); s.remove(); res(); } } };
-      push(w);
+      readPage(s, res);
     });
   };
 
@@ -344,8 +381,7 @@
       const s = el('div', 'frame sheet', tx`<h2>📜 ${esc(l.title)} <small style="font-size:.6em;color:var(--dim)">${esc(l.region)}</small></h2><div class="detail" style="border:0;padding:0;font-size:.92em;overflow:auto">${esc(l.hist)}${l.myth ? `<p style="color:var(--gold-hi)">✦ ${esc(l.myth)}</p>` : ''}</div><div class="hint">${first ? '✦ اتضافت لدفتر الحكايات · ' : ''}أ / ب: رجوع</div>`);
       root.appendChild(s);
       if (first) G.audio.jingle('item');
-      const w = { update() { if (I.pressed('a') || I.pressed('b')) { G.audio.sfx('back'); pop(w); s.remove(); res(); } } };
-      push(w);
+      readPage(s, res);
     });
   };
 
@@ -355,7 +391,7 @@
     while (true) {
       const sh = sheet('🛒 الكشك', tx`معاك: ${U.ar(G.state.money)} جنيه · أ: اشتري · ب: رجوع`);
       const items = list.map(k => ({ k, html: tx`<img src="${G.art.iconURL(G.data.items[k].icon)}" width="18" style="image-rendering:pixelated;vertical-align:middle;margin-left:.4em">${esc(G.data.items[k].name)} <small>${U.ar(G.data.items[k].price)} ج</small>`, off: G.state.money < G.data.items[k].price }));
-      const r = await scrollList(sh, items, it => { const d = G.data.items[it.k]; sh.detail.innerHTML = tx`<h3>${esc(d.name)}</h3>${esc(d.desc)}<p>معاك منه: ${U.ar(G.state.bag[it.k] || 0)}</p>`; });
+      const r = await scrollList(sh, items, it => { const d = G.data.items[it.k]; sh.detail.innerHTML = tx`<h3>${esc(d.name)}</h3>${esc(d.desc)}<p>معاك منه: ${U.ar(G.state.bag[it.k] || 0)}</p>`; }, { act: () => 'اشتري' });
       sh.close();
       if (r < 0) return;
       const k = list[r], d = G.data.items[k];

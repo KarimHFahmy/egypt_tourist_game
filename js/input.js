@@ -45,7 +45,7 @@
       return;
     }
     const k = KEYMAP[e.code];
-    if (k) { e.preventDefault(); if (!e.repeat) down(k); }
+    if (k) { document.documentElement.classList.add('kb'); e.preventDefault(); if (!e.repeat) down(k); }
   });
   window.addEventListener('keyup', e => { const k = KEYMAP[e.code]; if (k) up(k); });
   window.addEventListener('blur', () => { for (const k in held) held[k] = false; });
@@ -61,6 +61,10 @@
     if (el) { el.classList.add('on'); down(el.dataset.k); if (navigator.vibrate) try { navigator.vibrate(8); } catch (e) { } }
     active.set(id, el);
   }
+  // a real keyboard hides the pad; touching the screen brings it back
+  window.addEventListener('touchstart', () => document.documentElement.classList.remove('kb'), { passive: true });
+  // let go of everything held on the pad (a menu opened under the thumb)
+  I.releasePad = () => { for (const id of [...active.keys()]) { setBtn(id, null); active.delete(id); } };
   pad.addEventListener('touchstart', e => { e.preventDefault(); for (const t of e.changedTouches) setBtn(t.identifier, btnAt(t.clientX, t.clientY)); }, { passive: false });
   pad.addEventListener('touchmove', e => { e.preventDefault(); for (const t of e.changedTouches) { const el = btnAt(t.clientX, t.clientY); if (el && ['up', 'down', 'left', 'right'].includes(el.dataset.k)) setBtn(t.identifier, el); else if (!el) setBtn(t.identifier, null); } }, { passive: false });
   const end = e => { e.preventDefault(); for (const t of e.changedTouches) { setBtn(t.identifier, null); active.delete(t.identifier); } };
@@ -70,10 +74,12 @@
   pad.addEventListener('mousedown', e => { const el = btnAt(e.clientX, e.clientY); if (el) setBtn('m', el); });
   window.addEventListener('mouseup', () => setBtn('m', null));
 
-  // tapping the stage = A (handy on phones for dialog)
+  // tapping the stage = A (talk, next line), unless the open menu wants the tap itself
   G.stage.addEventListener('pointerdown', e => {
     if (e.target.closest && e.target.closest('.click')) return;
     if (e.pointerType === 'mouse' && e.button !== 0) return;
+    const w = G.ui && G.ui.top();
+    if (w && w.onTap) { if (G.audio) G.audio.unlock(); w.onTap(e); return; }
     down('a'); setTimeout(() => up('a'), 60);
   });
 })();

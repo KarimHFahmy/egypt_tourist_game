@@ -105,16 +105,26 @@
   }
 
   // ---------------------------------------------------------- loop
+  // the touch controls show only while walking around; talk, menus and battles are tapped directly
+  let busyT = 0, padOff = null;
+  function padState(dt) {
+    busyT = G.busy ? busyT + dt : 0;
+    const off = G.ui.active() || G.scene !== G.worldScene || busyT > .5;
+    if (off === padOff) return;
+    padOff = off; G.touch.classList.toggle('off', off);
+    if (off) I.releasePad();
+  }
   let last = performance.now();
   function frame(ts) {
     let dt = Math.max(0, (ts - last) / 1000); last = ts; // the first frame can be stamped before boot
     // adaptive quality: drop the costliest post effects if the device can't hold ~45fps
-    G._ft = (G._ft || .016) * .97 + dt * .03;
-    if (!G.lowFx && G.frame > 120 && G._ft > .024) { G.lowFx = true; }
+    if (dt < .25) G._ft = (G._ft || .016) * .97 + dt * .03; // (a longer gap is a pause, not a slow device)
+    if (G.quality > 0 && G.frame > 120 && G._ft > .024) { G.setQuality(G.quality - 1); G._ft = .016; }
     if (dt > .05) dt = .05;
     G.t += dt; G.frame++;
     if (G.state) G.state.play += dt;
     G.ui.update(dt);
+    padState(dt);
     if (G.scene && G.scene.update) G.scene.update(dt);
     const ctx = G.ctx;
     ctx.setTransform(G.R, 0, 0, G.R, 0, 0);

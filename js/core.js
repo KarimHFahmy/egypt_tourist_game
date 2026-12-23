@@ -102,34 +102,47 @@ G.uiRoot = document.getElementById('ui');
 G.touch = document.getElementById('touch');
 G.isTouch = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
 
+// G.tall: portrait screens. The world fills the whole screen and the controls float over it.
+// G.inset: game pixels at the bottom that the floating controls cover (the camera keeps the hero above them).
+G.quality = 2; // 2 full · 1 no costly effects · 0 also a smaller canvas (set by the player or when the device is slow)
 G.resize = function () {
   if (G.isTouch) G.touch.hidden = false;
-  const land = G.isTouch && window.innerWidth > window.innerHeight;
-  document.getElementById('wrap').classList.toggle('land', land);
-  const touchH = G.isTouch && !land ? G.touch.offsetHeight : 0;
-  const wrap = document.getElementById('wrap'), cs = getComputedStyle(wrap);
+  const root = document.documentElement, wrap = document.getElementById('wrap');
+  const tall = G.tall = window.innerHeight > window.innerWidth * 1.2;
+  root.classList.toggle('tall', tall); root.classList.toggle('touch', G.isTouch);
+  const cs = getComputedStyle(wrap);
   const availW = wrap.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
-  const availH = wrap.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - touchH;
+  const availH = wrap.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
   const dpr = window.devicePixelRatio || 1;
   const pw = Math.floor(availW * dpr), ph = Math.floor(availH * dpr);
   // integer scale in *device* pixels so every game pixel is the same size
-  let s = Math.max(1, Math.floor(Math.min(pw / 256, ph / 160)));
-  let iw = Math.floor(pw / s), ih = Math.floor(ph / s);
-  while ((iw > 400 || ih > 240) && s < 40) { s++; iw = Math.floor(pw / s); ih = Math.floor(ph / s); }
-  // keep a sane aspect (not taller than ~4:3 portrait screens get more height for UI)
-  if (ih > iw * 1.05) ih = Math.floor(iw * 1.05);
+  let s, iw, ih;
+  if (tall) { // about 12 tiles across on a phone, a few more on a tablet
+    s = Math.max(1, Math.round(pw / U.clamp(availW / 2, 176, 270)));
+    iw = Math.ceil(pw / s); ih = Math.ceil(ph / s);
+  } else {
+    s = Math.max(1, Math.floor(Math.min(pw / 256, ph / 160)));
+    iw = Math.floor(pw / s); ih = Math.floor(ph / s);
+    while ((iw > 400 || ih > 240) && s < 40) { s++; iw = Math.floor(pw / s); ih = Math.floor(ph / s); }
+    if (ih > iw * 1.05) ih = Math.floor(iw * 1.05);
+  }
   G.W = iw; G.H = ih; G.scale = s;
   // HD layer: the canvas runs at (up to) device resolution; pixel art is drawn scaled
   // with smoothing off, while lights, shadows, gradients and text stay smooth.
-  G.R = Math.max(1, Math.min(s, 4));
+  G.R = Math.max(1, Math.min(s, G.quality === 0 ? 2 : tall ? 3 : 4));
   G.cv.width = iw * G.R; G.cv.height = ih * G.R;
   const cssW = iw * s / dpr, cssH = ih * s / dpr;
   G.stage.style.width = cssW + 'px';
   G.stage.style.height = cssH + 'px';
-  document.documentElement.style.setProperty('--u', (cssH / 100) + 'px');
+  G.cssScale = s / dpr;
+  root.style.setProperty('--u', (G.u = Math.min(Math.min(cssH, cssW * 1.05) / 100, tall ? 5.2 : 99)) + 'px');
+  G.inset = tall && G.isTouch ? Math.round(G.touch.querySelector('.dpad').offsetHeight * dpr / s) + 14 : 0;
   G.ctx.imageSmoothingEnabled = false;
   if (G.scene && G.scene.resize) G.scene.resize();
 };
+G.setQuality = q => { if (q === G.quality) return; G.quality = q; G.lowFx = q < 2; G.resize(); };
+// a pointer event → game pixel coordinates
+G.toGame = e => { const r = G.stage.getBoundingClientRect(); return [(e.clientX - r.left) / G.cssScale, (e.clientY - r.top) / G.cssScale]; };
 window.addEventListener('resize', () => G.resize());
 
 // ---------------- game state & save ----------------
@@ -212,8 +225,9 @@ G.saveCode = (() => {
     },
   };
 })();
-G.settings = { sound: true, lang: 'ar' };
+G.settings = { sound: true, lang: 'ar', lite: false };
 try { const st = JSON.parse(localStorage.getItem('mahrousa_settings') || '{}'); Object.assign(G.settings, st); } catch (e) { }
+if (G.settings.lite) { G.quality = 0; G.lowFx = true; }
 G.saveSettings = () => { try { localStorage.setItem('mahrousa_settings', JSON.stringify(G.settings)); } catch (e) { } };
 
 // ---------------- transitions (drawn over everything) ----------------

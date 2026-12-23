@@ -41,7 +41,9 @@
   --f-title: 'Aref Ruqaa', 'Lalezar', serif;
   --f-head: 'Lalezar', 'Cairo', sans-serif;
   --f-body: 'Cairo', 'Segoe UI', Tahoma, sans-serif;
-  --u: 6px; /* 1% of stage height, set by JS */
+  --u: 6px; /* text & panel unit, set by JS (1% of the stage height, capped on tall screens) */
+  --sab: env(safe-area-inset-bottom, 0px);
+  --sat: env(safe-area-inset-top, 0px);
   color-scheme: dark;
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -107,15 +109,15 @@ body {
 .menu .opt.off { opacity: .4; }
 .menu .opt small { color: var(--dim); font-weight: 400; margin-right: .6em; }
 #choice { left: 4%; bottom: 33%; min-width: 30%; }
-#pause { right: 3%; top: 4%; min-width: 30%; }
 .title-sm { font-family: var(--f-head); color: var(--gold-hi); font-size: 1.1em; margin-bottom: .2em; }
 
 /* ---------- big panels (bag, book, hero) ---------- */
 .sheet { left: 4%; right: 4%; top: 6%; bottom: 6%; display: flex; flex-direction: column; animation: pop .16s ease-out; padding-top: calc(var(--u)*3); }
 .sheet h2 { margin: 0 0 .2em; font-family: var(--f-head); font-weight: 400; color: var(--gold-hi); font-size: 1.35em; line-height: 1.3; }
 .sheet .cols { display: flex; gap: calc(var(--u)*3); min-height: 0; flex: 1; }
-.sheet .list { flex: 0 0 42%; overflow: hidden; min-width: 0; }
-.sheet .detail { flex: 1; min-width: 0; overflow: hidden; font-size: .86em; line-height: 1.7; color: var(--cream); border-right: 1px solid rgba(232,182,76,.35); padding-right: calc(var(--u)*3); }
+.sheet .list { flex: 0 0 42%; overflow: hidden auto; min-width: 0; scrollbar-width: none; touch-action: pan-y; }
+.sheet .side { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: calc(var(--u)*1.5); }
+.sheet .detail { flex: 1; min-width: 0; min-height: 0; overflow: auto; scrollbar-width: none; touch-action: pan-y; font-size: .86em; line-height: 1.7; color: var(--cream); border-right: 1px solid rgba(232,182,76,.35); padding-right: calc(var(--u)*3); }
 .sheet .detail h3 { margin: 0; font-family: var(--f-head); font-weight: 400; color: var(--faience); font-size: 1.2em; }
 .sheet .detail .tag { display: inline-block; font-size: .8em; padding: 0 .7em; border-radius: 1em; margin-left: .4em; }
 .sheet .detail .tag:not([class*="el-"]) { background: rgba(255,255,255,.08); }
@@ -157,12 +159,9 @@ body {
 .hp .xp { height: calc(var(--u)*.9); background: #241a38; margin-top: calc(var(--u)*.6); border-radius: 1em; overflow: hidden; }
 .hp .xp i { display: block; height: 100%; background: var(--faience); }
 #hp-foe { left: 4%; top: 5%; }
-#hp-me { right: 4%; bottom: 31%; }
+#hp-me { right: 4%; bottom: 34%; }
 #bmenu { left: 2.5%; right: 2.5%; bottom: 3%; min-height: 25%; display: flex; gap: calc(var(--u)*3); align-items: stretch; }
 #bmenu .msg { flex: 1; font-weight: 600; white-space: pre-wrap; }
-#bmenu .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 calc(var(--u)*2); flex: 0 0 48%; align-content: center; }
-#bmenu .grid.moves { flex-basis: 66%; }
-#bmenu .info { flex: 0 0 26%; font-size: .78em; color: var(--dim); border-right: 1px solid rgba(232,182,76,.35); padding-right: calc(var(--u)*2); align-self: center; }
 .el-sun { background: #ffc94a; } .el-nile { background: #57b6ff; } .el-sand { background: #e8a263; } .el-shadow { background: #b07cff; } .el-tale { background: #e9e0cf; }
 
 /* ---------- name entry ---------- */
@@ -187,11 +186,14 @@ body {
 @keyframes blink { 50% { opacity: 0; } }
 
 /* ---------- touch controls ---------- */
-#touch { position: relative; width: 100%; display: flex; align-items: center; justify-content: space-between; padding: 12px max(18px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left)); direction: ltr; flex: 0 0 auto; }
+#touch { position: absolute; inset: 0; z-index: 5; pointer-events: none; display: flex; align-items: flex-end; justify-content: space-between; padding: max(10px, var(--sat)) max(16px, env(safe-area-inset-right)) max(16px, var(--sab)) max(16px, env(safe-area-inset-left)); direction: ltr; opacity: .8; transition: opacity .18s; }
+#touch > * { pointer-events: auto; }
+#touch.off, .kb #touch { opacity: 0; }
+#touch.off > *, .kb #touch > * { pointer-events: none; }
 #touch[hidden] { display: none; }
 #touch button { touch-action: none; font-family: var(--f-head); color: var(--cream); border: 0; }
 .dpad { position: relative; width: 150px; height: 150px; }
-.dpad .d { position: absolute; width: 52px; height: 52px; background: #2a2148; border-radius: 10px; box-shadow: 0 4px 0 #120c26, inset 0 0 0 2px #4a3c7a; }
+.dpad .d { position: absolute; width: 52px; height: 52px; background: rgba(30,22,56,.72); border-radius: 12px; box-shadow: 0 3px 0 rgba(10,6,24,.6), inset 0 0 0 2px rgba(255,227,154,.45); }
 .dpad .d::after { content: ""; position: absolute; inset: 0; margin: auto; width: 0; height: 0; border: 9px solid transparent; }
 .dpad .up { left: 49px; top: 0; } .dpad .up::after { border-bottom-color: var(--gold); top: -10px; }
 .dpad .down { left: 49px; bottom: 0; } .dpad .down::after { border-top-color: var(--gold); bottom: -10px; }
@@ -201,16 +203,13 @@ body {
 .ab { display: flex; gap: 14px; align-items: flex-end; }
 .ab .btn { width: 66px; height: 66px; border-radius: 50%; font-size: 26px; background: radial-gradient(circle at 35% 30%, #d9534a, #8f2420); box-shadow: 0 5px 0 #4a0f0c; }
 .ab .a { margin-bottom: 34px; background: radial-gradient(circle at 35% 30%, #f6cf62, #b07a19); color: var(--ink); box-shadow: 0 5px 0 #5a3b07; }
-.mid .start { padding: 6px 16px; border-radius: 20px; background: #2a2148; font-size: 15px; box-shadow: 0 3px 0 #120c26; }
+.mid { position: absolute; top: max(12px, var(--sat)); left: max(12px, env(safe-area-inset-left)); }
+.lang-en .mid { left: auto; right: max(12px, env(safe-area-inset-right)); }
+.mid .start { min-height: 44px; padding: 6px 18px; border-radius: 22px; background: rgba(30,22,56,.78); font-size: 16px; box-shadow: 0 3px 0 rgba(10,6,24,.6), inset 0 0 0 2px rgba(255,227,154,.45); }
+html:not(.tall) .dpad { transform: scale(.88); transform-origin: left bottom; }
+html:not(.tall) .ab { transform: scale(.88); transform-origin: right bottom; }
 
 @media (prefers-reduced-motion: reduce) { * { animation-duration: .01s !important; } }
-
-/* landscape phones: controls float over the sides of the screen */
-#wrap.land #touch { position: absolute; inset: 0; padding: 0 max(10px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left)); align-items: flex-end; pointer-events: none; z-index: 5; }
-#wrap.land #touch > * { pointer-events: auto; opacity: .55; }
-#wrap.land .mid { align-self: flex-start; margin-top: 8px; }
-#wrap.land .dpad { transform: scale(.85); transform-origin: left bottom; }
-#wrap.land .ab { transform: scale(.85); transform-origin: right bottom; }
 
 /* ---------- English (left-to-right) mirror ---------- */
 .lang-en #ui { font-size: calc(var(--u) * 4.1); line-height: 1.5; }
@@ -222,23 +221,21 @@ body {
 .lang-en .menu .opt.sel::before { content: "▶"; right: auto; left: calc(var(--u)*.6); }
 .lang-en .menu .opt small { margin-right: 0; margin-left: .6em; }
 .lang-en #choice { left: auto; right: 4%; }
-.lang-en #pause { right: auto; left: 3%; }
 .lang-en #banner { right: auto; left: 0; padding: calc(var(--u)*1) calc(var(--u)*7) calc(var(--u)*1.2) calc(var(--u)*5); background: linear-gradient(90deg, var(--panel2) 70%, transparent); text-align: left; animation-name: slide-l; }
 .lang-en #banner .n { font-family: var(--f-head); font-weight: 400; }
 @keyframes slide-l { 0% { transform: translateX(-110%); } 12%, 85% { transform: none; } 100% { transform: translateX(-110%); } }
 .lang-en .sheet .detail { border-right: 0; border-left: 1px solid rgba(232,182,76,.35); padding-right: 0; padding-left: calc(var(--u)*3); }
 .lang-en .sheet .detail .tag { margin-left: 0; margin-right: .4em; }
 .lang-en .sheet .detail img { float: right; margin: 0 0 .4em .8em; }
-.lang-en #bmenu .info { border-right: 0; border-left: 1px solid rgba(232,182,76,.35); padding-right: 0; padding-left: calc(var(--u)*2); }
 .lang-en .hp .num { text-align: right; }
 .lang-en .hp .el { margin-right: 0; margin-left: .5em; }
 .lang-en #title .sub { font-family: var(--f-body); font-weight: 800; font-size: calc(var(--u)*3.8); }
 .lang-en #hp-foe { left: 4%; }
-.lang-en .mid .start { font-size: 13px; letter-spacing: .08em; }
+.lang-en .mid .start { font-size: 14px; letter-spacing: .08em; }
 .lang-en .ab .btn { font-size: 24px; }
 
 /* ---------- goal strip, save code, spirit friends ---------- */
-#goal { left: 2.5%; right: 2.5%; bottom: 3%; font-size: .92em; font-weight: 600; line-height: 1.5; padding-block: calc(var(--u)*1.4); animation: rise .18s ease-out; }
+#goal { font-size: .88em; font-weight: 600; line-height: 1.5; margin-top: calc(var(--u)*2); padding-top: calc(var(--u)*1.4); border-top: 1px solid rgba(232,182,76,.35); }
 #goal b { color: var(--gold-hi); margin-inline-end: .3em; }
 .codebox p { margin: 0 0 .4em; font-size: .85em; line-height: 1.5; }
 .codebox textarea { flex: 1; min-height: 0; width: 100%; resize: none; font: 16px/1.4 ui-monospace, monospace; background: #120c26; color: var(--cream); border: 2px solid var(--gold); border-radius: .5em; padding: .4em; -webkit-user-select: text; user-select: text; touch-action: pan-y; word-break: break-all; }
@@ -250,6 +247,107 @@ body {
 .sheet .detail .call { margin: .3em 0 0; color: var(--gold-hi); }
 .hp .fx { display: flex; gap: .4em; font-size: .62em; font-weight: 800; line-height: 1.5; margin-top: .3em; }
 .hp .fx span { background: #b07cff; color: #111; border-radius: 1em; padding: 0 .8em; }
+
+/* ---------- buttons you can tap everywhere ---------- */
+.x { position: absolute; z-index: 2; top: calc(var(--u)*-1.6); inset-inline-end: calc(var(--u)*-1.2); width: max(38px, calc(var(--u)*8)); height: max(38px, calc(var(--u)*8)); border-radius: 50%; border: calc(var(--u)*.45) solid var(--gold); background: #3a2560; color: var(--gold-hi); font: 800 max(15px, calc(var(--u)*3.4))/1 var(--f-body); cursor: pointer; padding: 0; box-shadow: 0 calc(var(--u)*.6) 0 rgba(0,0,0,.45); }
+.x::after { content: ""; position: absolute; inset: -6px; } /* a full thumb-sized target */
+.frame:has(> .x)::before, .frame:has(> .x)::after { content: none; }
+.x:active, .act:active, .tabs button:active, .go button:active, .tiles .opt:active, #bmenu .grid .opt:active { transform: translateY(2px); filter: brightness(1.15); }
+.act, .go button { font: inherit; font-weight: 800; color: var(--ink); background: linear-gradient(180deg, var(--gold-hi), var(--gold)); border: 0; border-radius: calc(var(--u)*2); padding: calc(var(--u)*1) calc(var(--u)*4); cursor: pointer; box-shadow: 0 calc(var(--u)*.7) 0 var(--gold-lo); }
+.act[hidden] { display: none; }
+.tabs { display: flex; gap: calc(var(--u)*1.5); margin-bottom: calc(var(--u)*1.5); }
+.tabs button { flex: 1; font: inherit; font-size: .9em; font-weight: 800; color: var(--dim); background: rgba(255,255,255,.07); border: 0; border-radius: calc(var(--u)*1.6); padding: calc(var(--u)*.4); cursor: pointer; }
+.tabs button.on { background: var(--faience); color: #08241f; }
+.opt { cursor: pointer; }
+.touch .menu .opt { padding-block: .28em; }
+.touch .sheet > .hint { display: none; }
+#choice { max-height: calc(100% - var(--u)*8); overflow: hidden auto; touch-action: pan-y; }
+.touch #title .credit { display: none; }
+
+/* ---------- main menu: who you are, nine tiles, your goal ---------- */
+#pause { left: 50%; top: 50%; width: min(94%, calc(var(--u)*125)); transform: translate(-50%, -50%); animation: fadein .14s ease-out; }
+@keyframes fadein { from { opacity: 0; } }
+#pause .me { display: flex; align-items: center; gap: calc(var(--u)*2.5); }
+#pause .face { flex: none; width: calc(var(--u)*13); height: calc(var(--u)*13); border-radius: 50%; border: calc(var(--u)*.5) solid var(--gold); background: center bottom / 96% no-repeat #e8b64c; image-rendering: pixelated; }
+#pause .who { flex: 1; line-height: 1.35; }
+#pause .who b { display: block; font-family: var(--f-head); font-weight: 400; font-size: 1.2em; color: var(--gold-hi); }
+#pause .who span { font-size: .82em; color: var(--dim); }
+.bar { height: max(7px, calc(var(--u)*1.8)); background: #2b2040; border-radius: 1em; overflow: hidden; border: 2px solid #000; position: relative; }
+.bar i { position: absolute; inset: 0 auto 0 0; background: var(--green); border-radius: 1em; }
+.bar i.mid { background: var(--gold); } .bar i.low { background: var(--red); }
+.tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: calc(var(--u)*1.6); margin-top: calc(var(--u)*2.4); animation: none; }
+#pause .tiles .opt { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; white-space: normal; padding: calc(var(--u)*1.2) calc(var(--u)*.8); line-height: 1.25; font-size: .88em; border-radius: calc(var(--u)*2.2); background: linear-gradient(180deg, #44307a, #2c1f56); box-shadow: inset 0 0 0 1px rgba(255,255,255,.12), 0 calc(var(--u)*.6) 0 #150d2e; }
+#pause .tiles .opt i { font-style: normal; font-size: 1.9em; line-height: 1.25; }
+#pause .tiles .opt small { margin: 0; font-size: .82em; color: var(--faience); font-weight: 700; }
+#pause .tiles .opt.set { background: linear-gradient(180deg, #2b2450, #1d1738); }
+#pause .tiles .opt.set i { font-size: 1.35em; }
+#pause .tiles .opt.sel { color: #fff; background: linear-gradient(180deg, #8a5a1e, #5d3a14); box-shadow: inset 0 0 0 calc(var(--u)*.5) var(--gold-hi), 0 calc(var(--u)*.6) 0 #150d2e; }
+#pause .tiles .opt.sel::before { content: none; }
+
+/* ---------- battle commands ---------- */
+#bmenu .grid { display: grid; grid-template-columns: 1fr 1fr; gap: calc(var(--u)*1.2); flex: 0 0 58%; align-content: stretch; }
+#bmenu .grid .opt { position: relative; display: flex; align-items: center; justify-content: center; gap: .4em; min-width: 0; font-weight: 800; color: #fff; border-radius: calc(var(--u)*2); padding: calc(var(--u)*.4) calc(var(--u)*1.6); background: var(--c, #44307a); box-shadow: inset 0 0 0 1px rgba(255,255,255,.18), 0 calc(var(--u)*.6) 0 rgba(0,0,0,.45); text-shadow: 0 1px 2px rgba(0,0,0,.5); }
+#bmenu .grid .opt i { font-style: normal; }
+#bmenu .grid .opt.sel { box-shadow: inset 0 0 0 calc(var(--u)*.55) var(--gold-hi), 0 calc(var(--u)*.6) 0 rgba(0,0,0,.45); }
+#bmenu .cmds .fight { grid-column: 1 / -1; font-size: 1.12em; --c: linear-gradient(180deg, #e0533d, #a32c22); }
+#bmenu .cmds.four .run { grid-column: 1 / -1; }
+#bmenu .cmds .call { --c: linear-gradient(180deg, #b9832a, #84581a); }
+#bmenu .cmds .bag { --c: linear-gradient(180deg, #2f8f5b, #1f6740); }
+#bmenu .cmds .cat { --c: linear-gradient(180deg, #c8702a, #8f4a18); }
+#bmenu .cmds .run { --c: linear-gradient(180deg, #46609c, #2f4272); }
+#bmenu .grid.moves { flex: 1; }
+#bmenu .grid .card { display: grid; grid-template-columns: 1fr auto; align-content: center; gap: 0 .5em; text-align: start; line-height: 1.35; color: #1b1028; text-shadow: none; --c: #e9e0cf; }
+#bmenu .grid .card b { min-width: 0; }
+#bmenu .grid .card .ty { font-size: .7em; align-self: center; background: rgba(27,16,40,.82); color: #fff; border-radius: 1em; padding: 0 .8em; }
+#bmenu .grid .card small { font-size: .74em; font-weight: 600; }
+#bmenu .grid .card em { font-style: normal; font-size: .74em; font-weight: 800; white-space: nowrap; }
+#bmenu .grid .card em.up { color: #7a0f0f; } #bmenu .grid .card em.dn { opacity: .7; }
+#bmenu .grid .card.off { filter: grayscale(.8) brightness(.7); }
+#bmenu .grid .c-sun { --c: linear-gradient(180deg, #ffdb7a, #f0b030); }
+#bmenu .grid .c-nile { --c: linear-gradient(180deg, #9ad4ff, #57b0f4); }
+#bmenu .grid .c-sand { --c: linear-gradient(180deg, #f6c696, #e09a58); }
+#bmenu .grid .c-shadow { --c: linear-gradient(180deg, #d3b4ff, #ab7cf4); }
+#bmenu .grid .c-tale { --c: linear-gradient(180deg, #fbf5e8, #dccfb4); }
+#bmenu .friends { grid-template-columns: repeat(3, 1fr); }
+#bmenu .friends .card { grid-template-columns: 1fr; justify-items: start; }
+#bmenu .x { top: calc(var(--u)*-10.5); left: calc(var(--u)*1.5); right: auto; }
+.touch #bmenu.trip small { display: none; }
+#bmenu.trip { min-height: 20%; }
+.go { display: flex; gap: calc(var(--u)*2); align-items: center; }
+.go button:last-child { background: transparent; color: var(--cream); box-shadow: inset 0 0 0 2px var(--gold); }
+
+/* ---------- portrait phones: the world fills the screen, panels dock at the thumb ---------- */
+.tall #wrap { padding: 0; }
+.tall #stage { box-shadow: none; }
+.tall #ui { top: var(--sat); }
+.tall #dialog { min-height: calc(var(--u)*30); bottom: calc(var(--sab) + var(--u)*3); }
+.tall #choice { bottom: calc(var(--sab) + var(--u)*4); min-width: 60%; max-height: 60%; }
+.tall #choice.talk { bottom: calc(var(--sab) + var(--u)*37); }
+.tall #banner, .tall #toast { margin-top: calc(var(--u)*2); }
+.tall #pause { top: auto; bottom: calc(var(--sab) + var(--u)*3); transform: translateX(-50%); }
+.tall #pause .tiles .opt { min-height: calc(var(--u)*19); }
+.tall .sheet { left: 3%; right: 3%; top: 4%; bottom: calc(var(--sab) + var(--u)*3); }
+.tall .sheet .cols { flex-direction: column-reverse; }
+.tall .sheet .list { flex: 1 1 50%; }
+.tall .sheet .side { flex: 1 1 50%; border-bottom: 1px solid rgba(232,182,76,.35); padding-bottom: calc(var(--u)*2); }
+.tall .sheet .detail { border: 0; padding: 0; font-size: .95em; }
+.tall .sheet > .detail { flex: 1; }
+.tall .seals { gap: calc(var(--u)*4) calc(var(--u)*2); grid-template-columns: repeat(3, 1fr); font-size: 1.1em; }
+.tall .codebox textarea { flex: 0 1 40%; }
+.tall #bmenu { left: 0; right: 0; bottom: 0; height: calc(var(--u)*52 + var(--sab)); padding: calc(var(--u)*2.6) calc(var(--u)*3) calc(var(--u)*2.4 + var(--sab)); flex-direction: column; gap: calc(var(--u)*1.2); border-width: calc(var(--u)*.55) 0 0; border-radius: calc(var(--u)*4) calc(var(--u)*4) 0 0; box-shadow: 0 calc(var(--u)*-1) calc(var(--u)*3) rgba(0,0,0,.4); background: linear-gradient(180deg, #2a1c52, #150e2c); }
+.tall #bmenu .x { top: calc(var(--u)*-11); left: calc(var(--u)*2.5); right: auto; }
+.tall #bmenu .grid:not(.friends) .card { display: flex; flex-wrap: wrap; align-content: center; justify-content: flex-start; gap: .1em .4em; }
+.tall #bmenu .grid:not(.friends) .card b, .tall #bmenu .grid:not(.friends) .card small { flex: 0 0 100%; order: -1; }
+.tall #bmenu .msg { flex: 0 0 auto; }
+.tall #bmenu .msg:only-child, .tall #bmenu.trip .msg { flex: 1; font-size: 1.05em; }
+.tall #bmenu .grid { flex: 1; min-height: 0; grid-auto-rows: 1fr; gap: calc(var(--u)*1.8); }
+.tall #bmenu .friends { grid-template-columns: 1fr; }
+.tall #bmenu .friends .card { grid-template-columns: 1fr auto; line-height: 1.25; }
+.tall #bmenu .friends small { grid-column: 1 / -1; }
+.tall #hp-me { bottom: calc(var(--sab) + var(--u)*55); }
+.tall .go button { flex: 1; padding-block: calc(var(--u)*2.4); }
+.tall #title { padding-top: 18%; }
+.tall #title .menu { width: 80%; }
 </style>
 </head>
 <body>
@@ -379,34 +477,47 @@ G.uiRoot = document.getElementById('ui');
 G.touch = document.getElementById('touch');
 G.isTouch = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
 
+// G.tall: portrait screens. The world fills the whole screen and the controls float over it.
+// G.inset: game pixels at the bottom that the floating controls cover (the camera keeps the hero above them).
+G.quality = 2; // 2 full · 1 no costly effects · 0 also a smaller canvas (set by the player or when the device is slow)
 G.resize = function () {
   if (G.isTouch) G.touch.hidden = false;
-  const land = G.isTouch && window.innerWidth > window.innerHeight;
-  document.getElementById('wrap').classList.toggle('land', land);
-  const touchH = G.isTouch && !land ? G.touch.offsetHeight : 0;
-  const wrap = document.getElementById('wrap'), cs = getComputedStyle(wrap);
+  const root = document.documentElement, wrap = document.getElementById('wrap');
+  const tall = G.tall = window.innerHeight > window.innerWidth * 1.2;
+  root.classList.toggle('tall', tall); root.classList.toggle('touch', G.isTouch);
+  const cs = getComputedStyle(wrap);
   const availW = wrap.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
-  const availH = wrap.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - touchH;
+  const availH = wrap.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
   const dpr = window.devicePixelRatio || 1;
   const pw = Math.floor(availW * dpr), ph = Math.floor(availH * dpr);
   // integer scale in *device* pixels so every game pixel is the same size
-  let s = Math.max(1, Math.floor(Math.min(pw / 256, ph / 160)));
-  let iw = Math.floor(pw / s), ih = Math.floor(ph / s);
-  while ((iw > 400 || ih > 240) && s < 40) { s++; iw = Math.floor(pw / s); ih = Math.floor(ph / s); }
-  // keep a sane aspect (not taller than ~4:3 portrait screens get more height for UI)
-  if (ih > iw * 1.05) ih = Math.floor(iw * 1.05);
+  let s, iw, ih;
+  if (tall) { // about 12 tiles across on a phone, a few more on a tablet
+    s = Math.max(1, Math.round(pw / U.clamp(availW / 2, 176, 270)));
+    iw = Math.ceil(pw / s); ih = Math.ceil(ph / s);
+  } else {
+    s = Math.max(1, Math.floor(Math.min(pw / 256, ph / 160)));
+    iw = Math.floor(pw / s); ih = Math.floor(ph / s);
+    while ((iw > 400 || ih > 240) && s < 40) { s++; iw = Math.floor(pw / s); ih = Math.floor(ph / s); }
+    if (ih > iw * 1.05) ih = Math.floor(iw * 1.05);
+  }
   G.W = iw; G.H = ih; G.scale = s;
   // HD layer: the canvas runs at (up to) device resolution; pixel art is drawn scaled
   // with smoothing off, while lights, shadows, gradients and text stay smooth.
-  G.R = Math.max(1, Math.min(s, 4));
+  G.R = Math.max(1, Math.min(s, G.quality === 0 ? 2 : tall ? 3 : 4));
   G.cv.width = iw * G.R; G.cv.height = ih * G.R;
   const cssW = iw * s / dpr, cssH = ih * s / dpr;
   G.stage.style.width = cssW + 'px';
   G.stage.style.height = cssH + 'px';
-  document.documentElement.style.setProperty('--u', (cssH / 100) + 'px');
+  G.cssScale = s / dpr;
+  root.style.setProperty('--u', (G.u = Math.min(Math.min(cssH, cssW * 1.05) / 100, tall ? 5.2 : 99)) + 'px');
+  G.inset = tall && G.isTouch ? Math.round(G.touch.querySelector('.dpad').offsetHeight * dpr / s) + 14 : 0;
   G.ctx.imageSmoothingEnabled = false;
   if (G.scene && G.scene.resize) G.scene.resize();
 };
+G.setQuality = q => { if (q === G.quality) return; G.quality = q; G.lowFx = q < 2; G.resize(); };
+// a pointer event → game pixel coordinates
+G.toGame = e => { const r = G.stage.getBoundingClientRect(); return [(e.clientX - r.left) / G.cssScale, (e.clientY - r.top) / G.cssScale]; };
 window.addEventListener('resize', () => G.resize());
 
 // ---------------- game state & save ----------------
@@ -489,8 +600,9 @@ G.saveCode = (() => {
     },
   };
 })();
-G.settings = { sound: true, lang: 'ar' };
+G.settings = { sound: true, lang: 'ar', lite: false };
 try { const st = JSON.parse(localStorage.getItem('mahrousa_settings') || '{}'); Object.assign(G.settings, st); } catch (e) { }
+if (G.settings.lite) { G.quality = 0; G.lowFx = true; }
 G.saveSettings = () => { try { localStorage.setItem('mahrousa_settings', JSON.stringify(G.settings)); } catch (e) { } };
 
 // ---------------- transitions (drawn over everything) ----------------
@@ -1420,7 +1532,7 @@ G.EN = {"الهجوم":"Attack",
 "↩  رجوع":"↩  Back",
 "🎒 الشنطة":"🎒 Bag",
 "صحتك: {0} / {1} · أ: استخدم · ب: رجوع":"Health: {0} / {1} · A: use · B: back",
-"<h3>الشنطة فاضية</h3>اشتري أكل من أي كشك أو عربية فول.":"<h3>Your bag is empty</h3>Buy food at any kiosk or ful cart.",
+"<h3>الشنطة فاضية</h3>اشتري أكل من أي كشك أو عربية فول.":"<h3>Your bag is empty</h3>Buy food from any kiosk or ful cart.",
 "صحتك كاملة أصلاً!":"You're already at full health!",
 "{0} أكل {1}. صحتك بقت {2}.":"{0} ate {1}. Health is now {2}.",
 "علّقت الخرزة الزرقا.. الأرواح الضعيفة مش هتقرّب.":"You hang up the blue bead… weak spirits won't come near.",
@@ -1586,7 +1698,31 @@ G.EN = {"الهجوم":"Attack",
 "بقيت قطة معبد.. يعني تصحّيني بالراحة، وتقدم السمك في طبق.":"I'm a temple cat now… so wake me gently, and serve my fish on a plate.",
 "أنا بنوّر في الضلمة دلوقتي. وفّرنا فلوس الكشاف.":"I glow in the dark now. Think of what we'll save on torches.",
 "القطط بسبع أرواح.. وأنا مستعدة أسلّفك واحدة. سلف، مش هدية!":"Cats have seven lives… and I'm willing to lend you one. Lend, not give!",
-"كل ليلة كانت قطة بتقفلك. والليلة دي.. دوري أنا.":"Every night, a cat stood in your way. And tonight… it's my turn."};
+"كل ليلة كانت قطة بتقفلك. والليلة دي.. دوري أنا.":"Every night, a cat stood in your way. And tonight… it's my turn.",
+"مستوى {0}":"Level {0}",
+"{0} جنيه":"{0} EGP",
+"بطاقتك":"Your card",
+"احفظ":"Save",
+"كود الحفظ":"Save code",
+"الرسومات":"Graphics",
+"كاملة":"Full",
+"خفيفة":"Lighter",
+"الشنطة":"Bag",
+"الأختام":"Seals",
+"دفتر الحكايات":"Book of Tales",
+"الأرواح":"Spirits",
+"المعالم":"Landmarks",
+"استخدم":"Use",
+"اشتري":"Buy",
+"سيبه يرتاح":"Let it rest",
+"🤝 خده معاك":"🤝 Take along",
+"اتخانق":"Fight",
+"نادي روح":"Call a spirit",
+"اسأل مشمش":"Ask Meshmesh",
+"اهرب":"Run",
+"قوة {0}":"Power {0}",
+"دقة {0}":"Accuracy {0}",
+"يلا بينا 🚐":"Let's go 🚐"};
 
 // ---- js/input.js
 'use strict';
@@ -1636,7 +1772,7 @@ G.EN = {"الهجوم":"Attack",
       return;
     }
     const k = KEYMAP[e.code];
-    if (k) { e.preventDefault(); if (!e.repeat) down(k); }
+    if (k) { document.documentElement.classList.add('kb'); e.preventDefault(); if (!e.repeat) down(k); }
   });
   window.addEventListener('keyup', e => { const k = KEYMAP[e.code]; if (k) up(k); });
   window.addEventListener('blur', () => { for (const k in held) held[k] = false; });
@@ -1652,6 +1788,10 @@ G.EN = {"الهجوم":"Attack",
     if (el) { el.classList.add('on'); down(el.dataset.k); if (navigator.vibrate) try { navigator.vibrate(8); } catch (e) { } }
     active.set(id, el);
   }
+  // a real keyboard hides the pad; touching the screen brings it back
+  window.addEventListener('touchstart', () => document.documentElement.classList.remove('kb'), { passive: true });
+  // let go of everything held on the pad (a menu opened under the thumb)
+  I.releasePad = () => { for (const id of [...active.keys()]) { setBtn(id, null); active.delete(id); } };
   pad.addEventListener('touchstart', e => { e.preventDefault(); for (const t of e.changedTouches) setBtn(t.identifier, btnAt(t.clientX, t.clientY)); }, { passive: false });
   pad.addEventListener('touchmove', e => { e.preventDefault(); for (const t of e.changedTouches) { const el = btnAt(t.clientX, t.clientY); if (el && ['up', 'down', 'left', 'right'].includes(el.dataset.k)) setBtn(t.identifier, el); else if (!el) setBtn(t.identifier, null); } }, { passive: false });
   const end = e => { e.preventDefault(); for (const t of e.changedTouches) { setBtn(t.identifier, null); active.delete(t.identifier); } };
@@ -1661,10 +1801,12 @@ G.EN = {"الهجوم":"Attack",
   pad.addEventListener('mousedown', e => { const el = btnAt(e.clientX, e.clientY); if (el) setBtn('m', el); });
   window.addEventListener('mouseup', () => setBtn('m', null));
 
-  // tapping the stage = A (handy on phones for dialog)
+  // tapping the stage = A (talk, next line), unless the open menu wants the tap itself
   G.stage.addEventListener('pointerdown', e => {
     if (e.target.closest && e.target.closest('.click')) return;
     if (e.pointerType === 'mouse' && e.button !== 0) return;
+    const w = G.ui && G.ui.top();
+    if (w && w.onTap) { if (G.audio) G.audio.unlock(); w.onTap(e); return; }
     down('a'); setTimeout(() => up('a'), 60);
   });
 })();
@@ -4018,47 +4160,47 @@ G.EN = {"الهجوم":"Attack",
       { f: .1, pieces: ['domes'], slot: 70, skip: .05, s: [.95, 1.15], haze: .55 },
       { f: .25, pieces: ['cairo_house'], slot: 30, skip: .08, s: [.9, 1.1], haze: .42, base: 2 },
       { f: .5, pieces: ['minaret', 'fanous', 'palm'], slot: 70, skip: .35, s: [.9, 1.1], haze: .2, base: 10, outline: true },
-    ], fg: 'frond' },
+    ] },
     giza: { haze: HZ.warm, layers: [
       { f: .04, pieces: ['cloud'], slot: 140, skip: .5, s: [.9, 1.2], sky: 62, haze: .3 },
       { f: .08, pieces: ['dune'], slot: 100, skip: 0, s: [1.5, 1.9], haze: .55 },
       { f: .16, pieces: ['pyramid'], slot: 95, skip: .15, s: [.9, 1.15], haze: .3, base: 1 },
       { f: .3, pieces: ['dune'], slot: 110, skip: .05, s: [1, 1.3], haze: .12, base: 4 },
       { f: .55, pieces: ['palm'], slot: 80, skip: .55, s: [.9, 1.1], haze: 0, base: 12, outline: true },
-    ], fg: 'frond' },
+    ] },
     alex: { haze: HZ.cool, sea: true, layers: [
       { f: .04, pieces: ['cloud'], slot: 110, skip: .3, s: [.9, 1.3], sky: 58, haze: .1 },
       { f: .1, pieces: ['pharos'], slot: 260, skip: .3, s: [.9, 1], haze: .45, base: -12 },
       { f: .2, pieces: ['felucca'], slot: 90, skip: .45, s: [.8, 1], haze: .25, base: -6 },
       { f: .55, pieces: ['palm', 'lamp'], slot: 90, skip: .5, s: [.9, 1.1], base: 12, outline: true },
-    ], fg: 'frond' },
+    ] },
     siwa: { haze: HZ.warm, layers: [
       { f: .04, pieces: ['cloud'], slot: 160, skip: .6, s: [.9, 1.1], sky: 62, haze: .3 },
       { f: .09, pieces: ['mesa'], slot: 90, skip: .05, s: [1.2, 1.6], haze: .5 },
       { f: .2, pieces: ['dune'], slot: 120, skip: .05, s: [.9, 1.2], haze: .25, base: 2 },
       { f: .32, pieces: ['mudbrick'], slot: 90, skip: .45, s: [.9, 1.1], haze: .12, base: 5 },
       { f: .55, pieces: ['palm'], slot: 34, skip: .25, s: [.85, 1.15], base: 12, outline: true },
-    ], fg: 'frond' },
+    ] },
     luxor: { haze: HZ.dusk, layers: [
       { f: .03, pieces: ['balloon'], slot: 90, skip: .4, s: [.7, 1], sky: 40, haze: .25 },
       { f: .08, pieces: ['theban'], slot: 140, skip: 0, s: [1.3, 1.6], haze: .55 },
       { f: .22, pieces: ['pylon', 'obelisk'], slot: 110, skip: .25, s: [.9, 1.1], haze: .3, base: 2 },
       { f: .38, pieces: ['column'], slot: 34, skip: .2, s: [.9, 1.05], haze: .32, base: 6 },
       { f: .55, pieces: ['palm'], slot: 70, skip: .5, s: [.9, 1.1], base: 12, outline: true },
-    ], fg: 'reeds' },
+    ] },
     aswan: { haze: HZ.cool, river: true, layers: [
       { f: .04, pieces: ['cloud'], slot: 120, skip: .4, s: [.9, 1.2], sky: 60, haze: .1 },
       { f: .08, pieces: ['peak'], slot: 90, skip: 0, s: [1.2, 1.6], haze: .5 },
       { f: .18, pieces: ['felucca'], slot: 70, skip: .45, s: [.8, 1], haze: .2, base: -5 },
       { f: .33, pieces: ['nubian'], slot: 44, skip: .2, s: [.9, 1.05], haze: .1, base: 5 },
       { f: .55, pieces: ['palm'], slot: 60, skip: .45, s: [.9, 1.1], base: 12, outline: true },
-    ], fg: 'reeds' },
+    ] },
     sinai: { haze: HZ.warm, layers: [
       { f: .04, pieces: ['cloud'], slot: 150, skip: .6, s: [.9, 1.1], sky: 56, haze: .35 },
       { f: .06, pieces: ['granite'], slot: 110, skip: 0, s: [1.2, 1.5], haze: .5 },
       { f: .2, pieces: ['peak'], slot: 90, skip: .05, s: [1, 1.25], haze: .2, base: 3 },
       { f: .45, pieces: ['acacia'], slot: 80, skip: .45, s: [.9, 1.15], base: 10, outline: true },
-    ], fg: 'rockfg' },
+    ] },
     capital: { haze: HZ.night, stars: true, layers: [
       { f: .05, pieces: ['skyline'], slot: 76, skip: 0, s: [1, 1.3], haze: .45 },
       { f: .12, pieces: ['iconic'], slot: 400, skip: 0, s: [1, 1], haze: .25, once: true },
@@ -4119,20 +4261,6 @@ G.EN = {"الهجوم":"Attack",
     });
   };
   // foreground whip prop: one sweep roughly every 14 s, never interactive, blurred
-  SC.drawForeground = function (ctx, region, worldX, W, H) {
-    const S = SC.scenes[region]; if (!S || !S.fg) return;
-    const span = 1400, f = 1.7, off = worldX * f, k = Math.floor(off / span);
-    for (const i of [k, k + 1]) {
-      if (hash(91, i) < .3) continue;
-      const img = piece(S.fg, i % 3, 0, S.haze, false);
-      const sc = 1.6 + hash(92, i) * .5, w = img.lw * sc, h = img.lh * sc;
-      const x = i * span + hash(93, i) * 300 - off, y = H - h * .82;
-      if (x > W || x + w < 0) continue;
-      ctx.save(); ctx.globalAlpha = .85;
-      if ('filter' in ctx) ctx.filter = 'blur(2px)';
-      ctx.drawImage(img, x, y, w, h); ctx.restore();
-    }
-  };
   SC.has = region => !!SC.scenes[region];
 })();
 
@@ -5466,10 +5594,34 @@ G.EN = {"الهجوم":"Attack",
   const esc = s => String(G.tr(s)).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
   const fill = t => String(G.tr(t)).replace(/\{P\}/g, G.state ? G.state.name : '');
   UI.active = () => stack.length > 0;
+  UI.top = () => stack[stack.length - 1];
   UI.update = function (dt) { const w = stack[stack.length - 1]; if (w) w.update(dt); };
-  function push(w) { stack.push(w); if (w.el && !w.el.parentNode) root.appendChild(w.el); return w; }
+  function push(w) { w.born = performance.now(); stack.push(w); if (w.el && !w.el.parentNode) root.appendChild(w.el); return w; }
   function pop(w) { const i = stack.indexOf(w); if (i >= 0) stack.splice(i, 1); }
   UI.push = push; UI.pop = pop;
+  // a tap counts only on the top widget, and not in the instant it appears (so tapping through talk never picks by accident)
+  const live = UI.live = w => stack[stack.length - 1] === w && performance.now() - w.born > 220;
+  // from item `sel`, the nearest item in direction `d` as drawn on screen (works for any grid, in both reading directions)
+  UI.near = function (rows, sel, d) {
+    const c = rows.map(r => { const b = r.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; });
+    const [x, y] = c[sel], h = d === 'left' || d === 'right', sg = d === 'left' || d === 'up' ? -1 : 1;
+    let best = sel, bd = Infinity;
+    c.forEach(([cx, cy], k) => { const along = (h ? cx - x : cy - y) * sg, off = Math.abs(h ? cy - y : cx - x); if (k === sel || along < 6 || (h && off > along)) return; const v = along + off * .4; if (v < bd) { bd = v; best = k; } });
+    return best;
+  };
+  UI.gridKey = function (rows, sel) { for (const d of ['up', 'down', 'left', 'right']) if (I.repeat(d)) { const n = UI.near(rows, sel, d); if (n !== sel) G.audio.sfx('move'); return n; } return sel; };
+  // round ✕ in the corner of a panel: does the same as the back button
+  const closer = UI.closer = function (box, fn) { const x = el('button', 'x click', '✕'); x.setAttribute('aria-label', G.tr('رجوع')); x.addEventListener('click', e => { e.stopPropagation(); G.audio.sfx('back'); fn(); }); box.appendChild(x); return x; };
+  // a page you only read: any tap, A or B closes it
+  function readPage(s, res, delay = 0) {
+    s.classList.add('click');
+    const done = () => { if (stack[stack.length - 1] !== w) return; G.audio.sfx('back'); pop(w); s.remove(); res(); };
+    let t = 0;
+    const w = { update(dt) { t += dt; if (t > delay && (I.pressed('a') || I.pressed('b'))) done(); }, onTap() { if (live(w)) done(); } };
+    s.addEventListener('click', () => { if (live(w)) done(); });
+    if (s.classList.contains('sheet')) closer(s, done);
+    push(w);
+  }
   UI.clearAll = function () { while (stack.length) { const w = stack.pop(); if (w.el) w.el.remove(); } };
 
   // ---------------------------------------------------------- dialog
@@ -5534,26 +5686,31 @@ G.EN = {"الهجوم":"Attack",
     // items: [{label, off, html}] ; returns promise index (-1 cancel)
     return new Promise(res => {
       let sel = opts.start || 0;
-      const rows = items.map((it, k) => { const r = el('div', 'opt' + (it.off ? ' off' : ''), (it.html ? G.tr(it.html) : esc(it.label))); box.appendChild(r); return r; });
+      const rows = items.map((it, k) => { const r = el('div', 'opt' + (it.off ? ' off' : '') + (it.cls ? ' ' + it.cls : ''), (it.html ? G.tr(it.html) : esc(it.label))); box.appendChild(r); return r; });
       const paint = () => { rows.forEach((r, k) => r.classList.toggle('sel', k === sel)); if (opts.onMove) opts.onMove(sel); };
       paint();
       const w = {
         el: opts.own ? box : null,
         update() {
-          if (I.repeat('down')) { sel = (sel + 1) % items.length; G.audio.sfx('move'); paint(); }
+          if (opts.grid) { const n = UI.gridKey(rows, sel); if (n !== sel) { sel = n; paint(); } }
+          else if (I.repeat('down')) { sel = (sel + 1) % items.length; G.audio.sfx('move'); paint(); }
           else if (I.repeat('up')) { sel = (sel - 1 + items.length) % items.length; G.audio.sfx('move'); paint(); }
-          else if (opts.lr && (I.pressed('left') || I.pressed('right'))) { pop(w); res({ tab: I.held('left') ? 1 : -1 }); }
-          else if (I.pressed('a')) { if (items[sel].off) { G.audio.sfx('bump'); return; } G.audio.sfx('select'); pop(w); res(sel); }
-          else if (I.pressed('b') && opts.cancel !== false) { G.audio.sfx('back'); pop(w); res(-1); }
+          if (I.pressed('a')) pick(sel);
+          else if (I.pressed('b')) back();
         },
+        onTap() { if (live(w)) back(); }, // tapping outside the menu closes it
       };
+      const pick = k => { if (items[k].off) { G.audio.sfx('bump'); return; } G.audio.sfx('select'); pop(w); res(k); };
+      const back = () => { if (opts.cancel === false) return; G.audio.sfx('back'); pop(w); res(-1); };
       push(w);
-      // mouse / touch support
-      rows.forEach((r, k) => { r.classList.add('click'); r.addEventListener('pointerdown', ev => { ev.stopPropagation(); if (stack[stack.length - 1] !== w) return; if (sel === k && !items[k].off) { G.audio.sfx('select'); pop(w); res(k); } else { sel = k; paint(); } }); });
+      (opts.panel || box).classList.add('click');
+      rows.forEach((r, k) => { r.classList.add('click'); r.addEventListener('click', () => { if (!live(w)) return; sel = k; paint(); pick(k); }); });
+      if (opts.panel) closer(opts.panel, () => { if (stack[stack.length - 1] === w) { pop(w); res(-1); } });
     });
   }
   UI.choose = async function (opts, o = {}) {
     const box = el('div', 'frame menu'); box.id = 'choice';
+    box.classList.toggle('talk', !!(dlgEl && dlgEl.isConnected));
     if (o.title) box.appendChild(el('div', 'title-sm', esc(fill(o.title))));
     root.appendChild(box);
     const r = await listWidget(box, opts.map(l => ({ label: fill(l) })), { cancel: o.cancel });
@@ -5574,42 +5731,48 @@ G.EN = {"الهجوم":"Attack",
 
   // ---------------------------------------------------------- generic sheet with list + detail
   function sheet(title, hint) {
-    const s = el('div', 'frame sheet', `<h2>${G.tr(title)}</h2><div class="cols"><div class="list menu"></div><div class="detail"></div></div><div class="hint">${G.tr(hint || '')}</div>`);
+    const s = el('div', 'frame sheet click', `<h2>${G.tr(title)}</h2><div class="cols"><div class="list menu"></div><div class="side"><div class="detail"></div><button class="act click" hidden></button></div></div><div class="hint">${G.tr(hint || '')}</div>`);
     root.appendChild(s);
-    return { s, list: s.querySelector('.list'), detail: s.querySelector('.detail'), close: () => s.remove() };
+    return { s, list: s.querySelector('.list'), detail: s.querySelector('.detail'), act: s.querySelector('.act'), close: () => s.remove() };
   }
-  function windowed(items, sel, max = 7) { // keep list short on small screens
-    const start = U.clamp(sel - Math.floor(max / 2), 0, Math.max(0, items.length - max));
-    return [start, items.slice(start, start + max)];
-  }
+  // opts.act(item, i) → label of the action button (falsy: nothing to do with this item)
+  // opts.tabs [labels], opts.tab: tabs over the list; ◀ ▶ or a tap switches → resolves 'tab'
   async function scrollList(sh, items, render, opts = {}) {
-    // re-render list window around the selection
     let sel = opts.start || 0;
     return new Promise(res => {
+      const rows = items.map((it, k) => { const r = el('div', 'opt click' + (it.off ? ' off' : ''), it.html ? G.tr(it.html) : esc(it.label)); r.addEventListener('click', () => { if (!live(w)) return; if (sel !== k) { sel = k; G.audio.sfx('move'); draw(); } }); sh.list.appendChild(r); return r; });
+      let idle = 0; // text longer than the panel drifts up by itself after a pause (until someone scrolls it)
       const draw = () => {
-        sh.list.innerHTML = '';
-        const [st, vis] = windowed(items, sel, opts.max || 7);
-        vis.forEach((it, k) => { const r = el('div', 'opt' + (st + k === sel ? ' sel' : '') + (it.off ? ' off' : ''), (it.html ? G.tr(it.html) : esc(it.label))); r.classList.add('click'); r.addEventListener('pointerdown', ev => { ev.stopPropagation(); if (sel === st + k) { if (!opts.noPick) pick(); } else { sel = st + k; draw(); } }); sh.list.appendChild(r); });
-        if (st > 0) sh.list.insertAdjacentHTML('afterbegin', '<div class="hint">▲</div>');
-        if (st + (opts.max || 7) < items.length) sh.list.insertAdjacentHTML('beforeend', '<div class="hint">▼</div>');
-        render(items[sel], sel);
+        rows.forEach((r, k) => r.classList.toggle('sel', k === sel));
+        const r = rows[sel], L = sh.list; // keep the selection in view with a line to spare
+        if (r) { const top = r.offsetTop - L.offsetTop, h = r.offsetHeight; if (top - h < L.scrollTop) L.scrollTop = top - h; else if (top + h * 2 > L.scrollTop + L.clientHeight) L.scrollTop = top + h * 2 - L.clientHeight; }
+        render(items[sel] || null, sel);
+        const label = items.length && opts.act ? opts.act(items[sel], sel) : '';
+        sh.act.hidden = !label; sh.act.innerHTML = label ? esc(label) : '';
         sh.detail.scrollTop = 0; idle = 0;
       };
-      let idle = 0; // text longer than the panel drifts up by itself after a pause
-      const pick = () => { G.audio.sfx('select'); pop(w); res(sel); };
+      const end = (v, snd) => { if (stack[stack.length - 1] !== w) return; G.audio.sfx(snd); pop(w); res(v); };
       const w = {
         update(dt) {
           idle += dt; if (idle > 3) sh.detail.scrollTop = (idle - 3) * 14;
-          if (!items.length) { if (I.pressed('b') || I.pressed('a')) { G.audio.sfx('back'); pop(w); res(-1); } if (opts.lr && (I.pressed('left') || I.pressed('right'))) { pop(w); res('tab'); } return; }
+          if (opts.tabs && (I.pressed('left') || I.pressed('right'))) { end('tab', 'move'); return; }
+          if (I.pressed('b')) { end(-1, 'back'); return; }
+          if (!items.length) { if (I.pressed('a')) end(-1, 'back'); return; }
           if (I.repeat('down')) { sel = (sel + 1) % items.length; G.audio.sfx('move'); draw(); }
           else if (I.repeat('up')) { sel = (sel - 1 + items.length) % items.length; G.audio.sfx('move'); draw(); }
-          else if (opts.lr && (I.pressed('left') || I.pressed('right'))) { G.audio.sfx('move'); pop(w); res('tab'); }
-          else if (I.pressed('a')) { if (opts.noPick) return; pick(); }
-          else if (I.pressed('b')) { G.audio.sfx('back'); pop(w); res(-1); }
+          else if (I.pressed('a') && opts.act) end(sel, 'select');
         },
+        onTap() { if (live(w)) end(-1, 'back'); },
       };
-      push(w);
-      if (!items.length) render(null, -1); else draw();
+      sh.detail.addEventListener('pointerdown', () => { idle = -1e9; });
+      sh.act.addEventListener('click', () => { if (live(w)) end(sel, 'select'); });
+      closer(sh.s, () => { if (stack[stack.length - 1] === w) { pop(w); res(-1); } });
+      if (opts.tabs) {
+        const bar = el('div', 'tabs');
+        opts.tabs.forEach((t, k) => { const b = el('button', 'click' + (k === opts.tab ? ' on' : ''), esc(t)); b.addEventListener('click', () => { if (k !== opts.tab && live(w)) end('tab', 'move'); }); bar.appendChild(b); });
+        sh.s.querySelector('h2').after(bar);
+      }
+      push(w); draw();
     });
   }
 
@@ -5617,26 +5780,30 @@ G.EN = {"الهجوم":"Attack",
   UI.pause = async function () {
     let start = 0;
     while (true) {
-      const box = el('div', 'frame menu'); box.id = 'pause';
-      box.appendChild(el('div', 'title-sm', esc(G.state.name) + tx` <small style="color:var(--dim)">· ${U.ar(G.state.money)} جنيه</small>`));
+      const st = G.state, mx = G.data.stats(st.lvl).hp, k = U.clamp(st.hp / mx, 0, 1);
+      const box = el('div', 'frame'); box.id = 'pause';
+      box.innerHTML = `<div class="me"><i class="face" style="background-image:url(${G.art.portrait(G.heroLook())})"></i><div class="who"><b>${esc(st.name)}</b><span>${tx`مستوى ${U.ar(st.lvl)}`} · ${tx`${U.ar(st.money)} جنيه`}</span><div class="bar"><i class="${k < .2 ? 'low' : k < .5 ? 'mid' : ''}" style="width:${k * 100}%"></i></div></div></div><div class="tiles menu"></div><div id="goal"><b>🎯 ${esc('هدفك دلوقتي')}:</b> ${esc(G.goal())}</div>`;
       root.appendChild(box);
+      const tile = (icon, label, sub, cls) => ({ html: `<i>${icon}</i><span>${esc(label)}</span>${sub ? `<small>${esc(sub)}</small>` : ''}`, cls });
+      const on = v => v ? 'شغال' : 'مقفول';
       const items = [
-        { label: '📖  دفتر الحكايات' }, { label: '🏅  الأختام' }, { label: '🎒  الشنطة' }, { label: '🧑  ' + G.state.name },
-        { label: '💾  احفظ' }, { label: (G.settings.sound ? '🔊' : '🔇') + '  ' + G.tr('الصوت') + ': ' + G.tr(G.settings.sound ? 'شغال' : 'مقفول') }, { label: '🌐  ' + (G.isEn() ? 'Language: English' : 'اللغة: العربية') }, { label: '📱  كود الحفظ' }, { label: '↩  رجوع' },
+        tile('📖', 'دفتر الحكايات'), tile('🎒', 'الشنطة'), tile('🏅', 'الأختام'),
+        tile('🧑', 'بطاقتك'), tile('💾', 'احفظ'), tile('📱', 'كود الحفظ'),
+        tile(G.settings.sound ? '🔊' : '🔇', 'الصوت', on(G.settings.sound), 'set'), tile('🌐', G.isEn() ? 'Language' : 'اللغة', G.isEn() ? 'English' : 'العربية', 'set'), tile('✨', 'الرسومات', G.settings.lite ? 'خفيفة' : 'كاملة', 'set'),
       ];
-      const goal = el('div', 'frame', `<b>🎯 ${esc('هدفك دلوقتي')}:</b> ${esc(G.goal())}`); goal.id = 'goal'; root.appendChild(goal);
-      const r = await listWidget(box, items, { start });
-      box.remove(); goal.remove();
-      if (r < 0 || r === 8) return;
-      if (r === 6) { G.setLang(G.isEn() ? 'ar' : 'en'); continue; }
+      const r = await listWidget(box.querySelector('.tiles'), items, { start, grid: true, panel: box });
+      box.remove();
+      if (r < 0) return;
       start = r;
       if (r === 0) await UI.book();
-      if (r === 1) await UI.seals();
-      if (r === 2) await UI.bag(false);
+      if (r === 1) await UI.bag(false);
+      if (r === 2) await UI.seals();
       if (r === 3) await UI.hero();
       if (r === 4) { G.save(); G.audio.sfx('select'); UI.toast('💾  اتحفظت!'); }
-      if (r === 5) { G.audio.setOn(!G.settings.sound); }
-      if (r === 7) await UI.saveCode();
+      if (r === 5) await UI.saveCode();
+      if (r === 6) G.audio.setOn(!G.settings.sound);
+      if (r === 7) G.setLang(G.isEn() ? 'ar' : 'en');
+      if (r === 8) { G.settings.lite = !G.settings.lite; G.saveSettings(); G.setQuality(G.settings.lite ? 0 : 2); }
     }
   };
 
@@ -5688,7 +5855,7 @@ G.EN = {"الهجوم":"Attack",
       const keys = Object.keys(G.state.bag).filter(k => G.state.bag[k] > 0 && G.data.items[k]);
       const sh = sheet('🎒 الشنطة', tx`صحتك: ${U.ar(Math.ceil(G.state.hp))} / ${U.ar(G.data.stats(G.state.lvl).hp)} · أ: استخدم · ب: رجوع`);
       const items = keys.map(k => ({ k, html: `<img src="${G.art.iconURL(G.data.items[k].icon)}" width="18" style="image-rendering:pixelated;vertical-align:middle;margin-left:.4em">${esc(G.data.items[k].name)} <small>× ${U.ar(G.state.bag[k])}</small>` }));
-      const r = await scrollList(sh, items, it => { sh.detail.innerHTML = it ? `<h3>${esc(G.data.items[it.k].name)}</h3>${esc(G.data.items[it.k].desc)}` : '<h3>الشنطة فاضية</h3>اشتري أكل من أي كشك أو عربية فول.'; });
+      const r = await scrollList(sh, items, it => { sh.detail.innerHTML = it ? `<h3>${esc(G.data.items[it.k].name)}</h3>${esc(G.data.items[it.k].desc)}` : G.tr('<h3>الشنطة فاضية</h3>اشتري أكل من أي كشك أو عربية فول.'); }, { act: () => 'استخدم' });
       sh.close();
       if (r < 0 || r === undefined) return null;
       const k = keys[r], it = G.data.items[k];
@@ -5733,7 +5900,7 @@ G.EN = {"الهجوم":"Attack",
           sh.detail.innerHTML = `<h3>${esc(l.title)}</h3><span class="tag">${esc(l.region)}</span><p style="margin:.3em 0">${esc(l.hist)}</p>${l.myth ? `<p style="margin:0;color:var(--gold-hi)">✦ ${esc(l.myth)}</p>` : ''}`;
         };
       }
-      const r = await scrollList(sh, items, render, { lr: true, noPick: tab === 1, start });
+      const r = await scrollList(sh, items, render, { tabs: ['الأرواح', 'المعالم'], tab, start, act: tab ? null : it => G.state.friends.includes(it.k) ? 'سيبه يرتاح' : G.state.book[it.k] === 2 && D.calls[it.k] ? '🤝 خده معاك' : '' });
       sh.close();
       if (r === 'tab') { tab = 1 - tab; start = 0; continue; }
       if (r < 0) return;
@@ -5755,8 +5922,7 @@ G.EN = {"الهجوم":"Attack",
       for (let i = 0; i < 7; i++) { const got = G.state.seals.includes(i); g.appendChild(el('div', 'seal' + (got ? ' got' : ''), `<img src="${G.art.sealURL(i)}" alt=""><div>${esc(got ? G.data.sealNames[i] : '؟؟؟')}</div><div style="font-size:.85em;opacity:.8">${got ? esc(G.data.sealPlaces[i]) : ''}</div>`)); }
       s.appendChild(g); s.appendChild(el('div', 'hint', G.tr('أ / ب: رجوع')));
       root.appendChild(s);
-      const w = { update() { if (I.pressed('a') || I.pressed('b')) { G.audio.sfx('back'); pop(w); s.remove(); res(); } } };
-      push(w);
+      readPage(s, res);
     });
   };
   UI.sealGet = function (i) {
@@ -5785,8 +5951,7 @@ G.EN = {"الهجوم":"Attack",
         <div class="statrow"><span>خبرة للمستوى الجاي</span><b>${U.ar(D.xpNeed(st.lvl) - st.xp)}</b></div><div class="statrow"><span>الفلوس</span><b>${U.ar(st.money)} ج</b></div><div class="statrow"><span>وقت اللعب</span><b>${U.ar(mins)} دقيقة</b></div></div>
         <div class="detail"><h3>الحركات</h3>${mv}<p class="hint">التميمة: عين حورس · الرفيقة: مشمش 🐈</p></div></div><div class="hint">أ / ب: رجوع</div>`;
       root.appendChild(s);
-      const w = { update() { if (I.pressed('a') || I.pressed('b')) { G.audio.sfx('back'); pop(w); s.remove(); res(); } } };
-      push(w);
+      readPage(s, res);
     });
   };
 
@@ -5799,8 +5964,7 @@ G.EN = {"الهجوم":"Attack",
       const s = el('div', 'frame sheet', tx`<h2>📜 ${esc(l.title)} <small style="font-size:.6em;color:var(--dim)">${esc(l.region)}</small></h2><div class="detail" style="border:0;padding:0;font-size:.92em;overflow:auto">${esc(l.hist)}${l.myth ? `<p style="color:var(--gold-hi)">✦ ${esc(l.myth)}</p>` : ''}</div><div class="hint">${first ? '✦ اتضافت لدفتر الحكايات · ' : ''}أ / ب: رجوع</div>`);
       root.appendChild(s);
       if (first) G.audio.jingle('item');
-      const w = { update() { if (I.pressed('a') || I.pressed('b')) { G.audio.sfx('back'); pop(w); s.remove(); res(); } } };
-      push(w);
+      readPage(s, res);
     });
   };
 
@@ -5810,7 +5974,7 @@ G.EN = {"الهجوم":"Attack",
     while (true) {
       const sh = sheet('🛒 الكشك', tx`معاك: ${U.ar(G.state.money)} جنيه · أ: اشتري · ب: رجوع`);
       const items = list.map(k => ({ k, html: tx`<img src="${G.art.iconURL(G.data.items[k].icon)}" width="18" style="image-rendering:pixelated;vertical-align:middle;margin-left:.4em">${esc(G.data.items[k].name)} <small>${U.ar(G.data.items[k].price)} ج</small>`, off: G.state.money < G.data.items[k].price }));
-      const r = await scrollList(sh, items, it => { const d = G.data.items[it.k]; sh.detail.innerHTML = tx`<h3>${esc(d.name)}</h3>${esc(d.desc)}<p>معاك منه: ${U.ar(G.state.bag[it.k] || 0)}</p>`; });
+      const r = await scrollList(sh, items, it => { const d = G.data.items[it.k]; sh.detail.innerHTML = tx`<h3>${esc(d.name)}</h3>${esc(d.desc)}<p>معاك منه: ${U.ar(G.state.bag[it.k] || 0)}</p>`; }, { act: () => 'اشتري' });
       sh.close();
       if (r < 0) return;
       const k = list[r], d = G.data.items[k];
@@ -6306,10 +6470,10 @@ G.EN = {"الهجوم":"Attack",
   W.snapCam = function () { W.updateCam(1, true); };
   W.updateCam = function (dt, snap) {
     const m = W.m, P = W.player;
-    let tx = P.px + 8 - G.W / 2, ty = P.py + 8 - G.H / 2;
+    let tx = P.px + 8 - G.W / 2, ty = P.py + 8 - (G.H - G.inset) / 2; // the hero stays centred above the floating controls
     const mw = m.w * T, mh = m.h * T;
     tx = mw <= G.W ? (mw - G.W) / 2 : U.clamp(tx, 0, mw - G.W);
-    ty = mh <= G.H ? (mh - G.H) / 2 : U.clamp(ty, 0, mh - G.H);
+    const vh = G.H - G.inset; ty = mh <= vh ? (mh - vh) / 2 : U.clamp(ty, 0, mh - vh);
     W.cam.x = tx; W.cam.y = ty;
   };
 
@@ -6675,38 +6839,40 @@ G.EN = {"الهجوم":"Attack",
     });
   }
 
-  // grid menu (2 columns) — returns index or -1
-  function grid(labels, o = {}) {
+  // grid of buttons: items [{ html, cls }] → index, or -1 (back). One tap picks.
+  function grid(items, o = {}) {
     if (B.aborted) return new Promise(() => {});
     return new Promise(res => {
       const box = menuBox();
-      box.innerHTML = `<div class="msg">${o.prompt ? esc(G.tr(o.prompt).replace(/\{P\}/g, G.state.name)) : ''}</div><div class="grid menu ${o.cls || ''}"></div>${o.info ? '<div class="info"></div>' : ''}`;
-      if (o.cls === 'moves') box.querySelector('.msg').remove();
-      const g = box.querySelector('.grid'), info = box.querySelector('.info');
-      const rows = labels.map((l, k) => { const r = document.createElement('div'); r.className = 'opt click'; r.innerHTML = G.tr(l); g.appendChild(r); return r; });
-      let sel = Math.min(o.start || 0, labels.length - 1);
-      const paint = () => { rows.forEach((r, k) => r.classList.toggle('sel', k === sel)); if (info && o.info) info.innerHTML = o.info(sel); };
+      box.innerHTML = `${o.prompt ? `<div class="msg">${esc(G.tr(o.prompt).replace(/\{P\}/g, G.state.name))}</div>` : ''}<div class="grid ${o.cls || ''}"></div>`;
+      const g = box.querySelector('.grid');
+      const rows = items.map(it => { const r = document.createElement('div'); r.className = 'opt click ' + (it.cls || ''); r.innerHTML = it.html; g.appendChild(r); return r; });
+      let sel = U.clamp(o.start || 0, 0, items.length - 1);
+      const paint = () => rows.forEach((r, k) => r.classList.toggle('sel', k === sel));
       paint();
+      const end = (v, snd) => { if (G.ui.top() !== w) return; G.audio.sfx(snd); G.ui.pop(w); res(v); };
       const w = {
         update() {
-          let ns = sel;
-          if (I.repeat('down')) ns = sel + 2; else if (I.repeat('up')) ns = sel - 2;
-          else if (I.repeat('left')) ns = sel % 2 === 0 ? sel + 1 : sel; else if (I.repeat('right')) ns = sel % 2 === 1 ? sel - 1 : sel;
-          if (ns !== sel && ns >= 0 && ns < labels.length) { sel = ns; G.audio.sfx('move'); paint(); }
-          if (I.pressed('a')) { G.audio.sfx('select'); G.ui.pop(w); res(sel); }
-          else if (I.pressed('b') && o.cancel) { G.audio.sfx('back'); G.ui.pop(w); res(-1); }
+          const n = G.ui.gridKey(rows, sel); if (n !== sel) { sel = n; paint(); }
+          if (I.pressed('a')) end(sel, 'select');
+          else if (I.pressed('b') && o.cancel) end(-1, 'back');
         },
+        onTap() { if (o.cancel && G.ui.live(w)) end(-1, 'back'); },
       };
-      rows.forEach((r, k) => r.addEventListener('pointerdown', ev => { ev.stopPropagation(); if (G.ui.active() && sel === k) { G.audio.sfx('select'); G.ui.pop(w); res(k); } else { sel = k; paint(); } }));
+      rows.forEach((r, k) => r.addEventListener('click', () => { if (!G.ui.live(w)) return; sel = k; paint(); end(k, 'select'); }));
+      if (o.cancel) G.ui.closer(box, () => { if (G.ui.top() === w) { G.ui.pop(w); res(-1); } });
       G.ui.push(w);
     });
   }
 
   // ---------------------------------------------------------- FX particles
   function addP(p) { st.parts.push(Object.assign({ t: 0, life: 1, vx: 0, vy: 0, g: 0, size: 2, col: '#fff' }, p)); }
+  // portrait: the battlefield is the part of the screen above the command panel
+  const viewH = () => G.tall ? Math.round(G.H - (52 * G.u + (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sab')) || 0)) / G.cssScale) + 6 : G.H;
+  const FOE_Y = .44, heroY = () => G.tall ? .84 : .67;
   function pos(who) { // centre of a combatant on screen
-    const W = G.W, H = G.H;
-    return who.isFoe ? { x: W * .70, y: H * .32 } : { x: W * .27, y: H * .58 };
+    const W = G.W, H = viewH();
+    return who.isFoe ? { x: W * .70, y: H * FOE_Y - 27 } : { x: W * .27, y: H * heroY() - 31 };
   }
   async function playFx(kind, from, to) {
     const a = pos(from), b = pos(to);
@@ -6932,15 +7098,16 @@ G.EN = {"الهجوم":"Attack",
       // ---- player decision
       let action = null;
       while (!action) {
-        const c = await grid(['⚔️  اتخانق', '🎒  الشنطة', '🐈  اسأل مشمش', '🏃  اهرب'].concat(G.state.friends.length ? ['🤝  نادي روح'] : []), { prompt: '{P} هيعمل إيه؟', start: lastCmd });
-        lastCmd = c;
+        const cmds = [{ v: 0, html: '⚔️', t: 'اتخانق', cls: 'fight' }, { v: 4, html: '🤝', t: 'نادي روح', cls: 'call' }, { v: 1, html: '🎒', t: 'الشنطة', cls: 'bag' }, { v: 2, html: '🐈', t: 'اسأل مشمش', cls: 'cat' }, { v: 3, html: '🏃', t: 'اهرب', cls: 'run' }].filter(x => x.v !== 4 || G.state.friends.length);
+        const ci = await grid(cmds.map(x => ({ html: `<i>${x.html}</i> ${esc(x.t)}`, cls: x.cls })), { cls: 'cmds' + (cmds.length === 4 ? ' four' : ''), prompt: '{P} هيعمل إيه؟', start: Math.max(0, cmds.findIndex(x => x.v === lastCmd)) });
+        const c = lastCmd = cmds[ci].v;
         if (c === 0) {
           const ms = G.state.moves;
-          const labels = ms.map(k => { const m = D.moves[k]; return `${esc(m.name)}`; });
-          const mi = await grid(labels, {
-            cls: 'moves', cancel: true, start: Math.min(lastMove, ms.length - 1),
-            info: k => { const m = D.moves[ms[k]]; const e = m.kind === 'dmg' ? D.eff(m.type, f.type) : 1; return tx`<span class="el ${D.types[m.type].css}" style="color:#111;padding:0 .6em;border-radius:1em">${D.types[m.type].name}</span><br>قوة: ${m.pow ? U.ar(m.pow) : '—'}<br>دقة: ${U.ar(m.acc)}${m.kind === 'dmg' ? `<br><b style="color:${e > 1 ? 'var(--gold-hi)' : e < 1 ? 'var(--dim)' : 'var(--cream)'}">${G.tr(e > 1 ? 'فعّالة جداً' : e < 1 ? 'ضعيفة' : 'عادية')}</b>` : ''}`; },
-          });
+          const mi = await grid(ms.map(k => {
+            const m = D.moves[k], e = m.kind === 'dmg' ? D.eff(m.type, f.type) : 1;
+            const eff = e === 1 ? '' : `<em class="${e > 1 ? 'up' : 'dn'}">${e > 1 ? '▲ ' : '▼ '}${esc(e > 1 ? 'فعّالة جداً' : 'ضعيفة')}</em>`;
+            return { cls: 'card c-' + m.type, html: `<b>${esc(m.name)}</b><span class="ty">${esc(D.types[m.type].name)}</span><small>${m.pow ? tx`قوة ${U.ar(m.pow)}` + ' · ' : ''}${tx`دقة ${U.ar(m.acc)}`}</small>${eff}` };
+          }), { cls: 'moves', cancel: true, start: Math.min(lastMove, ms.length - 1) });
           if (mi >= 0) { lastMove = mi; action = { kind: 'move', mk: ms[mi] }; }
         } else if (c === 1) {
           clearMenu();
@@ -6954,7 +7121,7 @@ G.EN = {"الهجوم":"Attack",
           if (T.beats) await msg(tx`مشمش: وخلي بالك.. «${T.name}» بيغلب «${D.types[T.beats].name}».`);
         } else if (c === 4) {
           const F = G.state.friends;
-          const fi = await grid(F.map(k => `<span${st.called.has(k) ? ' style="opacity:.4"' : ''}>${esc(D.spirits[k].name)}</span>`), { cls: 'moves', cancel: true, info: k => `<b style="color:var(--gold-hi)">${esc(D.calls[F[k]].name)}</b><br>${esc(st.called.has(F[k]) ? 'ساعدك خلاص في الخناقة دي.' : D.calls[F[k]].desc)}` });
+          const fi = await grid(F.map(k => { const used = st.called.has(k); return { cls: 'card c-' + D.spirits[k].type + (used ? ' off' : ''), html: `<b>${esc(D.spirits[k].name)}</b><span class="ty">${esc(D.calls[k].name)}</span><small>${esc(used ? 'ساعدك خلاص في الخناقة دي.' : D.calls[k].desc)}</small>` }; }), { cls: 'moves friends', cancel: true });
           if (fi >= 0) {
             if (st.called.has(F[fi])) { G.audio.sfx('bump'); await msg(tx`«${D.spirits[F[fi]].name}» تعب.. ساعدك مرة في الخناقة دي.`); }
             else action = { kind: 'call', id: F[fi] };
@@ -7082,7 +7249,8 @@ G.EN = {"الهجوم":"Attack",
     },
     draw(ctx) {
       if (!st) return;
-      const W = G.W, H = G.H, t = st.t;
+      const W = G.W, H = st.vh = st.vh && st.vhFor === G.H ? st.vh : viewH(), t = st.t;
+      st.vhFor = G.H;
       ctx.save();
       if (st.shake) ctx.translate(Math.round(U.rnd(-st.shake, st.shake)), Math.round(U.rnd(-st.shake, st.shake) * .5));
       ctx.save(); ctx.imageSmoothingEnabled = true; ctx.drawImage(G.art.battleBg(st.bg, W, H), 0, 0, W, H); ctx.restore();
@@ -7092,8 +7260,8 @@ G.EN = {"الهجوم":"Attack",
       // squint-test dim: the backdrop recedes so the combatants stay the focal point
       { const dg = ctx.createLinearGradient(0, 0, 0, H); dg.addColorStop(0, 'rgba(25,12,40,.06)'); dg.addColorStop(.52, 'rgba(25,12,40,.14)'); dg.addColorStop(.6, 'rgba(25,12,40,0)'); ctx.fillStyle = dg; ctx.fillRect(0, 0, W, H); }
       const k = st.intro;
-      const ex = U.lerp(W + 90, W * .70, k), ey = H * .44;
-      const px = U.lerp(-90, W * .27, k), py = H * .72;
+      const ex = U.lerp(W + 90, W * .70, k), ey = H * FOE_Y;
+      const px = U.lerp(-90, W * .27, k), py = H * heroY();
       // platforms: soft drop shadow, shaded disc, rim light, little tufts/stones around the edge
       const pc = PLAT[st.bg] || PLAT.cairo;
       const plat = (x, y, rx, ry) => {
@@ -7146,7 +7314,7 @@ G.EN = {"الهجوم":"Attack",
       // spirit friend: rises beside the hero, half-transparent and gold-lit
       if (st.ally && st.allyIn > 0.01) {
         const img = G.art.battler(st.ally, Math.floor(t * 2) % 2), s = .8 * sc, w = img.lw * s, h = img.lh * s;
-        const ax = W * .47, ay = H * .66 + (1 - st.allyIn) * 24 + Math.sin(t * 3) * 1.5;
+        const ax = W * .47, ay = py - 13 + (1 - st.allyIn) * 24 + Math.sin(t * 3) * 1.5;
         const g = ctx.createRadialGradient(ax, ay - h * .5, 2, ax, ay - h * .5, w * .8);
         g.addColorStop(0, 'rgba(255,225,140,.55)'); g.addColorStop(1, 'rgba(255,225,140,0)');
         ctx.globalAlpha = st.allyIn; ctx.fillStyle = g; ctx.fillRect(ax - w, ay - h * 1.4, w * 2, h * 1.8);
@@ -7171,7 +7339,6 @@ G.EN = {"الهجوم":"Attack",
           ctx.drawImage(ci, px + w * .45, py - ci.lh * cs + 10 + jy, ci.lw * cs, ci.lh * cs);
         }
       }
-      G.scenery.drawForeground(ctx, st.bg, worldX, W, H);
       // code light grade: warm pool on the combatants + vignette (keeps the playfield the focal point)
       ctx.save(); ctx.globalCompositeOperation = 'soft-light';
       for (const [lx2, ly2, r2] of [[ex, ey - 25, 80], [px, py - 30, 95]]) { const g = ctx.createRadialGradient(lx2, ly2, 0, lx2, ly2, r2); g.addColorStop(0, 'rgba(255,240,205,.55)'); g.addColorStop(1, 'rgba(255,240,205,0)'); ctx.fillStyle = g; ctx.fillRect(lx2 - r2, ly2 - r2, r2 * 2, r2 * 2); }
@@ -7258,10 +7425,10 @@ G.EN = {"الهجوم":"Attack",
   let st = null;
   function proj(ll) {
     const W = G.W, H = G.H;
-    const top = 16, bottom = H * .74, h = bottom - top;
-    const sc = h / (31.8 - 21.8), w = (37.2 - 24.6) * sc;
-    const ox = (W - w) / 2;
-    return [Math.round(ox + (ll[0] - 24.6) * sc), Math.round(top + (31.8 - ll[1]) * sc)];
+    const top = G.tall ? H * .16 : 16, bottom = H * .74;
+    const sc = Math.min((bottom - top) / (31.8 - 21.8), (W - 6) / (37.2 - 24.6)), w = (37.2 - 24.6) * sc;
+    const ox = (W - w) / 2, oy = top + (bottom - top - sc * (31.8 - 21.8)) / 2;
+    return [Math.round(ox + (ll[0] - 24.6) * sc), Math.round(oy + (31.8 - ll[1]) * sc)];
   }
   const scene = {
     update(dt) { if (st) st.t += dt; },
@@ -7294,7 +7461,7 @@ G.EN = {"الهجوم":"Attack",
         ctx.beginPath(); ctx.moveTo(ax, ay); ctx.quadraticCurveTo((ax + bx) / 2, Math.min(ay, by) - 20, bx, by); ctx.stroke(); ctx.setLineDash([]);
       }
       // places
-      for (const p of PLACES) {
+      for (const p of [...PLACES].sort((a, b) => (sel && a.id === sel.id) - (sel && b.id === sel.id))) { // the chosen one last, its label on top
         const [x, y] = proj(p.ll), open = G.state.unlocked.includes(p.id);
         const isSel = sel && sel.id === p.id;
         if (isSel) { ctx.fillStyle = `rgba(255,227,154,${.35 + Math.sin(t * 6) * .15})`; ctx.beginPath(); ctx.arc(x, y, 8, 0, 7); ctx.fill(); }
@@ -7316,19 +7483,25 @@ G.EN = {"الهجوم":"Attack",
       const prev = G.scene;
       await G.fadeTo(1, 250);
       G.scene = scene;
-      const box = document.createElement('div'); box.className = 'frame'; box.id = 'bmenu'; box.style.minHeight = '20%';
+      const box = document.createElement('div'); box.className = 'frame'; box.id = 'bmenu'; box.classList.add('trip');
       G.uiRoot.appendChild(box);
-      const paint = () => { const p = st.list[st.sel]; box.innerHTML = tx`<div class="msg"><b style="color:var(--gold-hi);font-family:var(--f-head);font-size:1.2em">${p.name}</b> — ${G.maps[p.id].sub}<br><small style="color:var(--dim)">▲▼ اختار · أ: يلا بينا · ب: رجوع</small></div>`; };
-      paint();
-      await G.fadeTo(0, 250);
+      const paint = () => { const p = st.list[st.sel]; box.innerHTML = tx`<div class="msg"><b style="color:var(--gold-hi);font-family:var(--f-head);font-size:1.2em">${p.name}</b> — ${G.maps[p.id].sub}<br><small style="color:var(--dim)">▲▼ اختار · أ: يلا بينا · ب: رجوع</small></div>`; const row = document.createElement('div'); row.className = 'go'; for (const [t, fn] of [['يلا بينا 🚐', () => end(st.list[st.sel])], ['رجوع', () => end(null)]]) { const b = document.createElement('button'); b.className = 'click'; b.textContent = G.tr(t); b.addEventListener('click', () => { if (G.ui.live(w)) fn(); }); row.appendChild(b); } box.appendChild(row); };
+      const end = p => { G.ui.pop(w); finish(p); };
       const w = {
+        onTap(e) { // tap a city on the map to choose it
+          const [x, y] = G.toGame(e); let b = -1, bd = 26;
+          st.list.forEach((p, i) => { const [px, py] = proj(p.ll), d = Math.hypot(px - x, py - y); if (d < bd) { bd = d; b = i; } });
+          if (b >= 0 && b !== st.sel) { st.sel = b; G.audio.sfx('move'); paint(); }
+        },
         update() {
           if (I.repeat('down') || I.repeat('left')) { st.sel = (st.sel + 1) % st.list.length; G.audio.sfx('move'); paint(); }
           else if (I.repeat('up') || I.repeat('right')) { st.sel = (st.sel - 1 + st.list.length) % st.list.length; G.audio.sfx('move'); paint(); }
-          else if (I.pressed('a')) { G.ui.pop(w); finish(st.list[st.sel]); }
-          else if (I.pressed('b')) { G.ui.pop(w); finish(null); }
+          else if (I.pressed('a')) end(st.list[st.sel]);
+          else if (I.pressed('b')) end(null);
         },
       };
+      paint();
+      await G.fadeTo(0, 250);
       G.ui.push(w);
       const finish = async (p) => {
         G.audio.sfx(p ? 'select' : 'back');
@@ -7574,16 +7747,26 @@ G.EN = {"الهجوم":"Attack",
   }
 
   // ---------------------------------------------------------- loop
+  // the touch controls show only while walking around; talk, menus and battles are tapped directly
+  let busyT = 0, padOff = null;
+  function padState(dt) {
+    busyT = G.busy ? busyT + dt : 0;
+    const off = G.ui.active() || G.scene !== G.worldScene || busyT > .5;
+    if (off === padOff) return;
+    padOff = off; G.touch.classList.toggle('off', off);
+    if (off) I.releasePad();
+  }
   let last = performance.now();
   function frame(ts) {
     let dt = Math.max(0, (ts - last) / 1000); last = ts; // the first frame can be stamped before boot
     // adaptive quality: drop the costliest post effects if the device can't hold ~45fps
-    G._ft = (G._ft || .016) * .97 + dt * .03;
-    if (!G.lowFx && G.frame > 120 && G._ft > .024) { G.lowFx = true; }
+    if (dt < .25) G._ft = (G._ft || .016) * .97 + dt * .03; // (a longer gap is a pause, not a slow device)
+    if (G.quality > 0 && G.frame > 120 && G._ft > .024) { G.setQuality(G.quality - 1); G._ft = .016; }
     if (dt > .05) dt = .05;
     G.t += dt; G.frame++;
     if (G.state) G.state.play += dt;
     G.ui.update(dt);
+    padState(dt);
     if (G.scene && G.scene.update) G.scene.update(dt);
     const ctx = G.ctx;
     ctx.setTransform(G.R, 0, 0, G.R, 0, 0);

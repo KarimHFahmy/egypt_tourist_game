@@ -78,38 +78,40 @@
     });
   }
 
-  // grid menu (2 columns) — returns index or -1
-  function grid(labels, o = {}) {
+  // grid of buttons: items [{ html, cls }] → index, or -1 (back). One tap picks.
+  function grid(items, o = {}) {
     if (B.aborted) return new Promise(() => {});
     return new Promise(res => {
       const box = menuBox();
-      box.innerHTML = `<div class="msg">${o.prompt ? esc(G.tr(o.prompt).replace(/\{P\}/g, G.state.name)) : ''}</div><div class="grid menu ${o.cls || ''}"></div>${o.info ? '<div class="info"></div>' : ''}`;
-      if (o.cls === 'moves') box.querySelector('.msg').remove();
-      const g = box.querySelector('.grid'), info = box.querySelector('.info');
-      const rows = labels.map((l, k) => { const r = document.createElement('div'); r.className = 'opt click'; r.innerHTML = G.tr(l); g.appendChild(r); return r; });
-      let sel = Math.min(o.start || 0, labels.length - 1);
-      const paint = () => { rows.forEach((r, k) => r.classList.toggle('sel', k === sel)); if (info && o.info) info.innerHTML = o.info(sel); };
+      box.innerHTML = `${o.prompt ? `<div class="msg">${esc(G.tr(o.prompt).replace(/\{P\}/g, G.state.name))}</div>` : ''}<div class="grid ${o.cls || ''}"></div>`;
+      const g = box.querySelector('.grid');
+      const rows = items.map(it => { const r = document.createElement('div'); r.className = 'opt click ' + (it.cls || ''); r.innerHTML = it.html; g.appendChild(r); return r; });
+      let sel = U.clamp(o.start || 0, 0, items.length - 1);
+      const paint = () => rows.forEach((r, k) => r.classList.toggle('sel', k === sel));
       paint();
+      const end = (v, snd) => { if (G.ui.top() !== w) return; G.audio.sfx(snd); G.ui.pop(w); res(v); };
       const w = {
         update() {
-          let ns = sel;
-          if (I.repeat('down')) ns = sel + 2; else if (I.repeat('up')) ns = sel - 2;
-          else if (I.repeat('left')) ns = sel % 2 === 0 ? sel + 1 : sel; else if (I.repeat('right')) ns = sel % 2 === 1 ? sel - 1 : sel;
-          if (ns !== sel && ns >= 0 && ns < labels.length) { sel = ns; G.audio.sfx('move'); paint(); }
-          if (I.pressed('a')) { G.audio.sfx('select'); G.ui.pop(w); res(sel); }
-          else if (I.pressed('b') && o.cancel) { G.audio.sfx('back'); G.ui.pop(w); res(-1); }
+          const n = G.ui.gridKey(rows, sel); if (n !== sel) { sel = n; paint(); }
+          if (I.pressed('a')) end(sel, 'select');
+          else if (I.pressed('b') && o.cancel) end(-1, 'back');
         },
+        onTap() { if (o.cancel && G.ui.live(w)) end(-1, 'back'); },
       };
-      rows.forEach((r, k) => r.addEventListener('pointerdown', ev => { ev.stopPropagation(); if (G.ui.active() && sel === k) { G.audio.sfx('select'); G.ui.pop(w); res(k); } else { sel = k; paint(); } }));
+      rows.forEach((r, k) => r.addEventListener('click', () => { if (!G.ui.live(w)) return; sel = k; paint(); end(k, 'select'); }));
+      if (o.cancel) G.ui.closer(box, () => { if (G.ui.top() === w) { G.ui.pop(w); res(-1); } });
       G.ui.push(w);
     });
   }
 
   // ---------------------------------------------------------- FX particles
   function addP(p) { st.parts.push(Object.assign({ t: 0, life: 1, vx: 0, vy: 0, g: 0, size: 2, col: '#fff' }, p)); }
+  // portrait: the battlefield is the part of the screen above the command panel
+  const viewH = () => G.tall ? Math.round(G.H - (52 * G.u + (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sab')) || 0)) / G.cssScale) + 6 : G.H;
+  const FOE_Y = .44, heroY = () => G.tall ? .84 : .67;
   function pos(who) { // centre of a combatant on screen
-    const W = G.W, H = G.H;
-    return who.isFoe ? { x: W * .70, y: H * .32 } : { x: W * .27, y: H * .58 };
+    const W = G.W, H = viewH();
+    return who.isFoe ? { x: W * .70, y: H * FOE_Y - 27 } : { x: W * .27, y: H * heroY() - 31 };
   }
   async function playFx(kind, from, to) {
     const a = pos(from), b = pos(to);
@@ -335,15 +337,16 @@
       // ---- player decision
       let action = null;
       while (!action) {
-        const c = await grid(['⚔️  اتخانق', '🎒  الشنطة', '🐈  اسأل مشمش', '🏃  اهرب'].concat(G.state.friends.length ? ['🤝  نادي روح'] : []), { prompt: '{P} هيعمل إيه؟', start: lastCmd });
-        lastCmd = c;
+        const cmds = [{ v: 0, html: '⚔️', t: 'اتخانق', cls: 'fight' }, { v: 4, html: '🤝', t: 'نادي روح', cls: 'call' }, { v: 1, html: '🎒', t: 'الشنطة', cls: 'bag' }, { v: 2, html: '🐈', t: 'اسأل مشمش', cls: 'cat' }, { v: 3, html: '🏃', t: 'اهرب', cls: 'run' }].filter(x => x.v !== 4 || G.state.friends.length);
+        const ci = await grid(cmds.map(x => ({ html: `<i>${x.html}</i> ${esc(x.t)}`, cls: x.cls })), { cls: 'cmds' + (cmds.length === 4 ? ' four' : ''), prompt: '{P} هيعمل إيه؟', start: Math.max(0, cmds.findIndex(x => x.v === lastCmd)) });
+        const c = lastCmd = cmds[ci].v;
         if (c === 0) {
           const ms = G.state.moves;
-          const labels = ms.map(k => { const m = D.moves[k]; return `${esc(m.name)}`; });
-          const mi = await grid(labels, {
-            cls: 'moves', cancel: true, start: Math.min(lastMove, ms.length - 1),
-            info: k => { const m = D.moves[ms[k]]; const e = m.kind === 'dmg' ? D.eff(m.type, f.type) : 1; return tx`<span class="el ${D.types[m.type].css}" style="color:#111;padding:0 .6em;border-radius:1em">${D.types[m.type].name}</span><br>قوة: ${m.pow ? U.ar(m.pow) : '—'}<br>دقة: ${U.ar(m.acc)}${m.kind === 'dmg' ? `<br><b style="color:${e > 1 ? 'var(--gold-hi)' : e < 1 ? 'var(--dim)' : 'var(--cream)'}">${G.tr(e > 1 ? 'فعّالة جداً' : e < 1 ? 'ضعيفة' : 'عادية')}</b>` : ''}`; },
-          });
+          const mi = await grid(ms.map(k => {
+            const m = D.moves[k], e = m.kind === 'dmg' ? D.eff(m.type, f.type) : 1;
+            const eff = e === 1 ? '' : `<em class="${e > 1 ? 'up' : 'dn'}">${e > 1 ? '▲ ' : '▼ '}${esc(e > 1 ? 'فعّالة جداً' : 'ضعيفة')}</em>`;
+            return { cls: 'card c-' + m.type, html: `<b>${esc(m.name)}</b><span class="ty">${esc(D.types[m.type].name)}</span><small>${m.pow ? tx`قوة ${U.ar(m.pow)}` + ' · ' : ''}${tx`دقة ${U.ar(m.acc)}`}</small>${eff}` };
+          }), { cls: 'moves', cancel: true, start: Math.min(lastMove, ms.length - 1) });
           if (mi >= 0) { lastMove = mi; action = { kind: 'move', mk: ms[mi] }; }
         } else if (c === 1) {
           clearMenu();
@@ -357,7 +360,7 @@
           if (T.beats) await msg(tx`مشمش: وخلي بالك.. «${T.name}» بيغلب «${D.types[T.beats].name}».`);
         } else if (c === 4) {
           const F = G.state.friends;
-          const fi = await grid(F.map(k => `<span${st.called.has(k) ? ' style="opacity:.4"' : ''}>${esc(D.spirits[k].name)}</span>`), { cls: 'moves', cancel: true, info: k => `<b style="color:var(--gold-hi)">${esc(D.calls[F[k]].name)}</b><br>${esc(st.called.has(F[k]) ? 'ساعدك خلاص في الخناقة دي.' : D.calls[F[k]].desc)}` });
+          const fi = await grid(F.map(k => { const used = st.called.has(k); return { cls: 'card c-' + D.spirits[k].type + (used ? ' off' : ''), html: `<b>${esc(D.spirits[k].name)}</b><span class="ty">${esc(D.calls[k].name)}</span><small>${esc(used ? 'ساعدك خلاص في الخناقة دي.' : D.calls[k].desc)}</small>` }; }), { cls: 'moves friends', cancel: true });
           if (fi >= 0) {
             if (st.called.has(F[fi])) { G.audio.sfx('bump'); await msg(tx`«${D.spirits[F[fi]].name}» تعب.. ساعدك مرة في الخناقة دي.`); }
             else action = { kind: 'call', id: F[fi] };
@@ -485,7 +488,8 @@
     },
     draw(ctx) {
       if (!st) return;
-      const W = G.W, H = G.H, t = st.t;
+      const W = G.W, H = st.vh = st.vh && st.vhFor === G.H ? st.vh : viewH(), t = st.t;
+      st.vhFor = G.H;
       ctx.save();
       if (st.shake) ctx.translate(Math.round(U.rnd(-st.shake, st.shake)), Math.round(U.rnd(-st.shake, st.shake) * .5));
       ctx.save(); ctx.imageSmoothingEnabled = true; ctx.drawImage(G.art.battleBg(st.bg, W, H), 0, 0, W, H); ctx.restore();
@@ -495,8 +499,8 @@
       // squint-test dim: the backdrop recedes so the combatants stay the focal point
       { const dg = ctx.createLinearGradient(0, 0, 0, H); dg.addColorStop(0, 'rgba(25,12,40,.06)'); dg.addColorStop(.52, 'rgba(25,12,40,.14)'); dg.addColorStop(.6, 'rgba(25,12,40,0)'); ctx.fillStyle = dg; ctx.fillRect(0, 0, W, H); }
       const k = st.intro;
-      const ex = U.lerp(W + 90, W * .70, k), ey = H * .44;
-      const px = U.lerp(-90, W * .27, k), py = H * .72;
+      const ex = U.lerp(W + 90, W * .70, k), ey = H * FOE_Y;
+      const px = U.lerp(-90, W * .27, k), py = H * heroY();
       // platforms: soft drop shadow, shaded disc, rim light, little tufts/stones around the edge
       const pc = PLAT[st.bg] || PLAT.cairo;
       const plat = (x, y, rx, ry) => {
@@ -549,7 +553,7 @@
       // spirit friend: rises beside the hero, half-transparent and gold-lit
       if (st.ally && st.allyIn > 0.01) {
         const img = G.art.battler(st.ally, Math.floor(t * 2) % 2), s = .8 * sc, w = img.lw * s, h = img.lh * s;
-        const ax = W * .47, ay = H * .66 + (1 - st.allyIn) * 24 + Math.sin(t * 3) * 1.5;
+        const ax = W * .47, ay = py - 13 + (1 - st.allyIn) * 24 + Math.sin(t * 3) * 1.5;
         const g = ctx.createRadialGradient(ax, ay - h * .5, 2, ax, ay - h * .5, w * .8);
         g.addColorStop(0, 'rgba(255,225,140,.55)'); g.addColorStop(1, 'rgba(255,225,140,0)');
         ctx.globalAlpha = st.allyIn; ctx.fillStyle = g; ctx.fillRect(ax - w, ay - h * 1.4, w * 2, h * 1.8);
@@ -574,7 +578,6 @@
           ctx.drawImage(ci, px + w * .45, py - ci.lh * cs + 10 + jy, ci.lw * cs, ci.lh * cs);
         }
       }
-      G.scenery.drawForeground(ctx, st.bg, worldX, W, H);
       // code light grade: warm pool on the combatants + vignette (keeps the playfield the focal point)
       ctx.save(); ctx.globalCompositeOperation = 'soft-light';
       for (const [lx2, ly2, r2] of [[ex, ey - 25, 80], [px, py - 30, 95]]) { const g = ctx.createRadialGradient(lx2, ly2, 0, lx2, ly2, r2); g.addColorStop(0, 'rgba(255,240,205,.55)'); g.addColorStop(1, 'rgba(255,240,205,0)'); ctx.fillStyle = g; ctx.fillRect(lx2 - r2, ly2 - r2, r2 * 2, r2 * 2); }

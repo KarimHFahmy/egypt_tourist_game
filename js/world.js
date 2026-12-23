@@ -444,10 +444,10 @@
   W.snapCam = function () { W.updateCam(1, true); };
   W.updateCam = function (dt, snap) {
     const m = W.m, P = W.player;
-    let tx = P.px + 8 - G.W / 2, ty = P.py + 8 - G.H / 2;
+    let tx = P.px + 8 - G.W / 2, ty = P.py + 8 - (G.H - G.inset) / 2; // the hero stays centred above the floating controls
     const mw = m.w * T, mh = m.h * T;
     tx = mw <= G.W ? (mw - G.W) / 2 : U.clamp(tx, 0, mw - G.W);
-    ty = mh <= G.H ? (mh - G.H) / 2 : U.clamp(ty, 0, mh - G.H);
+    const vh = G.H - G.inset; ty = mh <= vh ? (mh - vh) / 2 : U.clamp(ty, 0, mh - vh);
     W.cam.x = tx; W.cam.y = ty;
   };
 

@@ -51,6 +51,7 @@ Each landmark has a **plaque** with real history and the game's legend. Every sp
 - Levels and new moves, plus one signature move per seal.
 - **Spirit friends:** a freed spirit can come with you (up to 3, chosen in the Book of Tales). Each has its own call, once per battle: burns, curses, sleep, shields, healing (`D.calls` in `js/data.js`).
 - **Meshmesh evolves:** street cat → temple cat (3 seals) → Bastet's form (7 seals), with a transformation scene, new looks, stronger help in battle and, at the end, one extra life per battle (`js/evolve.js`). Preview: `?map=siwa&seals=3&cat=0` or `?map=capital&seals=7&cat=0`.
+- **Phone layout:** in portrait the world fills the screen and the controls float over it, only while walking. Menus, talk and battles are tapped directly (`G.resize` in `js/core.js`, `padState` in `js/main.js`). Menu → Graphics switches to a lighter mode; slow devices step down by themselves.
 - **Current goal** at the bottom of the pause menu (`G.goal` in `js/story.js`).
 - **Save codes** move a game between phones or browsers: menu → Save code, then "I have a save code" on the title screen.
 - Shops (ful cart, kiosks), café healing (tea with mint, of course), feluccas between the Nile banks, and a microbus travel map of Egypt.

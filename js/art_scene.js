@@ -230,47 +230,47 @@
       { f: .1, pieces: ['domes'], slot: 70, skip: .05, s: [.95, 1.15], haze: .55 },
       { f: .25, pieces: ['cairo_house'], slot: 30, skip: .08, s: [.9, 1.1], haze: .42, base: 2 },
       { f: .5, pieces: ['minaret', 'fanous', 'palm'], slot: 70, skip: .35, s: [.9, 1.1], haze: .2, base: 10, outline: true },
-    ], fg: 'frond' },
+    ] },
     giza: { haze: HZ.warm, layers: [
       { f: .04, pieces: ['cloud'], slot: 140, skip: .5, s: [.9, 1.2], sky: 62, haze: .3 },
       { f: .08, pieces: ['dune'], slot: 100, skip: 0, s: [1.5, 1.9], haze: .55 },
       { f: .16, pieces: ['pyramid'], slot: 95, skip: .15, s: [.9, 1.15], haze: .3, base: 1 },
       { f: .3, pieces: ['dune'], slot: 110, skip: .05, s: [1, 1.3], haze: .12, base: 4 },
       { f: .55, pieces: ['palm'], slot: 80, skip: .55, s: [.9, 1.1], haze: 0, base: 12, outline: true },
-    ], fg: 'frond' },
+    ] },
     alex: { haze: HZ.cool, sea: true, layers: [
       { f: .04, pieces: ['cloud'], slot: 110, skip: .3, s: [.9, 1.3], sky: 58, haze: .1 },
       { f: .1, pieces: ['pharos'], slot: 260, skip: .3, s: [.9, 1], haze: .45, base: -12 },
       { f: .2, pieces: ['felucca'], slot: 90, skip: .45, s: [.8, 1], haze: .25, base: -6 },
       { f: .55, pieces: ['palm', 'lamp'], slot: 90, skip: .5, s: [.9, 1.1], base: 12, outline: true },
-    ], fg: 'frond' },
+    ] },
     siwa: { haze: HZ.warm, layers: [
       { f: .04, pieces: ['cloud'], slot: 160, skip: .6, s: [.9, 1.1], sky: 62, haze: .3 },
       { f: .09, pieces: ['mesa'], slot: 90, skip: .05, s: [1.2, 1.6], haze: .5 },
       { f: .2, pieces: ['dune'], slot: 120, skip: .05, s: [.9, 1.2], haze: .25, base: 2 },
       { f: .32, pieces: ['mudbrick'], slot: 90, skip: .45, s: [.9, 1.1], haze: .12, base: 5 },
       { f: .55, pieces: ['palm'], slot: 34, skip: .25, s: [.85, 1.15], base: 12, outline: true },
-    ], fg: 'frond' },
+    ] },
     luxor: { haze: HZ.dusk, layers: [
       { f: .03, pieces: ['balloon'], slot: 90, skip: .4, s: [.7, 1], sky: 40, haze: .25 },
       { f: .08, pieces: ['theban'], slot: 140, skip: 0, s: [1.3, 1.6], haze: .55 },
       { f: .22, pieces: ['pylon', 'obelisk'], slot: 110, skip: .25, s: [.9, 1.1], haze: .3, base: 2 },
       { f: .38, pieces: ['column'], slot: 34, skip: .2, s: [.9, 1.05], haze: .32, base: 6 },
       { f: .55, pieces: ['palm'], slot: 70, skip: .5, s: [.9, 1.1], base: 12, outline: true },
-    ], fg: 'reeds' },
+    ] },
     aswan: { haze: HZ.cool, river: true, layers: [
       { f: .04, pieces: ['cloud'], slot: 120, skip: .4, s: [.9, 1.2], sky: 60, haze: .1 },
       { f: .08, pieces: ['peak'], slot: 90, skip: 0, s: [1.2, 1.6], haze: .5 },
       { f: .18, pieces: ['felucca'], slot: 70, skip: .45, s: [.8, 1], haze: .2, base: -5 },
       { f: .33, pieces: ['nubian'], slot: 44, skip: .2, s: [.9, 1.05], haze: .1, base: 5 },
       { f: .55, pieces: ['palm'], slot: 60, skip: .45, s: [.9, 1.1], base: 12, outline: true },
-    ], fg: 'reeds' },
+    ] },
     sinai: { haze: HZ.warm, layers: [
       { f: .04, pieces: ['cloud'], slot: 150, skip: .6, s: [.9, 1.1], sky: 56, haze: .35 },
       { f: .06, pieces: ['granite'], slot: 110, skip: 0, s: [1.2, 1.5], haze: .5 },
       { f: .2, pieces: ['peak'], slot: 90, skip: .05, s: [1, 1.25], haze: .2, base: 3 },
       { f: .45, pieces: ['acacia'], slot: 80, skip: .45, s: [.9, 1.15], base: 10, outline: true },
-    ], fg: 'rockfg' },
+    ] },
     capital: { haze: HZ.night, stars: true, layers: [
       { f: .05, pieces: ['skyline'], slot: 76, skip: 0, s: [1, 1.3], haze: .45 },
       { f: .12, pieces: ['iconic'], slot: 400, skip: 0, s: [1, 1], haze: .25, once: true },
@@ -331,19 +331,5 @@
     });
   };
   // foreground whip prop: one sweep roughly every 14 s, never interactive, blurred
-  SC.drawForeground = function (ctx, region, worldX, W, H) {
-    const S = SC.scenes[region]; if (!S || !S.fg) return;
-    const span = 1400, f = 1.7, off = worldX * f, k = Math.floor(off / span);
-    for (const i of [k, k + 1]) {
-      if (hash(91, i) < .3) continue;
-      const img = piece(S.fg, i % 3, 0, S.haze, false);
-      const sc = 1.6 + hash(92, i) * .5, w = img.lw * sc, h = img.lh * sc;
-      const x = i * span + hash(93, i) * 300 - off, y = H - h * .82;
-      if (x > W || x + w < 0) continue;
-      ctx.save(); ctx.globalAlpha = .85;
-      if ('filter' in ctx) ctx.filter = 'blur(2px)';
-      ctx.drawImage(img, x, y, w, h); ctx.restore();
-    }
-  };
   SC.has = region => !!SC.scenes[region];
 })();
