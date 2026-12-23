@@ -64,6 +64,7 @@ The renderer uses an "HD-2D" approach: pixel art stays crisp, and lighting is la
 - **Depth.** Every building, landmark and person casts a soft shadow, and the ground gets contact shadows and painterly light patches.
 - **Post-processing.** Each region has its own colour grade, plus drifting sun rays, bloom on lamps and torches, a vignette, and tilt-shift depth-of-field. Slow devices drop the heaviest effects automatically.
 - **Battles.** High-resolution animated skies, textured platforms, glowing attack effects and impact rings.
+- **Battle animation.** Every fighter acts: wind-up and throw, lunge, recoil, dodge, cheer, and freed spirits melt into light. The camera follows the action and closes in on strong moves (`ANIM`, `pose`, `look` and `castAt` in `js/battle.js`). Camera moves, shake and hit pauses are off when the device asks for reduced motion.
 - **Dialog portraits** for the whole cast.
 
 ## Language support
