@@ -88,7 +88,8 @@ All ~870 game strings have English translations in `js/i18n_en.js`.
 Vanilla JavaScript and HTML5 Canvas with no dependencies. **Every pixel and every note is generated in code**:
 
 - `js/art_tiles.js`: procedural, neighbour-aware ground tiles (shorelines, cliffs, curbs) and animated water.
-- `js/art_props.js`: landmarks painted procedurally (pyramids, Sphinx, Bab Zuweila, Qaitbay, Karnak pylon, Abu Simbel, Iconic Tower…).
+- `js/art_props.js`: size, solid tiles and lights of every building, landmark and object.
+- `js/art_build.js`: how they look: cut stone, worn plaster, ribbed domes, carved reliefs, mashrabiya, and windows that light up after dark (`lit()`).
 - `js/art_sprites.js`: chibi characters built from a "look" (galabeya, hijab, tarboush, turban, shemagh…), auto-outlined.
 - `js/art_battle.js`: folklore spirits drawn with vector paths and then pixelated, plus the battle backdrops.
 - `js/audio.js`: a Web Audio chiptune sequencer that writes songs in the Egyptian maqamat (Hijaz, Kurd, Nahawand, Bayati) over darbuka *maqsoum* and *saidi* rhythms.

@@ -65,6 +65,8 @@
         if (l) pool(X + l.x, Y + l.y + 6, l.r * 1.25, l.col, .75);
         else if (FLOOD.has(p.type)) pool(X + p.p.w * 8, Y + p.p.h * T * .72, Math.min(110, Math.max(p.p.w, p.p.h) * 9 + 14), '255,190,105', .72);
         else if (NIGHT.has(p.type)) pool(X + p.p.w * 8, Y + p.p.h * T - 6, p.p.w * 8 + 16, '255,196,110', .62);
+        const gl = p.frames && p.frames.glow, im = gl && p.frames[0]; // lit windows keep their own light
+        if (gl && X < G.W && Y < G.H && X + im.lw > 0 && Y + im.lh > 0) { x.globalAlpha = dk; x.drawImage(gl, X - im.px, Y - im.py, im.lw, im.lh); x.globalAlpha = 1; }
       }
       for (const e of m.ents) if (!e.hidden && e.def && e.def.trainer) pool(e.px - cx + 8, e.py - cy + 4, 26, '190,150,255', .4);
       const P = W.player; pool(P.px - cx + 8, P.py - cy + 4, 62, '255,214,160', .85);
@@ -73,13 +75,14 @@
   };
 
   // ---------------------------------------------------------- wind
-  const SWAY = { palm: [3.4, 1], tree: [1.3, 0] }; // [push at the top in px, still frame]
+  const SWAY = { palm: [3.4, 0], tree: [1.3, 0] }; // [push at the top in px, still frame]
   const wind = x => Math.sin(G.world.t * .9 + x * .55) * .65 + Math.sin(G.world.t * 2.3 + x * 1.7) * .25 + .15;
   // draws a prop bending in the wind, more the higher up; false if this prop stands still
   Lf.sway = function (ctx, pr, X, Y) {
     const s = SWAY[pr.type]; if (!s || G.quality === 0) return false;
-    const im = pr.frames[s[1]], h = im.height, w = im.width, a = wind(pr.x) * s[0], n = 4;
-    for (let y = 0; y < h; y += n) { const up = 1 - y / h; ctx.drawImage(im, 0, y, w, n, X + a * up * up, Y + y, w, n); }
+    const im = pr.frames[s[1]], D = im.lw ? im.width / im.lw : 1, h = im.height / D, w = im.width / D, a = wind(pr.x) * s[0], n = im.lw ? 2 : 4;
+    X -= im.px || 0; Y -= im.py || 0;
+    for (let y = 0; y < h; y += n) { const up = 1 - y / h; ctx.drawImage(im, 0, y * D, w * D, n * D, X + a * up * up, Y + y, w, n); }
     return true;
   };
 

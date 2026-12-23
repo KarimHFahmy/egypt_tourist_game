@@ -153,7 +153,21 @@
     const key = pr.type + JSON.stringify(pr.o, (k, v) => typeof v === 'function' ? undefined : v);
     if (propCache.has(key)) return propCache.get(key);
     const p = pr.p, frames = [];
-    for (let f = 0; f < (p.frames || 1); f++) { const [c, x] = U.canvas(p.w * T, p.h * T); p.draw.call(p, x, f, pr.o); frames.push(c); }
+    // repainted props (js/art_build.js) carry DN pixels per unit and a margin for domes, flags and crescents; lw, lh, px, py are game units
+    const hd = p.hd, D = hd ? 3 : 1, px = hd ? p.mx || 4 : 0, py = hd ? 14 : 0;
+    for (let f = 0; f < (p.frames || 1); f++) {
+      const [c, x] = U.canvas((p.w * T + px * 2) * D, (p.h * T + py) * D);
+      if (hd) { x.setTransform(D, 0, 0, D, px * D, py * D); if (!f) x.wins = []; }
+      p.draw.call(p, x, f, pr.o); if (hd) U.outline(c, '#2a1626', 110, { shade: false });
+      if (x.wins && x.wins.length) { // windows that light up after dark
+        const [g, y] = U.canvas(c.width, c.height); y.setTransform(D, 0, 0, D, px * D, py * D);
+        x.wins.forEach(([a, b, w, h], i) => { if (x.wins.length > 5 && U.hash(i, pr.o.seed || 1, 5) > .68) return; const big = w >= 8 || h >= 11, q = y.createLinearGradient(0, b, 0, b + h); // big openings glow from the floor up and keep what is inside visible
+          q.addColorStop(0, big ? 'rgba(255,190,100,.16)' : '#ffe9a8'); q.addColorStop(1, big ? 'rgba(255,196,104,.66)' : '#ffb04d'); y.fillStyle = q; y.fillRect(a, b, w, h);
+          if (w > 3 && !big) { y.fillStyle = 'rgba(120,60,30,.55)'; y.fillRect(a + w / 2 - .25, b, .5, h); } });
+        frames.glow = g;
+      }
+      c.lw = p.w * T + px * 2; c.lh = p.h * T + py; c.px = px; c.py = py; frames.push(c);
+    }
     if (!p.sky && !p.flat) frames.sil = G.art.silhouette(frames[0]);
     propCache.set(key, frames);
     return frames;
@@ -167,6 +181,7 @@
 
   W.load = function (id, x, y, dir = 0, opts = {}) {
     const m = buildMap(id);
+    if (propCache.size > 40) propCache.clear(); // keeps memory low on phones
     W.m = m; m.ents = [];
     prerender(m);
     for (const pr of m.props) if (pr.p) pr.frames = propFrames(pr); else console.warn('missing prop', pr.type);
@@ -560,7 +575,7 @@
         if (d.kind === 'prop') {
           const fr = d.pr.frames; if (!fr.sil) continue;
           const p = d.pr.p, hp = p.h * T;
-          castShadow(sx, fr.sil, d.X, d.Y + hp, hp, R);
+          const im = fr[0], k = im.lh || hp; castShadow(sx, fr.sil, d.X - (im.px || 0), d.Y + hp, k, R, im.lw);
         } else {
           const e = d.e; if (!e.look || e.isCat) continue;
           const img = G.art.person(e.look, e.dir, e.frame);
@@ -580,7 +595,8 @@
         const fr = d.pr.frames, i = fr.length > 1 ? Math.floor(t * (d.pr.p.fps || 3) + d.pr.x * .7) % fr.length : 0;
         let y = d.Y;
         if (d.pr.p.sky) y += Math.sin(t * .6 + d.pr.x) * 3;
-        if (!G.life.sway(ctx, d.pr, d.X, y)) ctx.drawImage(fr[i], d.X, y);
+        if (!G.life.sway(ctx, d.pr, d.X, y)) { const im = fr[i]; if (im.lw) ctx.drawImage(im, d.X - im.px, y - im.py, im.lw, im.lh); else ctx.drawImage(im, d.X, y); }
+        if (fr.glow && gr && gr.dark > .25) { ctx.globalAlpha = U.clamp((gr.dark - .25) / .4, 0, 1); ctx.drawImage(fr.glow, d.X - fr[0].px, y - fr[0].py, fr[0].lw, fr[0].lh); ctx.globalAlpha = 1; }
       } else drawEnt(ctx, d.e, cx, cy);
     }
     // tall-grass overlays above standing entities
@@ -753,7 +769,7 @@
       ctx.fillStyle = '#e8963c'; ctx.fillRect(X + 3, Y + 9, 10, 5); ctx.fillRect(X + 2, Y + 8, 4, 4); ctx.fillStyle = '#b86a22'; ctx.fillRect(X + 6, Y + 10, 6, 1); ctx.fillStyle = '#1b1028'; ctx.fillRect(X + 3, Y + 10, 2, 1);
       ctx.fillStyle = '#fff'; const z = Math.floor(t * 1.5) % 3; ctx.fillRect(X + 10 + z, Y + 2 - z * 2, 2, 1); ctx.fillRect(X + 11 + z, Y + 3 - z * 2, 1, 1); ctx.fillRect(X + 10 + z, Y + 4 - z * 2, 2, 1);
     },
-    camel(ctx, X, Y, e, t) { const f = G.world.m.props.length; const fr = G.props.camel; const [c, x] = U.canvas(32, 32); fr.draw(x, Math.floor(t * 2) % 2, {}); ctx.drawImage(c, X - 8, Y - 16); },
+    camel(ctx, X, Y, e, t) { const im = propFrames({ type: 'camel', p: G.props.camel, o: {} })[Math.floor(t * 2) % 2]; ctx.drawImage(im, X - 8 - im.px, Y - 16 - im.py, im.lw, im.lh); },
     item(ctx, X, Y, e, t) { // sparkling pickup
       const b = Math.round(Math.sin(t * 4) * 1);
       ctx.fillStyle = '#1b1028'; ctx.fillRect(X + 4, Y + 6 + b, 8, 7); ctx.fillStyle = '#e8b64c'; ctx.fillRect(X + 5, Y + 7 + b, 6, 5); ctx.fillStyle = '#ffe39a'; ctx.fillRect(X + 5, Y + 7 + b, 6, 1);

@@ -75,7 +75,7 @@
       B.prop('house', 1, 11, { seed: 1 }).prop('house', 4, 11, { seed: 2, sign: '#2c4fa8' }).prop('house', 10, 11, { seed: 3, color: '#c99466', sign: '#7a1a2a' }).prop('house', 13, 11, { seed: 4 });
       B.prop('house', 1, 17, { seed: 5 }).prop('house', 4, 17, { seed: 6 }).prop('tower_block', 8, 16, { seed: 7 }).prop('house', 12, 17, { seed: 8, color: '#e3c79a' });
       B.prop('house', 0, 21, { seed: 9, door: false, color: '#b9875e' }).prop('house', 9, 21, { seed: 10, door: false });
-      B.prop('mosque', 32, 0); B.lore(31, 5, 'azhar');
+      B.prop('mosque', 32, 0, { style: 'azhar' }); B.lore(31, 5, 'azhar');
       for (const x of [24, 26, 28, 30, 32, 34, 36, 38]) B.prop('stall', x, 8, { goods: ['lamps', 'spice', 'cloth', 'papyrus'][x % 4], color: ['#c0392b', '#1f7a5a', '#2c4fa8', '#8e3b6e'][(x / 2) % 4] });
       for (const x of [24, 27, 30, 33, 36]) B.prop('stall', x, 13, { goods: ['papyrus', 'spice', 'lamps', 'cloth', 'spice'][(x - 24) / 3], color: ['#e8853c', '#c0392b', '#1f7a5a', '#2c4fa8', '#8e3b6e'][(x - 24) / 3] });
       B.prop('ahwa', 25, 17).prop('kiosk', 25, 22).prop('cart', 13, 22).prop('microbus', 32, 27).prop('tuktuk', 26, 30);
@@ -377,7 +377,7 @@
       B.rect(2, 28, 8, 2, 'g'); B.rect(24, 33, 6, 4, 'g'); B.rect(33, 34, 8, 3, 'g');
       B.prop('iconic', 14, 2);
       for (const [x, y, c, t] of [[3, 5, '#3d6a8a', 10], [6, 3, '#4a5a7a', 4], [9, 6, '#2f5a7a', 14], [20, 4, '#5a6a8a', 16], [23, 2, '#3a4a6a', 6], [26, 5, '#4f6a8a', 12], [33, 2, '#3d5a7a', 8], [36, 5, '#5a6a8a', 14], [39, 1, '#2f4a6a', 4], [42, 6, '#4a5a7a', 12]]) B.prop('glass', x, y, { color: c, top: t, seed: x });
-      B.prop('mosque', 2, 21).prop('cathedral', 36, 21).prop('fountain', 20, 22).prop('flagpole', 12, 22).prop('flagpole', 28, 22);
+      B.prop('mosque', 2, 21, { style: 'capital' }).prop('cathedral', 36, 21).prop('fountain', 20, 22).prop('flagpole', 12, 22).prop('flagpole', 28, 22);
       B.prop('microbus', 5, 35).prop('ahwa', 12, 34).prop('kiosk', 33, 37);
       for (const [x, y] of [[1, 33], [10, 36], [19, 35], [29, 34], [43, 34], [11, 26], [27, 26]]) B.prop('palm', x, y);
       for (const x of [9, 22, 25, 34, 40]) B.prop('lamp', x, 15);
